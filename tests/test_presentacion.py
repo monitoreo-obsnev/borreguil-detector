@@ -106,8 +106,8 @@ def test_decision_en_texto_normal():
         assert i18n.tv_decision('BORREGUIL VERIFICADO') == 'Borreguil verificado'
         assert i18n.tv_decision('POSIBLE BORREGUIL') == 'Posible borreguil'
         i18n._LANG = 'en'
-        assert i18n.tv_decision('NO BORREGUIL VERIFICADO') == 'Verified non-borreguil'
-        assert i18n.tv_decision('NO BORREGUIL') == 'Not a borreguil'
+        assert i18n.tv_decision('NO BORREGUIL VERIFICADO') == 'Verified not alpine wet meadow'
+        assert i18n.tv_decision('NO BORREGUIL') == 'Not an alpine wet meadow'
         assert i18n.tv_decision('') == '' and i18n.tv_decision(None) is None
     finally:
         i18n._LANG = 'es'
@@ -222,7 +222,7 @@ def test_grupos_para_comparar():
     assert g[0] == 'sin tipo' and g.count('húmedo') == 14 and g.count('No borreguil') == 30
     g, orden, _ = pp.grupos_puntos(rows, 'ambiente', en=True,
                                    traduce={'arroyo': 'stream', 'ladera': 'slope'}.get)
-    assert [o[0] for o in orden] == ['stream', 'slope', 'Not a borreguil']
+    assert [o[0] for o in orden] == ['stream', 'slope', 'Not an alpine wet meadow']
     # «No borreguil» es solo eso: los inciertos y los dudosos se quedan fuera
     # (25-11-2026, la autora: «¿el resto aquí quiere decir no borreguil? Pon no borreguil»)
     otros = rows + [{'decision': 'INCIERTO', 'elev_dem_m': 2000.0},
@@ -430,7 +430,7 @@ def test_leyenda_de_la_grafica_del_punto():
     try:
         en = pp.leyenda_punto_vs_borreguiles()
         assert 'This point: within the usual' in en and 'Este punto' not in en
-        assert 'The typical non-borreguil' in en
+        assert 'The typical "not an alpine wet meadow"' in en
     finally:
         i18n.set_lang('es')
 

@@ -134,7 +134,7 @@ def test_pca_frases():
             else:
                 assert 'que separa mejor' in t
     assert mr.texto_por_que(por['elev_dem_m'], 'pca', en=True) == \
-        'Always stays (you chose so): it is left out of the PCA.'
+        'Always stays (you chose it that way): it is left out of the PCA.'
 
 
 if __name__ == '__main__':

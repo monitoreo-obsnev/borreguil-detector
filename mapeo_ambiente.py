@@ -367,7 +367,7 @@ def frase(par=None, en=False):
     """La regla, dicha en una frase con sus distancias."""
     q = params(par)
     if en:
-        return (f"lake: within {q['laguna_capa_m']:g} m of a lake of the layer or "
+        return (f"lake: within {q['laguna_capa_m']:g} m of a lake in the layer or "
                 f"{q['laguna_agua_m']:g} m of lake water seen by Sentinel-2; stream: "
                 f"otherwise, within {q['arroyo_m']:g} m of a watercourse; slope: the rest")
     return (f"laguna: a {q['laguna_capa_m']:g} m o menos de una laguna de la capa, o a "

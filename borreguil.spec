@@ -123,6 +123,7 @@ for name in MODULOS_APP:
 # de entrenamiento del modelo de Sierra Nevada sirve para verla en el mapa y para
 # reentrenarlo sumando los puntos de quien usa la app.
 for pattern in ('*.joblib', 'lagunas_sierra_nevada.kml', 'cauces_sierra_nevada.geojson',
+                'areas_deciles.csv',
                 'entrenamiento_sierra_nevada.csv'):
     for p in APP_DIR.glob(pattern):
         # Los ficheros «._algo» son restos de macOS (AppleDouble), no modelos:

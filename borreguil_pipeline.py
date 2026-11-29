@@ -253,11 +253,11 @@ def falta_sistema_de_referencia(ruta):
 def aviso_sin_sistema_de_referencia(nombre, en=False):
     """Qué le pasa a la capa sin sistema de referencia y cómo arreglarlo."""
     if en:
-        return (f'"{nombre}" has no coordinate reference system (datum), so it is not '
-                'known where its coordinates fall. If it is a Shapefile, upload its .prj '
-                'too; if it has none, assign one in QGIS (Layer → Assign Projection, for '
-                'instance ETRS89 / UTM zone 30N, EPSG:25830, or WGS84, EPSG:4326), save it '
-                'again and upload it.')
+        return (f'"{nombre}" has no coordinate reference system (CRS) defined, so the '
+                'app cannot tell where its coordinates are. If it is a shapefile, upload its '
+                '.prj file as well. If it has no CRS, assign one in QGIS (Processing Toolbox → '
+                'Vector general → Assign projection; for example ETRS89 / UTM zone 30N, '
+                'EPSG:25830, or WGS 84, EPSG:4326), save it and upload it again.')
     return (f'«{nombre}» no tiene sistema de referencia (datum), así que no se sabe dónde '
             'caen sus coordenadas. Si es un Shapefile, sube también su .prj; si no lo '
             'tiene, asígnaselo en QGIS (Capa → Asignar SRC, por ejemplo ETRS89 / UTM huso '
@@ -1164,10 +1164,27 @@ _PNOA_CCAA_WMS = [
 _PNOA_NACION_URL   = 'https://www.ign.es/wms-inspire/pnoa-ma'
 _PNOA_NACION_LAYER = 'OI.OrthoimageCoverage'
 
+# Ortofotos de otros países para «Por país» (29-11-2026). Mismo formato que _PNOA_CCAA_WMS:
+# (bbox lon/lat, url, capa, nota). Fuera de su cobertura, la foto sale de ESRI.
+_URL_PCN_2012 = ('http://wms.pcn.minambiente.it/ogc?'
+                 'map=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map')
+_ORTO_PAISES = {
+    'pt': [((-9.6, 36.9, -6.1, 42.2), 'https://cartografia.dgterritorio.gov.pt/wms/ortos2018',
+            'Ortos2018-RGB', 'DGT Portugal continental 2018 0,25 m')],
+    'it': [((6.6, 36.6, 12.0, 47.1), _URL_PCN_2012, 'OI.ORTOIMMAGINI.2012.32',
+            'Geoportale Nazionale (MASE) 2012, huso 32 (Gran Paradiso…)'),
+           ((12.0, 36.6, 18.6, 47.1), _URL_PCN_2012, 'OI.ORTOIMMAGINI.2012.33',
+            'Geoportale Nazionale (MASE) 2012, huso 33 (Abruzzo, Maiella…)')],
+}
 
-def _pnoa_wms_candidates(center_lon, center_lat):
+
+def _pnoa_wms_candidates(center_lon, center_lat, pais='es'):
     """Devuelve lista ordenada de (url, layer) para una ubicación dada.
-    Primero el servicio autonómico más específico (más reciente), luego el nacional."""
+    España: primero el servicio autonómico más específico (más reciente), luego el
+    nacional. Otro país (`pais`, de _ORTO_PAISES): su servicio, si cubre el punto."""
+    if pais != 'es':
+        return [(url, layer) for (lo0, la0, lo1, la1), url, layer, _ in _ORTO_PAISES.get(pais, [])
+                if lo0 <= center_lon <= lo1 and la0 <= center_lat <= la1]
     cands = []
     for _, (lon_min, lat_min, lon_max, lat_max), url, layer, _ in _PNOA_CCAA_WMS:
         if lon_min <= center_lon <= lon_max and lat_min <= center_lat <= lat_max:
@@ -1177,7 +1194,7 @@ def _pnoa_wms_candidates(center_lon, center_lat):
 
 
 def fetch_pnoa_imgs(rows, out_dir, delta_lat=0.0025, delta_lon=0.0031,
-                    size=(500, 400), workers=8):
+                    size=(500, 400), workers=8, pais='es'):
     """Drop-in de fetch_esri_imgs usando WMS PNOA IGN (0,25 m, España).
 
     Prioridad por punto: WMS autonómico específico (más reciente/mayor res) →
@@ -1197,14 +1214,20 @@ def fetch_pnoa_imgs(rows, out_dir, delta_lat=0.0025, delta_lon=0.0031,
 
     center_lon = sum(r['lon'] for r in rows) / len(rows)
     center_lat = sum(r['lat'] for r in rows) / len(rows)
-    candidates = _pnoa_wms_candidates(center_lon, center_lat)
+    candidates = _pnoa_wms_candidates(center_lon, center_lat, pais)
 
     # Describe qué servicio(s) se usarán
-    labels = [note for _, bbox, _, _, note in _PNOA_CCAA_WMS
-              if bbox[0] <= center_lon <= bbox[2] and bbox[1] <= center_lat <= bbox[3]]
+    if pais != 'es':
+        labels = [note for bbox, _, _, note in _ORTO_PAISES.get(pais, [])
+                  if bbox[0] <= center_lon <= bbox[2] and bbox[1] <= center_lat <= bbox[3]]
+        labels = labels or [f'sin ortofoto de «{pais}» aquí: ESRI World Imagery']
+    else:
+        labels = [note for _, bbox, _, _, note in _PNOA_CCAA_WMS
+                  if bbox[0] <= center_lon <= bbox[2] and bbox[1] <= center_lat <= bbox[3]]
     if not labels:
         labels = ['PNOA-MA nacional IGN (toda España)']
-    print(f'  → Fuente: {" / ".join(labels)}  +  PNOA-MA fallback')
+    print(f'  → Fuente: {" / ".join(labels)}  +  '
+          + ('PNOA-MA fallback' if pais == 'es' else 'ESRI World Imagery fallback'))
     print(f'  → {len(rows)} imágenes a {out_dir}…')
 
     def _try_wms(url, layer, lon, lat, dlat, dlon, w, h):
@@ -1264,6 +1287,10 @@ def fetch_pnoa_imgs(rows, out_dir, delta_lat=0.0025, delta_lon=0.0031,
             if (ok % 50) == 0 and ok > 0:
                 print(f'    {ok}/{len(rows)}  t={time.time()-t0:.0f}s')
     print(f'    Done: {ok}/{len(rows)} en {time.time()-t0:.0f}s')
+    if pais != 'es' and ok < len(rows):
+        # fuera de la ortofoto del país (o si falla su servicio), la foto sale de ESRI
+        print(f'    {len(rows) - ok} sin foto del país → ESRI World Imagery')
+        fetch_esri_imgs(rows, out_dir)
 
 
 # ============================================================
@@ -2227,23 +2254,37 @@ _CIR_CCAA_WMS = [
     ('canarias', (-18.3, 27.6, -13.3, 29.5),
      'https://idecan1.grafcan.es/ServicioWMS/OrtofotoCIR',
      'ortocir_3000', 32628, 'jpeg'),
+    # Portugal continental (29-11-2026): ortofotos DGT 2018 de 0,25 m en falso color (IRG:
+    # infrarrojo, rojo, verde), en PNG (sin pérdidas). Va la última: en la franja que
+    # comparte caja con Andalucía, un punto prueba primero el servicio andaluz.
+    ('portugal', (-9.6, 36.9, -6.1, 42.2),
+     'https://cartografia.dgterritorio.gov.pt/wms/ortos2018',
+     'Ortos2018-IRG', 3763, 'png'),
 ]
+CIR_ZONAS_TXT = ('Andalucía, Cataluña, Canarias y Portugal',
+                 'Andalusia, Catalonia, the Canary Islands and Portugal')
+
+
+def _cir_services_for(lon, lat):
+    """Los servicios de infrarrojo que cubren el punto, en orden."""
+    return [(url, layer, epsg, fmt)
+            for _, (lo0, la0, lo1, la1), url, layer, epsg, fmt in _CIR_CCAA_WMS
+            if lo0 <= lon <= lo1 and la0 <= lat <= la1]
 
 
 def _cir_service_for(lon, lat):
-    for _, (lo0, la0, lo1, la1), url, layer, epsg, fmt in _CIR_CCAA_WMS:
-        if lo0 <= lon <= lo1 and la0 <= lat <= la1:
-            return url, layer, epsg, fmt
-    return None
+    s = _cir_services_for(lon, lat)
+    return s[0] if s else None
 
 
 def _cir_one(lon, lat, url, layer, epsg, fmt='tiff', half=25.0, px=200):
     """GetMap CIR (NIR-R-G) 50×50 m a 0,25 m → 6 features de pseudo-NDVI.
     fmt 'tiff' → rasterio (bandas crudas); 'jpeg' → PIL (composición renderizada).
     Devuelve dict de CIR_FEATS o NaN si no hay dato/cobertura."""
+    import pyproj                                    # autónoma (no requiere _imports)
     tr = pyproj.Transformer.from_crs(4326, epsg, always_xy=True)
     x, y = tr.transform(float(lon), float(lat))
-    mime = 'image/jpeg' if fmt == 'jpeg' else 'image/tiff'
+    mime = {'jpeg': 'image/jpeg', 'png': 'image/png'}.get(fmt, 'image/tiff')
     params = {'service': 'WMS', 'version': '1.3.0', 'request': 'GetMap',
               'layers': layer, 'styles': '', 'crs': f'EPSG:{epsg}',
               'bbox': f'{x-half},{y-half},{x+half},{y+half}',
@@ -2264,7 +2305,7 @@ def _cir_one(lon, lat, url, layer, epsg, fmt='tiff', half=25.0, px=200):
     if content is None:
         return nan
     try:
-        if fmt == 'jpeg':
+        if fmt in ('jpeg', 'png'):
             arr = np.asarray(Image.open(io.BytesIO(content)).convert('RGB'),
                              dtype=np.float64)           # (h, w, 3): NIR, R, G renderizados
             a = np.transpose(arr, (2, 0, 1))             # → (3, h, w)
@@ -2303,17 +2344,24 @@ def fetch_cir(rows, bbox=None, workers=6):
     lat0 = sum(r['lat'] for r in rows) / len(rows)
     svc = _cir_service_for(lon0, lat0)
     if svc is None:
-        print('  ⚠ Sin servicio PNOA-IR WMS para esta zona '
-              '(Andalucía/Cataluña/Canarias). CIR → NaN')
+        print('  ⚠ Sin ortofoto infrarroja (WMS) para esta zona '
+              f'({CIR_ZONAS_TXT[0]}). CIR → NaN')
         for r in rows:
             for k in CIR_FEATS: r[k] = float('nan')
         return 0
     url, layer, epsg, fmt = svc
-    print(f'  → PNOA Falso Color IR 0,25 m · {url.split("/")[2]} · capa {layer} ({fmt})')
+    print(f'  → Ortofoto falso color IR 0,25 m · {url.split("/")[2]} · capa {layer} ({fmt})')
 
     def work(i_r):
+        # cada punto, con los servicios que lo cubren, hasta que uno da dato (en la frontera
+        # entre dos cajas, el primero puede no tener vuelo ahí)
         i, r = i_r
-        return i, _cir_one(r['lon'], r['lat'], url, layer, epsg, fmt)
+        feats = {k: float('nan') for k in CIR_FEATS}
+        for s in (_cir_services_for(r['lon'], r['lat']) or [svc]):
+            feats = _cir_one(r['lon'], r['lat'], *s)
+            if not np.isnan(feats['cir_ndvi_mean']):
+                break
+        return i, feats
 
     t0 = time.time(); n_ok = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:

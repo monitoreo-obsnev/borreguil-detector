@@ -283,7 +283,7 @@ def chart_punto_vs_borreguiles(sel, ref_stats, n=8):
             'no_med': no_med, 'pct_no': percentil_entre_borreguiles(no_med, si),
             'fuera': pct is not None and (pct < 10 or pct > 90),
             'rango': rango,
-            'texto': (f"{_tres(v)} ({'borreguiles' if not en else 'borreguiles'}: {rango})"
+            'texto': (f"{_tres(v)} ({'alpine wet meadows' if en else 'borreguiles'}: {rango})"
                       if v is not None else ('no data' if en else 'sin dato')),
             'peso_txt': '—' if k['peso'] is None else f"{100 * k['peso']:.0f} %",
         })
@@ -321,7 +321,7 @@ def chart_punto_vs_borreguiles(sel, ref_stats, n=8):
             shape='diamond', filled=True, size=110, color=PERFIL_NO, opacity=1).encode(
             x=alt.X('pct_no:Q', scale=xsc), y=y,
             tooltip=[alt.Tooltip('label:N', title='variable'),
-                     alt.Tooltip('no_med:Q', title=('typical non-borreguil' if en
+                     alt.Tooltip('no_med:Q', title=('typical "not an alpine wet meadow"' if en
                                                     else 'no borreguil típico'),
                                  format='.3f')]))
     capas.append(puntos)
@@ -337,7 +337,7 @@ def leyenda_punto_vs_borreguiles():
     items = [
         (f'<span style="{caja};width:12px;height:12px;border-radius:50%;'
          f'background:{PERFIL_PUNTO}"></span>',
-         'This point: within the usual for borreguiles' if en else
+         'This point: within the usual range for alpine wet meadows' if en else
          'Este punto: dentro de lo habitual en los borreguiles'),
         (f'<span style="{caja};width:12px;height:12px;border-radius:50%;'
          f'background:{PERFIL_FUERA}"></span>',
@@ -346,11 +346,11 @@ def leyenda_punto_vs_borreguiles():
          'encima de 90)'),
         (f'<span style="{caja};width:18px;height:10px;border-radius:3px;'
          f'background:{PERFIL_FRANJA}"></span>',
-         'The middle half of the borreguiles (25–75)' if en else
+         'The middle half of the alpine wet meadows (25–75)' if en else
          'La mitad central de los borreguiles (25–75)'),
         (f'<span style="{caja};width:10px;height:10px;background:{PERFIL_NO};'
          'transform:rotate(45deg)"></span>',
-         'The typical non-borreguil' if en else 'El no borreguil típico'),
+         'The typical "not an alpine wet meadow"' if en else 'El no borreguil típico'),
     ]
     filas = ''.join(f'<span style="display:flex;align-items:center;gap:6px">{s}{t}</span>'
                     for s, t in items)
@@ -380,10 +380,10 @@ def nota_punto_vs_borreguiles(recs):
                 'Este punto no tiene dato en estas variables.')
     fuera = [_minuscula(r['label']) for r in con_dato if r.get('fuera')]
     if fuera:
-        return (('At this point it is out of the usual for borreguiles: ' if en else
+        return (('This point is outside the usual range for alpine wet meadows in: ' if en else
                  'En este punto se sale de lo habitual en los borreguiles: ')
                 + ', '.join(fuera) + '.')
-    return ('At this point, all the variables fall within the usual for borreguiles.'
+    return ('All the variables of this point fall within the usual range for alpine wet meadows.'
             if en else
             'En este punto, todas las variables caen dentro de lo habitual en los '
             'borreguiles.')
@@ -401,10 +401,11 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
     if en:
         entrada = (f'Each coloured dot is <span style="{b}">the point you are looking '
                    f'at</span>, in one variable: where it falls among the <span '
-                   f'style="{b}">{n_si} real borreguiles</span> the model learnt from, for '
+                   f'style="{b}">{n_si} real alpine wet meadows</span> the model '
+                   'learnt from, for '
                    'the variables that weigh most (top to bottom). 0 = lower than all, '
-                   '50 = like the typical borreguil, 100 = higher than all. Below, the '
-                   'values.')
+                   '50 = like the typical alpine wet meadow, 100 = higher than all. '
+                   'Below, the values.')
     else:
         entrada = (f'Cada punto de color es <span style="{b}">el punto que estás '
                    f'mirando</span>, en una variable: dónde cae entre los <span '
@@ -443,8 +444,8 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
            '<div style="flex:1;display:flex;justify-content:space-between;min-width:80px">'
            + ''.join(f'<span>{v}</span>' for v in (0, 25, 50, 75, 100))
            + '</div><span style="width:40px;flex:none"></span></div>')
-    cab = (('Variable', 'This point', 'Borreguiles (middle half)', 'Typical non-borreguil',
-            'Weight') if en else
+    cab = (('Variable', 'This point', 'Alpine wet meadows (middle half)',
+            'Typical "not an alpine wet meadow"', 'Weight') if en else
            ('Variable', 'Este punto', 'Borreguiles (mitad central)', 'No borreguil típico',
             'Peso'))
     h = ('padding:8px 10px;color:#AEB6BE;font-weight:500;font-size:12.5px;'
@@ -469,9 +470,10 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
     if en:
         leer = ('How to read this chart and what it is for',
                 'If almost all the coloured dots fall in the green band, the point looks '
-                'like the borreguiles the model learnt from. If they fall near the red '
-                'diamond, it looks more like the typical non-borreguil. The orange ones are '
-                'the variables in which the point is out of the usual.',
+                'like the alpine wet meadows the model learnt from. If they fall near the red '
+                'diamond, it looks more like a typical point that is not an alpine wet '
+                'meadow. The orange ones are '
+                'the variables in which the point is outside the usual range.',
                 'It helps to understand why the model says what it says, and what to look '
                 'at on the orthophoto. It does not decide for you: always look at the '
                 'yellow square.')
@@ -501,9 +503,10 @@ def tabla_punto_vs_borreguiles(recs):
     return pd.DataFrame([{
         'Variable': r['label'],
         ('This point' if en else 'Este punto'): _tres(r['val']),
-        ('Borreguiles (middle half)' if en else 'Borreguiles (mitad central)'):
+        ('Alpine wet meadows (middle half)' if en else 'Borreguiles (mitad central)'):
             r['rango'],
-        ('Typical non-borreguil' if en else 'No borreguil típico'): _tres(r.get('no_med')),
+        ('Typical "not an alpine wet meadow"' if en else 'No borreguil típico'):
+            _tres(r.get('no_med')),
         ('Weight' if en else 'Peso'): r['peso_txt'],
     } for r in recs])
 
@@ -534,7 +537,7 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
               title='AUC in new areas' if en else 'AUC en zonas nuevas')
     pts = 'Points' if en else 'Puntos'
     tip = [alt.Tooltip('n:Q', title=pts),
-           alt.Tooltip('borr:Q', title='Borreguiles'),
+           alt.Tooltip('borr:Q', title='Alpine wet meadows' if en else 'Borreguiles'),
            alt.Tooltip('auc_txt:N', title='AUC'),
            alt.Tooltip('franja:N', title='8 of 10 repetitions' if en else
                        '8 de cada 10 repeticiones')]
@@ -603,7 +606,7 @@ def chart_curva_propia(cifras, en=None):
     tip = [alt.Tooltip('parte:N', title='Share of your points' if en else
                        'Parte de tus puntos'),
            alt.Tooltip('n_txt:N', title='Points' if en else 'Puntos'),
-           alt.Tooltip('borr_txt:N', title='Borreguiles'),
+           alt.Tooltip('borr_txt:N', title='Alpine wet meadows' if en else 'Borreguiles'),
            alt.Tooltip('v_txt:N', title=titulo_y),
            alt.Tooltip('franja:N', title='Worst – best draw' if en else
                        'Peor – mejor sorteo')]
@@ -631,18 +634,22 @@ def chart_importance(rs, topn=12):
     for f, w in items:
         si = (feats.get(f) or {}).get('si') or {}
         rng = f"{_fmt(si['p25'])}–{_fmt(si['p75'])}" if 'p25' in si and 'p75' in si else ''
-        recs.append({'feat': f, 'label': FEATURE_LABELS.get(f, f),
+        recs.append({'feat': f, 'label': etiqueta(f),
                      'imp': round(w * 100, 3), 'rango': rng})
     df = pd.DataFrame(recs)
+    en = i18n.get_lang() == 'en'
     order = [r['label'] for r in recs]
     xsc = alt.Scale(domain=[0, max(r['imp'] for r in recs) * 1.5])
     bars = alt.Chart(df).mark_bar(color=COL_PT, opacity=0.85).encode(
-        x=alt.X('imp:Q', scale=xsc, title='importancia en el modelo (%)'),
+        x=alt.X('imp:Q', scale=xsc, title=('importance in the model (%)' if en
+                       else 'importancia en el modelo (%)')),
         y=alt.Y('label:N', sort=order, title=None,
                 axis=alt.Axis(labelLimit=240, labelOverlap=False)),
         tooltip=[alt.Tooltip('label:N', title='variable'),
-                 alt.Tooltip('imp:Q', title='importancia %', format='.3f'),
-                 alt.Tooltip('rango:N', title='rango borreguil p25–p75')])
+                 alt.Tooltip('imp:Q', title=('importance %' if en else 'importancia %'),
+                              format='.3f'),
+                 alt.Tooltip('rango:N', title=('alpine wet meadow range p25–p75' if en
+                                      else 'rango borreguil p25–p75'))])
     txt = alt.Chart(df).mark_text(align='left', dx=4, fontSize=10, color='#7CC496').encode(
         x=alt.X('imp:Q', scale=xsc), y=alt.Y('label:N', sort=order), text='rango:N')
     return (bars + txt).properties(height=max(150, 26 * len(recs))), recs
@@ -738,11 +745,12 @@ def grupos_puntos(rows, comparar='borreguil', en=None, traduce=None):
         return grupos_categoria(rows, en, traduce)
     if comparar not in COMPARAR:
         raise ValueError(f'comparar: uno de {COMPARAR}')
-    resto = 'Not a borreguil' if en else 'No borreguil'
+    resto = 'Not an alpine wet meadow' if en else 'No borreguil'
     if comparar == 'borreguil':
-        grupos = [_CLS_BORR if _class_of(r) == _CLS_BORR
+        borr = 'Alpine wet meadow' if en else _CLS_BORR      # el nombre que se ve
+        grupos = [borr if _class_of(r) == _CLS_BORR
                   else resto if es_no_borreguil(r) else None for r in rows]
-        orden = [(_CLS_BORR, '#2e7d32'), (resto, _COLOR_RESTO)]
+        orden = [(borr, '#2e7d32'), (resto, _COLOR_RESTO)]
     else:
         sin = 'no type' if en else 'sin tipo'
         nombres = {v: str(tv(v)) for v in _ORDEN_TIPO[comparar]}
@@ -1121,7 +1129,7 @@ def chart_decision_counts(rows):
     tope = float(df['n'].max()) * 1.25          # sitio para «186 (48 %)»
     base = alt.Chart(df).encode(
         x=alt.X('n:Q', scale=alt.Scale(domain=[0, tope]),
-                title='Nº of points' if en else 'Nº de puntos'),
+                title='No. of points' if en else 'Nº de puntos'),
         y=alt.Y('decision:N', sort=list(df['decision']), title=None,
                 axis=alt.Axis(labelLimit=0, labelFontSize=12)),
         tooltip=[alt.Tooltip('decision:N', title='Result' if en else 'Resultado'),
@@ -1167,7 +1175,7 @@ def chart_hierarchy(rows):
     chart = alt.Chart(df).mark_bar().encode(
         y=alt.Y('ambiente:N', sort=amb, title=None),
         x=alt.X('count():Q',
-                title='nº of borreguil points' if en else 'nº puntos de borreguil'),
+                title='no. of alpine wet meadow points' if en else 'nº puntos de borreguil'),
         color=alt.Color('pureza:N', scale=escala, sort=pur,
                         legend=alt.Legend(orient='bottom',
                                           title='Purity' if en else 'Pureza')),
@@ -1224,7 +1232,7 @@ def chart_type_counts(rows):
         base = alt.Chart(df).encode(
             y=alt.Y('tipo:N', sort=list(df['tipo']), title=None),
             x=alt.X('n:Q', scale=alt.Scale(domain=[0, tope]),
-                    title='nº of borreguil points' if en else 'nº puntos de borreguil'),
+                    title='no. of alpine wet meadow points' if en else 'nº puntos de borreguil'),
             tooltip=[alt.Tooltip('tipo:N', title=titulos[clave]),
                      alt.Tooltip('n:Q', title='nº')])
         # Barras de 18 px de grueso, haya una categoría o tres (con una sola, el ancho
@@ -1249,7 +1257,7 @@ def hierarchy_table(rows):
     if not c:
         return None
     en = i18n.get_lang() == 'en'
-    df = pd.DataFrame([{('Borreguil type' if en else 'Tipo de borreguil'): i18n.tv(k),
-                        ('Nº points' if en else 'Nº puntos'): v}
+    df = pd.DataFrame([{('Alpine wet meadow type' if en else 'Tipo de borreguil'): i18n.tv(k),
+                        ('No. of points' if en else 'Nº puntos'): v}
                        for k, v in c.most_common()])
     return df

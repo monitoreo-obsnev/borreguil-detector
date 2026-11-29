@@ -143,7 +143,8 @@ def filter_by_elevation(pts, min_elev=None, max_elev=None, siempre=False):
 
 
 def generate(geom, n, mode='uniform', min_elev=None, max_elev=None,
-             min_dist_m=100, seed=42, excluir=None, lejos_m=0, capa=None, frac_q1=0.75):
+             min_dist_m=100, seed=42, excluir=None, lejos_m=0, capa=None, frac_q1=0.75,
+             espacio_deciles=None):
     """
     Genera n puntos aleatorios dentro del área de estudio.
 
@@ -166,6 +167,10 @@ def generate(geom, n, mode='uniform', min_elev=None, max_elev=None,
     print(f'Generando {n} puntos aleatorios (modo={mode})…')
     stats = {'requested': n, 'kept': 0, 'reason': None,
              'area_elev_min': None, 'area_elev_max': None, 'excluded_near': 0}
+    if mode == 'deciles':
+        # por deciles de las áreas probables del espacio protegido (ver `por_deciles`)
+        return por_deciles(geom, n, espacio_deciles, seed=seed, excluir=excluir,
+                           lejos_m=lejos_m, stats=stats)
     if mode == 'cuartiles':
         return por_cuartiles(geom, n, capa, frac_q1=frac_q1, min_elev=min_elev,
                              max_elev=max_elev, seed=seed, excluir=excluir,
@@ -660,6 +665,210 @@ def por_cuartiles(area, n, capa, frac_q1=0.75, min_elev=None, max_elev=None, see
     stats['kept'] = len(rows)
     print(f'Por cuartiles: {resumen[1]["salen"]} en el cuartil 1 y {resumen[2]["salen"]} '
           f'en los cuartiles 2-4 ({stats["poligonos_area"]} polígonos en el área)')
+    return rows, stats
+
+
+# ---------------------------------------------------------------------------------------
+# Por deciles de las áreas probables (29-11-2026)
+# La autora: «en la opción random by probability class que me busque el 75 % de los puntos
+# en los primeros 2,5 deciles, que se ajuste más a la curva exponencial de valores… esta
+# opción solo estará disponible cuando alguien ha elegido un área de las que tienen esa
+# posibilidad… que tire puntos en un sitio pero mapee todo. Que no puedan cambiar la regla».
+# Las áreas probables (del modelo de distribución, SDM) de 13 espacios protegidos van con la
+# app en areas_deciles.csv: de cada espacio, sus polígonos unidos por decil (1 = el más
+# probable), simplificados a 10 m, una fila por anillo con las coordenadas en el formato
+# «polyline» de Google (precisión 5, ~1 m), para que el fichero pese poco.
+# ---------------------------------------------------------------------------------------
+DECILES_CSV = 'areas_deciles.csv'
+DECILES_FRACCION = 0.75        # la parte de los puntos que cae en…
+DECILES_HASTA = 2.5            # …los primeros 2,5 deciles
+
+
+def _lambda_deciles(frac=DECILES_FRACCION, hasta=DECILES_HASTA):
+    """La pendiente λ de la curva exponencial e^(−λ·x), con x de 0 a 10 (los deciles), con
+    la que la parte `frac` de los puntos cae en los primeros `hasta` deciles."""
+    def acum(x, lam):
+        return (1 - math.exp(-lam * x)) / (1 - math.exp(-10 * lam))
+    lo, hi = 1e-6, 10.0
+    for _ in range(100):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if acum(hasta, m) < frac else (lo, m)
+    return (lo + hi) / 2
+
+
+def proporciones_deciles():
+    """{decil: parte de los puntos} de la regla fija (suman 1): la curva exponencial
+    repartida en los 10 deciles. Con 75 % en 2,5 deciles: 42,5 % en el 1, 24,5 % en el 2,
+    14,1 % en el 3… y 0,3 % en el 10."""
+    lam = _lambda_deciles()
+
+    def acum(x):
+        return (1 - math.exp(-lam * x)) / (1 - math.exp(-10 * lam))
+    return {k: acum(k) - acum(k - 1) for k in range(1, 11)}
+
+
+def reparto_deciles(n, deciles=None):
+    """Cuántos de los n puntos van a cada decil según la regla fija, solo entre los deciles
+    que hay (`deciles`; si falta alguno, su parte se reparte entre los demás en la misma
+    proporción), redondeado por el mayor resto para que sumen n. → {decil: puntos}"""
+    p = proporciones_deciles()
+    ks = sorted(k for k in (set(deciles) if deciles is not None else p) if k in p)
+    if not ks or n <= 0:
+        return {k: 0 for k in ks}
+    tot = sum(p[k] for k in ks)
+    bruto = {k: n * p[k] / tot for k in ks}
+    base = {k: int(bruto[k]) for k in ks}
+    faltan = n - sum(base.values())
+    for k in sorted(ks, key=lambda k: (bruto[k] - base[k], -k), reverse=True)[:faltan]:
+        base[k] += 1
+    return base
+
+
+def _decodifica(texto, precision=5):
+    """Polyline de Google → [(lon, lat)]."""
+    f = 10 ** precision
+    coords, i, lat, lon = [], 0, 0, 0
+    while i < len(texto):
+        vals = []
+        for _ in range(2):
+            res, sh = 0, 0
+            while True:
+                b = ord(texto[i]) - 63
+                i += 1
+                res |= (b & 0x1f) << sh
+                sh += 5
+                if b < 0x20:
+                    break
+            vals.append(~(res >> 1) if res & 1 else res >> 1)
+        lat += vals[0]
+        lon += vals[1]
+        coords.append((lon / f, lat / f))
+    return coords
+
+
+_DECILES = {}
+
+
+def cargar_deciles(ruta=None):
+    """{espacio: {decil: (MultiPolygon en grados, ha)}} de areas_deciles.csv. Se lee una
+    sola vez; {} si el fichero no está."""
+    import csv
+    from shapely.geometry import MultiPolygon, Polygon
+    ruta = Path(ruta) if ruta else Path(__file__).resolve().parent / DECILES_CSV
+    clave = str(ruta)
+    if clave in _DECILES:
+        return _DECILES[clave]
+    if not ruta.exists():
+        return {}
+    anillos, ha = {}, {}
+    with ruta.open(encoding='utf-8', newline='') as fh:
+        for r in csv.DictReader(fh):
+            d = int(r['decil'])
+            anillos.setdefault((r['area'], d, int(r['parte'])), []).append(
+                (int(r['anillo']), _decodifica(r['puntos'])))
+            ha[(r['area'], d)] = float(r['ha'])
+    partes = {}
+    for (area, d, _p), an in anillos.items():
+        an.sort(key=lambda x: x[0])
+        pol = Polygon(an[0][1], [c for _, c in an[1:] if len(c) >= 4])
+        if not pol.is_valid:
+            pol = pol.buffer(0)
+        partes.setdefault((area, d), []).extend(
+            q for q in getattr(pol, 'geoms', [pol]) if q.geom_type == 'Polygon' and not q.is_empty)
+    salida = {}
+    for (area, d), ps in partes.items():
+        salida.setdefault(area, {})[d] = (MultiPolygon(ps), ha[(area, d)])
+    _DECILES[clave] = salida
+    return salida
+
+
+def espacio_con_deciles(geom, minimo_ha=1.0, ruta=None):
+    """El espacio protegido con áreas probables por deciles que cae en el área de estudio
+    `geom` (en grados): el que más hectáreas de áreas probables tiene dentro (al menos
+    `minimo_ha`). None si ninguno."""
+    import shapely
+    if geom is None or geom.is_empty:
+        return None
+    gx0, gy0, gx1, gy1 = geom.bounds
+    shapely.prepare(geom)
+    mejor, mejor_ha = None, 0.0
+    for espacio, decs in cargar_deciles(ruta).items():
+        geoms = [g for g, _ in decs.values()]
+        x0 = min(g.bounds[0] for g in geoms)
+        y0 = min(g.bounds[1] for g in geoms)
+        x1 = max(g.bounds[2] for g in geoms)
+        y1 = max(g.bounds[3] for g in geoms)
+        if x1 < gx0 or x0 > gx1 or y1 < gy0 or y0 > gy1:
+            continue
+        if not any(geom.intersects(g) for g in geoms):
+            continue
+        dentro = sum(_hectareas(g.intersection(geom)) for g in geoms)
+        if dentro >= minimo_ha and dentro > mejor_ha:
+            mejor, mejor_ha = espacio, dentro
+    return mejor
+
+
+def por_deciles(area, n, espacio, seed=42, excluir=None, lejos_m=0, stats=None, ruta=None):
+    """n puntos en las áreas probables de `espacio` que caen en el área de estudio,
+    repartidos por deciles con la regla fija (reparto_deciles) y, dentro de cada decil, al
+    azar según la superficie. Cada punto lleva su decil. Admite alejarse de los puntos de
+    campo, como los demás modos.
+
+    Devuelve (rows, stats); stats['deciles'] = [{'decil', 'pct', 'pedidos', 'salen', 'ha'}]
+    de los 10 deciles (pct: la parte de los puntos que le toca, en %)."""
+    if stats is None:
+        stats = {'requested': n, 'kept': 0, 'reason': None, 'area_elev_min': None,
+                 'area_elev_max': None, 'excluded_near': 0}
+    decs = cargar_deciles(ruta).get(espacio) if espacio else None
+    if not decs:
+        stats['reason'] = 'sin_deciles'
+        return [], stats
+    rng = np.random.default_rng(seed)
+    dentro = {}
+    for d, (g, _ha) in sorted(decs.items()):
+        gi = g if area is None else g.intersection(area)
+        polis = [(p, d) for p in getattr(gi, 'geoms', [gi])
+                 if p.geom_type == 'Polygon' and not p.is_empty]
+        if polis:
+            dentro[d] = polis
+    pedidos = reparto_deciles(n, dentro.keys())
+    prop = proporciones_deciles()
+    tot = sum(prop[d] for d in dentro) or 1.0
+    lejos = bool(excluir) and bool(lejos_m) and lejos_m > 0
+    resumen, elegidos = [], []
+    for d in range(1, 11):
+        polis = dentro.get(d, [])
+        info = {'decil': d, 'pct': (100 * prop[d] / tot) if d in dentro else 0.0,
+                'pedidos': pedidos.get(d, 0), 'salen': 0,
+                'ha': round(sum(_hectareas(p) for p, _ in polis), 3)}
+        resumen.append(info)
+        if not info['pedidos']:
+            continue
+        crudos = muestrear_poligonos(polis, info['pedidos'] * (3 if lejos else 1), rng)
+        if lejos:
+            quedan = set(lejos_de([(x, y) for x, y, _ in crudos], excluir, lejos_m))
+            stats['excluded_near'] = stats.get('excluded_near', 0) + len(crudos) - len(quedan)
+            crudos = [c for c in crudos if (c[0], c[1]) in quedan]
+        sel = crudos[:info['pedidos']]
+        info['salen'] = len(sel)
+        elegidos += sel
+    stats['deciles'] = resumen
+    stats['espacio'] = espacio
+    if not elegidos:
+        stats['reason'] = 'capa_fuera_del_area' if not dentro else 'empty_after_filter'
+        return [], stats
+    pts = [(x, y) for x, y, _ in elegidos]
+    try:
+        import borreguil_pipeline as _bp
+        pts = _bp.snap_to_s2_grid(pts)
+    except Exception as _e:                              # noqa: BLE001
+        print(f'  (no se pudo ajustar a rejilla S2: {_e})')
+    rows = [{'ID': f'rand_{i:04d}', 'lon': x, 'lat': y, 'source': 'random_deciles',
+             'snapped_s2': 1, 'decil': int(c[2])}
+            for i, ((x, y), c) in enumerate(zip(pts, elegidos))]
+    stats['kept'] = len(rows)
+    print(f'Por deciles ({espacio}): '
+          + ', '.join(f"{r['decil']}: {r['salen']}" for r in resumen if r['pedidos']))
     return rows, stats
 
 

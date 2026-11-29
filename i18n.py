@@ -97,11 +97,11 @@ def install(st):
 # ============================================================
 VALORES = {
     # decisiones
-    'BORREGUIL VERIFICADO': 'VERIFIED BORREGUIL',
-    'NO BORREGUIL VERIFICADO': 'VERIFIED NON-BORREGUIL',
-    'BORREGUIL PROBABLE': 'LIKELY BORREGUIL',
-    'POSIBLE BORREGUIL': 'POSSIBLE BORREGUIL',
-    'NO BORREGUIL': 'NOT A BORREGUIL',
+    'BORREGUIL VERIFICADO': 'VERIFIED ALPINE WET MEADOW',
+    'NO BORREGUIL VERIFICADO': 'VERIFIED NOT ALPINE WET MEADOW',
+    'BORREGUIL PROBABLE': 'LIKELY ALPINE WET MEADOW',
+    'POSIBLE BORREGUIL': 'POSSIBLE ALPINE WET MEADOW',
+    'NO BORREGUIL': 'NOT AN ALPINE WET MEADOW',
     'INCIERTO': 'UNCERTAIN',
     'DUDOSO (campo)': 'DOUBTFUL (field)',
     'SIN PREDICCIÓN': 'NO PREDICTION',
@@ -120,13 +120,14 @@ VALORES = {
     'Posible': 'Possible',
     'Dudoso': 'Doubtful',
     'Incierto': 'Uncertain',
-    'No borreguil': 'Not a borreguil',
+    'No borreguil': 'Not an alpine wet meadow',
     # clase de ausencia en el mapeo por Random Forest
-    'no borreguil': 'not a borreguil',
+    'no borreguil': 'not an alpine wet meadow',
 }
 
 COLUMNAS = {
     'cuenca_id': 'basin_id',
+    'decil': 'decile',
     'source': 'source',
     'origin': 'origin',
     'decision': 'decision',
@@ -135,7 +136,7 @@ COLUMNAS = {
     'humedad': 'moisture',
     'pureza': 'purity',
     'tipo_borreguil': 'type',
-    'tipo_revisado': 'type reviewed',
+    'tipo_revisado': 'reviewed type',
     'ambiente_regla': 'environment (app proposal)',
     'humedad_regla': 'moisture (app proposal)',
     'pureza_regla': 'purity (app proposal)',
@@ -193,13 +194,13 @@ EN = {
     "Pureza": "Purity",
     "(sin cambio)": "(no change)",
     "🌿 Revisar el tipo de borreguil de los puntos seleccionados":
-        "🌿 Review the borreguil type of the selected points",
+        "🌿 Review the alpine wet meadow type of the selected points",
     "✓ Guardar tipo revisado": "✓ Save reviewed type",
     "↩ Deshacer revisión": "↩ Undo review",
     "Devuelve los puntos seleccionados a la propuesta de la app.":
         "Returns the selected points to the app's proposal.",
     "Los puntos seleccionados no están clasificados como borreguil, así que no tienen tipo. Si alguno lo es, márcalo primero como borreguil verificado.":
-        "The selected points are not classified as borreguil, so they have no type. If one of them is, mark it as verified borreguil first.",
+        "The selected points are not classified as alpine wet meadows, so they have no type. If one of them is, mark it as a verified alpine wet meadow first.",
     "Decide con la ortofoto o con datos de campo, no por lo que propone la app. **Ambiente**: dónde está el prado (junto a un arroyo, junto a una laguna o en ladera). **Humedad**: aplica siempre el mismo criterio a todos los puntos. **Pureza**: «mixto-agua» si hay agua dentro del píxel de 10 m, «mixto-roca» si hay roca o suelo desnudo, «puro» si todo es prado. Deja «(sin cambio)» para confirmar la propuesta.":
         "Decide from the orthophoto or from field data, not from what the app proposes. **Environment**: where the meadow sits (by a stream, by a lake, or on a slope). **Moisture**: apply the same criterion to every point. **Purity**: «mixed-water» if there is water inside the 10 m pixel, «mixed-rock» if there is rock or bare soil, «pure» if it is all meadow. Leave «(no change)» to confirm the proposal.",
     "🌿 Borreguil / Wet Meadow Pipeline": "🌿 Borreguil / Wet Meadow Pipeline",
@@ -208,10 +209,10 @@ EN = {
     "📖  Documentación y recomendaciones": "📖  Documentation & recommendations",
     "## 📖 Documentación y recomendaciones": "## 📖 Documentation & recommendations",
     "Esta herramienta identifica **borreguiles** (cervunales higroturbosos / *mountain wet meadows*) combinando teledetección multi-fuente con un clasificador Random Forest, validado de forma **honesta** (GroupKFold por cuenca: entrena en unas cuencas y evalúa en otras nunca vistas).":
-        "This tool identifies **borreguiles** (high-mountain peaty wet meadows / *mountain wet meadows*) by combining multi-source remote sensing with a Random Forest classifier, validated **honestly** (basin GroupKFold: trains on some basins and evaluates on others never seen).",
+        "This tool identifies **alpine wet meadows** (high-mountain peaty wet meadows) by combining multi-source remote sensing with a Random Forest classifier, validated **honestly** (basin GroupKFold: trains on some basins and evaluates on others it has never seen).",
     "### 🧭 ¿Qué modelo elegir?": "### 🧭 Which model to choose?",
     "Todos los modelos parten de las **mismas variables base** (imagen aérea + topografía + Óptico Sentinel-2 + Radar Sentinel-1); de cada grupo de variables que dicen lo mismo usan una sola (27 en el modelo base). Las variantes añaden una fuente de **muy alta resolución** que sube el AUC. **La app extrae automáticamente la fuente extra** que el modelo elegido necesite — tú solo eliges el modelo.":
-        "All models start from the **same base variables** (aerial imagery + topography + Optical Sentinel-2 + Radar Sentinel-1); from each group of variables that say the same they use only one (27 in the base model). The variants add a **very-high-resolution** source that raises the AUC. **The app automatically extracts the extra source** the chosen model needs — you only pick the model.",
+        "All models start from the **same base variables** (aerial imagery + topography + Optical Sentinel-2 + Radar Sentinel-1); from each group of variables that say the same thing, only one is used (27 in the base model). The variants add a **very-high-resolution** source that raises the AUC. **The app automatically extracts the extra source** the chosen model needs — you only pick the model.",
     "- **El mejor resultado en Sierra Nevada es el modelo `_cir`, y es gratis** (0,914). Úsalo siempre que trabajes en Andalucía, Cataluña o Canarias.\n- **Fuera de España** (o en CCAA sin ortofoto infrarroja) usa `_planet`: cobertura mundial a 3 m, pero consume cuota de tu suscripción Planet.\n- El modelo `_combo` (66) es el más alto en términos absolutos, pero la mejora sobre `_cir` (+0,004) está dentro del ruido: **no compensa** la doble dependencia salvo casos límite.":
         "- **The best result in Sierra Nevada is the `_cir` model, and it is free** (0.914). Use it whenever you work in Andalusia, Catalonia or the Canary Islands.\n- **Outside Spain** (or in regions without infrared orthophoto) use `_planet`: worldwide coverage at 3 m, but it consumes quota from your Planet subscription.\n- The `_combo` model (66) is the highest in absolute terms, but its gain over `_cir` (+0.004) is within the noise: **not worth** the double dependency except in edge cases.",
     "### 🗺️ Cobertura de la ortofoto infrarroja (modelo `_cir`, gratis)":
@@ -229,20 +230,20 @@ EN = {
     "### 🛰️ Fuentes de datos y variables del modelo":
         "### 🛰️ Data sources and model variables",
     "Las dos últimas filas son las que usan los modelos `_cir` / `_planet`. La variable más informativa de ambas es la **textura/contraste del NDVI a alta resolución** — justo el borde nítido del borreguil contra el sustrato pétreo, que Sentinel-2 (10 m) promedia y pierde.":
-        "The last two rows are those used by the `_cir` / `_planet` models. The most informative variable of both is the **high-resolution NDVI texture/contrast** — precisely the sharp edge of the borreguil against the rocky substrate, which Sentinel-2 (10 m) averages out and loses.",
+        "The last two rows are those used by the `_cir` / `_planet` models. The most informative variable of both is the **high-resolution NDVI texture/contrast** — precisely the sharp edge of the alpine wet meadow against the rocky substrate, which Sentinel-2 (10 m) averages out and loses.",
     "### 🔑 Qué variables pesan más y cómo leer las gráficas":
         "### 🔑 Which variables matter most and how to read the charts",
     "El modelo es un **Random Forest**: cada variable recibe una **importancia** (0–100 %) según cuánto ayuda a separar *borreguil* de *no-borreguil*. En el panel **📈 Perfil espectral** de cada punto (pestaña **Revisar puntos**) verás este mismo ranking arriba del todo: **léelo de arriba abajo** e interpreta primero las variables con más peso. A la derecha de cada barra está el **rango típico de los borreguiles** (p25–p75): si el valor del punto cae dentro de ese rango, se parece a un borreguil en esa variable.":
-        "The model is a **Random Forest**: each variable receives an **importance** (0–100 %) according to how much it helps separate *borreguil* from *non-borreguil*. In each point's **📈 Spectral profile** panel (the **Review points** tab) you will see this same ranking at the very top: **read it top to bottom** and interpret the highest-weight variables first. To the right of each bar is the **typical borreguil range** (p25–p75): if the point's value falls within that range, it resembles a borreguil in that variable.",
+        "The model is a **Random Forest**: each variable receives an **importance** (0–100 %) according to how much it helps separate *alpine wet meadow* from *not an alpine wet meadow*. In each point's **📈 Spectral profile** panel (the **Review points** tab) you will see this same ranking at the very top: **read it top to bottom** and interpret the highest-weight variables first. To the right of each bar is the **typical alpine wet meadow range** (p25–p75): if the point's value falls within that range, it resembles an alpine wet meadow in that variable.",
     "### ▶️ Flujo de trabajo": "### ▶️ Workflow",
     "1. **Define el área** (vector, WDPA ID o nombre) o sube tus puntos candidatos.\n2. Elige el **modelo** según la tabla de arriba y la **fuente de imágenes** (PNOA en España, ESRI fuera).\n3. Pulsa **Ejecutar pipeline**. La app descarga cada fuente, extrae las variables y predice.\n4. Revisa el **mapa** y la **tabla** de resultados; ajusta el umbral; descarga Excel/CSV/GeoJSON.\n5. *(Opcional)* marca borreguiles verificados en campo y **reentrena** en tu zona (presence-only, mínimo ~30 positivos) para un modelo propio.":
-        "1. **Define the area** (vector, WDPA ID or name) or upload your candidate points.\n2. Choose the **model** according to the table above and the **image source** (PNOA in Spain, ESRI elsewhere).\n3. Click **Run pipeline**. The app downloads each source, extracts the variables and predicts.\n4. Review the results **map** and **table**; adjust the threshold; download Excel/CSV/GeoJSON.\n5. *(Optional)* mark field-verified borreguiles and **retrain** on your area (presence-only, minimum ~30 positives) for your own model.",
+        "1. **Define the area** (vector, WDPA ID or name) or upload your candidate points.\n2. Choose the **model** according to the table above and the **image source** (PNOA in Spain, ESRI elsewhere).\n3. Click **Run pipeline**. The app downloads each source, extracts the variables and predicts.\n4. Review the results **map** and **table**; adjust the threshold; download Excel/CSV/GeoJSON.\n5. *(Optional)* mark field-verified alpine wet meadows and **retrain** on your area (presence-only, minimum ~30 positives) for your own model.",
     "**1 · Perfil estacional** — inicio→fin de verano frente a la banda de borreguiles (un panel por índice)":
-        "**1 · Seasonal profile** — start→end of summer against the borreguil band (one panel per index)",
+        "**1 · Seasonal profile** — start→end of summer against the alpine wet meadow band (one panel per index)",
     "**2 · Posición vs. distribución de borreguiles** — percentil de cada índice (fin de verano)":
-        "**2 · Position vs. borreguil distribution** — percentile of each index (end of summer)",
+        "**2 · Position vs. alpine wet meadow distribution** — percentile of each index (end of summer)",
     "**3 · Variabilidad multianual** — media (●) y rango mín–máx (│) entre escenas vs. banda de borreguiles":
-        "**3 · Multi-year variability** — mean (●) and min–max range (│) across scenes vs. borreguil band",
+        "**3 · Multi-year variability** — mean (●) and min–max range (│) across scenes vs. alpine wet meadow band",
     "Inputs": "Inputs",
     "Origen de los puntos": "Point source",
     "📁  Subir archivo (KML/Shp/GeoJSON)": "📁  Upload file (KML/Shp/GeoJSON)",
@@ -252,11 +253,11 @@ EN = {
     "Usar verdad-terreno solo para entrenar (no mostrarla en el mapa)":
         "Use ground truth only for training (do not show it on the map)",
     "El modelo aprende de tus puntos de campo, pero estos NO se añaden al mapa, la tabla ni las descargas: solo verás tus puntos candidatos. Útil cuando subes muchos borreguiles verificados y no quieres que saturen el resultado. Los candidatos que coincidan (<20 m) con un punto de campo sí se marcan como verificados y se muestran.":
-        "The model learns from your field points, but they are NOT added to the map, table or downloads: you will only see your candidate points. Useful when you upload many verified borreguiles and do not want them to swamp the result. Candidates that match (<20 m) a field point are marked as verified and shown.",
+        "The model learns from your field points, but they are NOT added to the map, table or downloads: you will only see your candidate points. Useful when you upload many verified alpine wet meadows and do not want them to swamp the result. Candidates that match (<20 m) a field point are marked as verified and shown.",
     "🌊 Capa de lagunas (opcional, mejora el ambiente «laguna»)":
         "🌊 Lakes layer (optional, improves the «lake» environment)",
     "Puntos de lagunas conocidas para la clasificación jerárquica. Si no subes ninguna, se usa la capa incluida de Sierra Nevada. Un borreguil a < 120 m de una laguna se clasifica como ambiente «laguna».":
-        "Known lake points for the hierarchical classification. If you upload none, the bundled Sierra Nevada layer is used. A borreguil within < 120 m of a lake is classified as «lake» environment.",
+        "Known lake points for the hierarchical classification. If you upload none, the bundled Sierra Nevada layer is used. An alpine wet meadow within 120 m of a lake is classified as the «lake» environment.",
     "Área de estudio": "Study area",
     "Define el alcance espacial. Si no se aporta, se usa la bbox de los puntos.":
         "Defines the spatial extent. If not provided, the bounding box of the points is used.",
@@ -277,19 +278,19 @@ EN = {
     "Opciones": "Options",
     "Años Sentinel-2 (admite rangos, p. ej. 2017-2025)":
         "Sentinel-2 years (accepts ranges, e.g. 2017-2025)",
-    "Umbral RF para BORREGUIL": "RF threshold for BORREGUIL",
+    "Umbral RF para BORREGUIL": "RF threshold for alpine wet meadow",
     "Automático · Otsu": "Automatic · Otsu",
     "Manual (deslizador)": "Manual (slider)",
     "Automático · verdad-terreno": "Automatic · ground truth",
     "**Otsu (recomendado, por defecto)**: se adapta a cada ejecución. Al aplicar el modelo a una zona nueva las probabilidades se recalibran, así que un umbral manual fijo puede dejar casi todo fuera; Otsu evita ese problema.\n\n**Manual**: eliges el valor con el deslizador.\n\n**Otsu**: calcula el corte automáticamente a partir de la *forma* de la distribución de probabilidades RF (método de Otsu, el clásico para binarizar imágenes). Encuentra el valor que mejor separa los dos grupos —probable no-borreguil vs. borreguil— minimizando la varianza dentro de cada grupo. **No necesita verdad-terreno.**\n\n**Verdad-terreno**: usa tus puntos de campo. Con presencias y ausencias, el corte que maximiza el índice de Youden (sensibilidad + especificidad − 1). Solo con presencias, el corte que captura el 90% de los borreguiles conocidos. Si no hay suficiente verdad-terreno, recurre a Otsu.":
-        "**Otsu (recommended, default)**: adapts to each run. When the model is applied to a new area the probabilities recalibrate, so a fixed manual threshold may leave almost everything out; Otsu avoids that problem.\n\n**Manual**: you pick the value with the slider.\n\n**Otsu**: computes the cut automatically from the *shape* of the RF probability distribution (Otsu's method, the classic for binarising images). It finds the value that best separates the two groups —likely non-borreguil vs. borreguil— by minimising the variance within each group. **No ground truth needed.**\n\n**Ground truth**: uses your field points. With presences and absences, the cut that maximises Youden's index (sensitivity + specificity − 1). With presences only, the cut that captures 90% of the known borreguiles. If there is not enough ground truth, it falls back to Otsu.",
+        "**Otsu (recommended, default)**: adapts to each run. When the model is applied to a new area the probabilities recalibrate, so a fixed manual threshold may leave almost everything out; Otsu avoids that problem.\n\n**Manual**: you pick the value with the slider.\n\n**Otsu**: computes the cut automatically from the *shape* of the RF probability distribution (Otsu's method, the classic for binarising images). It finds the value that best separates the two groups —likely not an alpine wet meadow vs. alpine wet meadow— by minimising the variance within each group. **No ground truth needed.**\n\n**Ground truth**: uses your field points. With presences and absences, the cut that maximises Youden's index (sensitivity + specificity − 1). With presences only, the cut that captures 90% of the known alpine wet meadows. If there is not enough ground truth, it falls back to Otsu.",
     "Valor del umbral": "Threshold value",
     "Fuente de imágenes": "Image source",
     "🌐  ESRI World Imagery (global, ~0,5 m)": "🌐  ESRI World Imagery (global, ~0.5 m)",
     "🇪🇸  PNOA IGN + autonómica (España, 0,25 m)":
         "🇪🇸  PNOA IGN + regional (Spain, 0.25 m)",
     "PNOA IGN usa ortofoto autonómica cuando está disponible (Andalucía 2022, Aragón 2024, Cataluña vigente, Cantabria 2023, CyL 2020, Canarias) y cae en el PNOA-MA nacional para el resto de España. Fuera de España usa ESRI.":
-        "PNOA IGN uses the regional orthophoto when available (Andalusia 2022, Aragón 2024, Catalonia current, Cantabria 2023, Castile-León 2020, Canary Islands) and falls back to the national PNOA-MA for the rest of Spain. Outside Spain it uses ESRI.",
+        "PNOA IGN uses the regional orthophoto when available (Andalusia 2022, Aragón 2024, Catalonia (current), Cantabria 2023, Castile-León 2020, Canary Islands) and falls back to the national PNOA-MA for the rest of Spain. Outside Spain it uses ESRI.",
     "⚡ Modo rápido (vista previa)": "⚡ Fast mode (preview)",
     "Salta las descargas lentas que se hacen punto a punto en tu ordenador: las imágenes aéreas (y sus texturas) y CIR/Planet. Con Earth Engine, el resto (relieve, Sentinel-2 y radar) se calcula en la nube en segundos. Da resultados APROXIMADOS (sin texturas): sirve para probar rápido y después afinar desmarcando esta casilla.":
         "Skips the slow per-point downloads done on your computer: the aerial images (and their textures) and CIR/Planet. With Earth Engine, the rest (terrain, Sentinel-2 and radar) is computed in the cloud in seconds. Gives APPROXIMATE results (no textures): useful to try things quickly and then refine by unticking this box.",
@@ -300,8 +301,8 @@ EN = {
         "Requests PlanetScope imagery via the Orders API (clipped to the points' area). CONSUMES QUOTA from your Planet subscription (km² ordered) and takes 10-30 min extra. Useful with the rf_*_planet.joblib variant model (60 variables). Set PL_API_KEY as an environment variable or in st.secrets.",
     "Acción": "Action",
     "▶ Ejecutar pipeline": "▶ Run pipeline",
-    "**✅ Con WMS infrarrojo (0,25 m)**\n\n- **Andalucía** → Sierra Nevada\n- **Cataluña** → Aigüestortes, Pirineos\n- **Canarias** → Teide, Garajonay, Caldera de Taburiente":
-        "**✅ With infrared WMS (0.25 m)**\n\n- **Andalusia** → Sierra Nevada\n- **Catalonia** → Aigüestortes, Pyrenees\n- **Canary Islands** → Teide, Garajonay, Caldera de Taburiente",
+    "**✅ Con WMS infrarrojo (0,25 m)**\n\n- **Andalucía** → Sierra Nevada\n- **Cataluña** → Aigüestortes, Pirineos\n- **Canarias** → Teide, Garajonay, Caldera de Taburiente\n- **Portugal** → Peneda-Gerês, Serra da Estrela (DGT 2018; con precaución)":
+        "**✅ With infrared WMS (0.25 m)**\n\n- **Andalusia** → Sierra Nevada\n- **Catalonia** → Aigüestortes, Pyrenees\n- **Canary Islands** → Teide, Garajonay, Caldera de Taburiente\n- **Portugal** → Peneda-Gerês, Serra da Estrela (DGT 2018; with caution)",
     "**❌ Sin WMS infrarrojo** (usa `_planet` o el modelo base)\n\n- **Aragón** → Ordesa y Monte Perdido\n- **Cantabria / Castilla y León** → Picos de Europa\n- **Madrid / CyL** → Sierra de Guadarrama":
         "**❌ Without infrared WMS** (use `_planet` or the base model)\n\n- **Aragón** → Ordesa y Monte Perdido\n- **Cantabria / Castile-León** → Picos de Europa\n- **Madrid / Castile-León** → Sierra de Guadarrama",
     "✓ Clave Planet **detectada**. El modelo `_planet` (y `_combo`) extraerá PlanetScope automáticamente al ejecutar el pipeline.":
@@ -315,7 +316,7 @@ EN = {
     "El modelo seleccionado no trae valores de referencia (`ref_stats`). Reentrena/guarda con `train_v5.py` para activar la comparación. Se muestran solo los valores del punto.":
         "The selected model has no reference values (`ref_stats`). Retrain/save with `train_v5.py` to enable the comparison. Only the point's values are shown.",
     "**🔑 Variables más decisivas del modelo** (guía jerárquica) — de arriba (más peso) a abajo; a la derecha, el **rango típico de borreguil** (p25–p75).":
-        "**🔑 Model's most decisive variables** (hierarchical guide) — from top (highest weight) to bottom; on the right, the **typical borreguil range** (p25–p75).",
+        "**🔑 Model's most decisive variables** (hierarchical guide) — from top (highest weight) to bottom; on the right, the **typical alpine wet meadow range** (p25–p75).",
     "Lee los gráficos de abajo en este orden de importancia. Altitud, pendiente, SAR y textura de imagen pesan en el modelo pero no son índices espectrales, por eso no aparecen en los perfiles estacionales.":
         "Read the charts below in this order of importance. Elevation, slope, SAR and image texture matter in the model but are not spectral indices, which is why they do not appear in the seasonal profiles.",
     "Sin datos estacionales para este punto.": "No seasonal data for this point.",
@@ -325,7 +326,7 @@ EN = {
     "Puntos candidatos": "Candidate points",
     "Requiere definir el área de estudio (panel siguiente).":
         "Requires defining the study area (next panel).",
-    "Nº puntos a generar": "Nº of points to generate",
+    "Nº puntos a generar": "Number of points to generate",
     "Estrategia": "Strategy",
     "stratified_elev: reparto equilibrado por bandas de altitud. uniform: aleatorio puro. poisson_disc: separación mínima entre puntos.":
         "stratified_elev: balanced distribution across elevation bands. uniform: pure random. poisson_disc: minimum spacing between points.",
@@ -337,7 +338,7 @@ EN = {
     "Nombre del proyecto de Google Cloud con la Earth Engine API habilitada.":
         "Name of the Google Cloud project with the Earth Engine API enabled.",
     "Sentinel-2, el radar (Sentinel-1) y el relieve se calculan en los servidores de Google (rápido, sin descargas).":
-        "Sentinel-2, the radar (Sentinel-1) and the terrain are computed on Google's servers (fast, no downloads).",
+        "Optical Sentinel-2, Radar Sentinel-1 and the terrain are computed on Google's servers (fast, no downloads).",
     "Modelo base Random Forest": "Base Random Forest model",
     "Modelos .joblib de la carpeta de la app. Se usa para predecir cuando no hay suficiente verdad-terreno local. Tras entrenar en tu zona puedes guardarlo aquí (panel de resultados) para reutilizarlo.":
         ".joblib models from the app folder. Used to predict when there is not enough local ground truth. After training on your area you can save it here (results panel) to reuse it.",
@@ -375,11 +376,11 @@ EN = {
     "✓ Probar conexión": "✓ Test connection",
     "### 💾 Guardar el modelo entrenado": "### 💾 Save the trained model",
     "Mapa interactivo. Haz click en un marcador para ver sus detalles y poder **quitarlo** del análisis. Al seleccionar filas en la pestaña **Revisar puntos**, el mapa se centra en el **último punto seleccionado**. La **leyenda de colores** está abajo a la izquierda.":
-        "Interactive map. Click a marker to see its details and be able to **remove it** from the analysis. When selecting rows in the **Review points** tab, the map centres on the **last selected point**. The **colour legend** is at the bottom left.",
+        "Interactive map. Click a marker to see its details and **remove it** from the analysis. When selecting rows in the **Review points** tab, the map centres on the **last selected point**. The **colour legend** is at the bottom left.",
     "Capas activables (control ▤ arriba a la derecha): **Píxel S2 (10 m)**, **ventana de muestreo 10 m** (S2 y radar) y **20 m** (S2). Cambia a **Google Satélite** para más zoom.":
         "Toggleable layers (▤ control top right): **S2 pixel (10 m)**, **10 m sampling window** (S2 and radar) and **20 m** (S2). Switch to **Google Satellite** for more zoom.",
     "**Variables más decisivas del modelo Random Forest** usado en esta estimación — de arriba (más peso) a abajo. A la derecha, el **rango típico de borreguil** (p25–p75) cuando el modelo trae valores de referencia.":
-        "**Most decisive variables of the Random Forest model** used in this estimation — from top (highest weight) to bottom. On the right, the **typical borreguil range** (p25–p75) when the model provides reference values.",
+        "**Most decisive variables of the Random Forest model** used in this estimate — from top (highest weight) to bottom. On the right, the **typical alpine wet meadow range** (p25–p75) when the model provides reference values.",
     "**Dispersión Altitud × NDVI** — separación entre clases. Pasa el ratón por un punto para ver su ID y probabilidad RF.":
         "**Elevation × NDVI scatter** — separation between classes. Hover over a point to see its ID and RF probability.",
     "**Recuento de puntos por categoría de decisión.**": "**Point count by decision category.**",
@@ -387,7 +388,7 @@ EN = {
     "Búsqueda en Nominatim (OSM). Cuanto más específico, mejor (incluir \"Parque Nacional/Natural\" suele ayudar).":
         "Nominatim (OSM) search. The more specific, the better (including \"Parque Nacional/Natural\" usually helps).",
     "🇪🇸 Usa **PNOA Falso Color IR 0,25 m** (gratis). Cobertura WMS IR en Andalucía, Cataluña y Canarias; se extrae automáticamente (en otras zonas, mejor el modelo base).":
-        "🇪🇸 Uses **PNOA False-Colour IR 0.25 m** (free). IR WMS coverage in Andalusia, Catalonia and the Canary Islands; extracted automatically (elsewhere it uses the 50 base).",
+        "🇪🇸 Uses **PNOA False-Colour IR 0.25 m** (free). IR WMS coverage in Andalusia, Catalonia and the Canary Islands; extracted automatically (elsewhere, the base model is better).",
     "Modelo universal (50 variables): no requiere fuentes extra ni claves.":
         "Universal model (50 variables): requires no extra sources or keys.",
     "Para generar puntos hace falta un área de estudio válida.":
@@ -395,7 +396,7 @@ EN = {
     "El modelo elegido usa PlanetScope 3 m pero no hay PL_API_KEY: esas 10 variables irán vacías y la predicción será menos precisa.":
         "The chosen model uses PlanetScope 3 m but there is no PL_API_KEY: those 10 variables will be empty and the prediction will be less accurate.",
     "Aún no hay un modelo en memoria. Ejecuta el pipeline; para un modelo propio de tu zona, sube borreguiles verificados o marca filas en la tabla como borreguil y reentrena.":
-        "There is no model in memory yet. Run the pipeline; for your own area model, upload verified borreguiles or mark table rows as borreguil and retrain.",
+        "There is no model in memory yet. Run the pipeline; for a model of your own area, upload verified alpine wet meadows or mark table rows as alpine wet meadows and retrain.",
     "Nombre del área protegida (será el nombre del fichero)":
         "Protected area name (will be the file name)",
     "Usa el nombre oficial del espacio protegido. Se guarda como rf_<nombre>.joblib en la carpeta de la app.":
@@ -403,7 +404,7 @@ EN = {
     "📤 Cómo publicar el modelo para todos los usuarios online":
         "📤 How to publish the model for all online users",
     "Distribución de probabilidad Random Forest (nº de puntos por intervalo de probabilidad):":
-        "Random Forest probability distribution (nº of points per probability interval):",
+        "Random Forest probability distribution (number of points per probability interval):",
     "Sin probabilidades RF disponibles.": "No RF probabilities available.",
     "El modelo actual no expone importancias de variables (reentrena o usa un modelo guardado con `train_v5.py`).":
         "The current model does not expose variable importances (retrain or use a model saved with `train_v5.py`).",
@@ -415,19 +416,19 @@ EN = {
     "🌍 Este modelo necesita **PlanetScope 3 m**, pero no hay `PL_API_KEY`. Sin ella, esas variables van vacías (predicción degradada). Configúrala o elige otro modelo.":
         "🌍 This model needs **PlanetScope 3 m**, but there is no `PL_API_KEY`. Without it, those variables are empty (degraded prediction). Set it up or choose another model.",
     "El modelo en memoria es **preentrenado** (no se ha reentrenado con tu verdad-terreno). Puedes guardarlo igualmente con otro nombre, aunque para tu zona conviene marcar borreguiles verificados y reentrenar antes de guardar.":
-        "The model in memory is **pretrained** (it has not been retrained with your ground truth). You can still save it under another name, though for your area it is best to mark verified borreguiles and retrain before saving.",
+        "The model in memory is **pretrained** (it has not been retrained with your ground truth). You can still save it under another name, though for your area it is best to mark verified alpine wet meadows and retrain before saving.",
     "💾 Guardar en la carpeta (local + git)": "💾 Save to the folder (local + git)",
-    "✓ Marcar como borreguil verificado y reentrenar": "✓ Mark as verified borreguil and retrain",
+    "✓ Marcar como borreguil verificado y reentrenar": "✓ Mark as verified alpine wet meadow and retrain",
     "🗑 Quitar del análisis": "🗑 Remove from the analysis",
     "Elimina los puntos seleccionados del mapa, la tabla y las descargas (no reentrena el modelo).":
         "Removes the selected points from the map, table and downloads (does not retrain the model).",
     "📈 Perfil espectral del punto vs. borreguiles de referencia":
-        "📈 Spectral profile of the point vs. reference borreguiles",
+        "📈 Spectral profile of the point vs. reference alpine wet meadows",
     "✕ Quitar selección": "✕ Clear selection",
     "Recuento por **combinación completa** (ambiente · humedad · pureza):":
         "Count by **full combination** (environment · moisture · purity):",
     "Para mejor precisión en tu zona, sube borreguiles verificados en campo (presence-only) y vuelve a ejecutar.":
-        "For better accuracy in your area, upload field-verified borreguiles (presence-only) and run again.",
+        "For better accuracy in your area, upload field-verified alpine wet meadows (presence-only) and run again.",
     "⬇ Descargar .joblib": "⬇ Download .joblib",
     "Alternativa robusta al guardado en carpeta: descarga el fichero y cópialo a borreguil_app/ (o súbelo al repo).":
         "Robust alternative to saving in the folder: download the file and copy it to borreguil_app/ (or upload it to the repo).",
@@ -443,7 +444,7 @@ EN = {
     "No se pudo resolver el área. Se usará bbox de los puntos.":
         "The area could not be resolved. The points' bounding box will be used.",
     "⚠ No se pudo obtener la altitud del área (¿zona de agua, fuera de cobertura SRTM, o fallo temporal de la API de elevación?). Prueba sin filtro de altitud o repite en unos minutos.":
-        "⚠ Could not obtain the area's elevation (water zone, outside SRTM coverage, or a temporary failure of the elevation API?). Try without an elevation filter or retry in a few minutes.",
+        "⚠ Could not get the area's elevation (is it a water body, outside SRTM coverage, or is the elevation API temporarily failing?). Try without an elevation filter or retry in a few minutes.",
     "⚠ No se generaron puntos. Revisa el área y los filtros de altitud.":
         "⚠ No points were generated. Check the area and the elevation filters.",
     "⚠ Pocos positivos (< 30). Recomendado: 30–150 para un modelo fiable en tu zona.":

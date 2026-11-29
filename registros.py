@@ -65,7 +65,7 @@ PARTES = {   # «¿En qué parte de la app?»: lo que se enseña y la opción de
     'analisis': ('Análisis de los puntos', 'Analysis of the points',
                  'Analysis of the points / Análisis de los puntos'),
     'revisar': ('Revisar puntos', 'Reviewing points', 'Reviewing points / Revisar puntos'),
-    'mapa': ('Mapa de borreguiles (Mapa Modelo RF)', 'Borreguil map (RF model map)',
+    'mapa': ('Mapa de borreguiles (Mapa Modelo RF)', 'Alpine wet meadow map (RF model map)',
              'Borreguil map (RF model map) / Mapa de borreguiles (Mapa Modelo RF)'),
     'manual': ('Documentación o manual', 'Documentation or manual',
                'Documentation or manual / Documentación o manual'),
@@ -94,9 +94,9 @@ TEXTOS = {   # los de MonitorEO (about.LOGS), para esta app
     'en': {'menu': 'Send the logs of this computer with the anonymous form: you see them '
                    'first, without your name, email or folders',
            'boton': 'Send the logs',
-           'ayuda': 'These are the newest lines of the logs of Borreguil on this computer: '
-                    'what it did and the errors it had. They go to the team with the anonymous '
-                    'form (no account, no name, no email), without your folders, user name, '
+           'ayuda': 'These are the latest lines of the Borreguil logs on this computer: '
+                    'what it did and any errors. They go to the team with the anonymous '
+                    'form (no account, no name, no email), without your folders, username, '
                     'email addresses, keys or your Earth Engine project. Read them, and delete '
                     'or change anything you prefer not to send.',
            'descripcion': 'What were you doing, and what happened? (optional)',
@@ -105,7 +105,7 @@ TEXTOS = {   # los de MonitorEO (about.LOGS), para esta app
            'cancelar': 'Cancel',
            'enviar': 'Send',
            'vacio': 'There are no logs to send.',
-           'enviados': 'Sent: thank you. The team reads them with the answers of the '
+           'enviados': 'Sent: thank you. The team reads them along with the responses to the '
                        'anonymous form.'},
 }
 

@@ -390,13 +390,13 @@ def bloque_probabilidad(r, umbral, pie=''):
             'border:3px solid #221F20;box-sizing:border-box"></span></div>'
             '<div style="display:flex;justify-content:space-between;font-size:11px;'
             'color:#98A2AB">'
-            f'<span>{i18n.pick("0 · no borreguil", "0 · not borreguil")}</span>'
+            f'<span>{i18n.pick("0 · no borreguil", "0 · not an alpine wet meadow")}</span>'
             f'<span>{i18n.pick("corte", "cut")} {_num(u)}</span>'
-            f'<span>{i18n.pick("1 · borreguil", "1 · borreguil")}</span></div>')
+            f'<span>{i18n.pick("1 · borreguil", "1 · alpine wet meadow")}</span></div>')
     return caja(
         cab
         + '<span style="font-size:14px;font-weight:600;color:#CDD3D9;margin-top:4px">'
-        + i18n.pick('Probabilidad de borreguil', 'Probability of borreguil') + '</span>'
+        + i18n.pick('Probabilidad de borreguil', 'Probability of alpine wet meadow') + '</span>'
         + '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px">'
         + '<span style="font-family:\'Montserrat\',Inter,sans-serif;font-size:68px;'
         + 'font-weight:700;line-height:1;letter-spacing:-0.02em;'
@@ -411,7 +411,8 @@ OBSNEV_URL = 'https://obsnev.es/ecosistemas-borreguiles/'
 OBSNEV_URL_EN = 'https://obsnev.es/en/ecosistemas-borreguiles/'   # la misma página en inglés
 OBSNEV_TITULO = ('Ecosistemas Borreguiles · Observatorio de Cambio Global de Sierra Nevada '
                  '(obsnev.es)')
-OBSNEV_TITULO_EN = ('Borreguiles ecosystems · Sierra Nevada Global Change Observatory '
+OBSNEV_TITULO_EN = ('Alpine wet meadow ecosystems · Sierra Nevada Global Change '
+                    'Observatory '
                     '(obsnev.es)')
 IMAGENES = APP_DIR / 'imagenes'
 
@@ -702,17 +703,22 @@ def render_docs(con_sugerencias=True):
             '**✅ Con WMS infrarrojo (0,25 m)**\n\n'
             '- **Andalucía** → Sierra Nevada\n'
             '- **Cataluña** → Aigüestortes, Pirineos\n'
-            '- **Canarias** → Teide, Garajonay, Caldera de Taburiente')
+            '- **Canarias** → Teide, Garajonay, Caldera de Taburiente\n'
+            '- **Portugal** → Peneda-Gerês, Serra da Estrela (DGT 2018; con precaución)')
     with c2:
         st.warning(i18n.pick(
             '**❌ Sin WMS infrarrojo** (usa el modelo «General»)\n\n'
             '- **Aragón** → Ordesa y Monte Perdido\n'
             '- **Cantabria / Castilla y León** → Picos de Europa\n'
-            '- **Madrid / CyL** → Sierra de Guadarrama',
+            '- **Madrid / CyL** → Sierra de Guadarrama\n'
+            '- **Italia** → Gran Paradiso, Abruzzo, Maiella\n'
+            '- **Marruecos** → Toubkal, Alto Atlas Oriental',
             '**❌ Without infrared WMS** (use the "General" model)\n\n'
             '- **Aragón** → Ordesa y Monte Perdido\n'
             '- **Cantabria / Castile-León** → Picos de Europa\n'
-            '- **Madrid / Castile-León** → Sierra de Guadarrama'))
+            '- **Madrid / Castile-León** → Sierra de Guadarrama\n'
+            '- **Italy** → Gran Paradiso, Abruzzo, Maiella\n'
+            '- **Morocco** → Toubkal, Haut Atlas Oriental'))
     st.caption(
         'El IGN tiene PNOA Falso Color Infrarrojo a 0,25 m para **toda España**, pero solo '
         'como descarga COG por hojas MTN25 (sin WMS) → conectarlo cubriría también Ordesa, '
@@ -744,7 +750,7 @@ def render_docs(con_sugerencias=True):
                         'they vary over the summer (1 Jun – 30 Sep)'),
         's1': i18n.pick('Humedad y estructura del suelo, con el relieve corregido; atraviesa '
                         'las nubes', 'Soil moisture and structure, with the relief '
-                        'corrected; it goes through clouds'),
+                        'corrected; it sees through clouds'),
         'cir': i18n.pick('Verdor a 25 cm: lo nítido que es el borde de la mancha',
                          'Greenness at 25 cm: how sharp the edge of the patch is')}
     _cols_m = []
@@ -775,9 +781,10 @@ def render_docs(con_sugerencias=True):
         'radar». El «Con infrarrojo» añade la ortofoto infrarroja: su variable más '
         'informativa es el **contraste del verdor a 25 cm**, justo el borde nítido del '
         'borreguil contra la roca, que el Óptico Sentinel-2 (10 m) promedia y pierde.',
-        'Each model uses one variable per group of those that say the same. With Microsoft '
+        'Each model uses one variable from each group of variables that say the same '
+        'thing. With Microsoft '
         'Planetary Computer the Radar Sentinel-1 is not read and the app uses the '
-        '"without radar" version on its own. "With infrared" adds the infrared orthophoto: '
+        '"without radar" version automatically. "With infrared" adds the infrared orthophoto: '
         'its most informative variable is the **greenness contrast at 25 cm**, precisely the '
         'sharp edge of the alpine wet meadow against the rock, which the Optical Sentinel-2 '
         '(10 m) averages out and loses.'))
@@ -812,14 +819,14 @@ def render_docs(con_sugerencias=True):
         'con los que se entrenó el modelo: en la franja verde está la mitad central de '
         'ellos.',
         'The model is a **Random Forest**: each variable receives an **importance** '
-        '(0–100 %) according to how much it helps separate *borreguil* from '
-        '*non-borreguil*. Many variables are nearly identical (for example, 13 Sentinel-2 '
+        '(0–100 %) according to how much it helps separate *alpine wet meadows* from '
+        '*places that are not*. Many variables are nearly identical (for example, 13 Sentinel-2 '
         'greenness indices with a correlation of 0.89 or more), so the model uses **only '
         'one from each group**: if it used them all, the weight would be shared among them '
         'and each would look unimportant. The accuracy is the same.\n\n'
         'When you select a point (**2 · Review**), the panel **📈 This point vs the real '
-        'borreguiles** shows the variables that weigh most, **one per group** of similar '
-        'ones, and for each one where the point falls among the borreguiles the model was '
+        'alpine wet meadows** shows the variables that weigh most, **one per group** of similar '
+        'ones, and for each one where the point falls among the alpine wet meadows the model was '
         'trained with: the green band holds the middle half of them.'))
     _mp = st.session_state.get('start_model_path') or str(model_path('rf_sierra_nevada_cir.joblib'))
     _rs = load_ref_stats(_mp)
@@ -841,7 +848,8 @@ def render_docs(con_sugerencias=True):
             'leads; in "General", **elevation**, the **seasonal NDVI drop**, the '
             '**radar VV–VH difference**, **early-summer NDVI** (15 Jun – 25 Jul) and the **NDWI '
             'variability**. Each model uses a single '
-            'variable from each group of those that say the same, so the weight is not '
+            'variable from each group of variables that say the same thing, so the weight is '
+            'not '
             'shared among correlated ones.'))
     else:
         st.caption(i18n.pick(
@@ -885,31 +893,36 @@ def render_docs(con_sugerencias=True):
         'la validación del modelo aprendiendo con el 25, el 50 y el 75 % de tus puntos. Si '
         'de la mitad a todos (el doble) el acierto todavía sube, más puntos mejorarán el '
         'mapa; si ya casi no sube, más puntos parecidos apenas lo cambiarán.',
-        'The borreguil yes-or-no map (**3 · Make the map**) learns from your reviewed '
-        'points, borreguiles and non-borreguiles. To find out how many are needed, the '
+        'The alpine wet meadow yes-or-no map (**3 · Make the map**) learns from your '
+        'reviewed points, both alpine wet meadows and places that are not. To find out '
+        'how many are needed, the '
         "app's procedure was repeated with the 948 reviewed points of Sierra Nevada (315 "
-        f'borreguiles): it was trained with 20, 30… up to {_todos[0]} points chosen at '
+        f'alpine wet meadows): it was trained with 20, 30… up to {_todos[0]} points chosen at '
         'random and its accuracy was measured in areas the model had not seen, 10 times '
         'for each number.\n\n'
-        f'- **Minimum: about {_mn} reviewed points, with about {_mb} borreguiles and {_ma} '
+        f'- **Minimum: about {_mn} reviewed points, with about {_mb} alpine wet meadows and '
+        f'{_ma} '
         f'absences** (AUC {_num(mr.auc_esperado(_mn))}; with all of them, '
         f'{_num(_todos[2])}).\n'
-        f'- **Recommended: about {_rn}, with about {_rb} borreguiles and {_ra} absences** '
+        f'- **Recommended: about {_rn}, with about {_rb} alpine wet meadows and {_ra} '
+        f'absences** '
         f'(AUC {_num(mr.auc_esperado(_rn))}). With more, the accuracy hardly changes.\n'
         f'- **With fewer than {mr.POCOS_PUNTOS}**, the accuracy drops and depends a lot on '
         'which points they are.\n\n'
-        '**Absences** are the places you have checked are not a borreguil: `presence` = 0 '
-        'in your file, "No" under "Is it a borreguil?" when reviewing a point or "✗ '
-        'There is none" when clicking on the map. The app never invents them. To look for them in places you '
-        'have not sampled, generate random points "far from your field points" and review '
+        '**Absences** are the places you have checked are not alpine wet meadows: `presence` '
+        '= 0 in your file, "No" under "Is it an alpine wet meadow?" when reviewing a point '
+        'or "✗ There is none here" when clicking on the map. The app never invents them. '
+        'To look for them in places you have not sampled, generate random points "far from '
+        'your field points" and review '
         'them.\n\n'
         'It is the Sierra Nevada reference: a more varied mountain may need more. Points '
         'spread over the whole area teach more than points concentrated in a few valleys. '
-        'The curve was made with 1 borreguil in 3 (2 absences for each borreguil); that is '
-        'where the borreguiles and absences of each level come from, and other proportions '
-        'were not tested. Under **3 · Make the map → 1 · Data** the app tells you where you '
-        'are on this curve and how many borreguiles and absences you still need.\n\n'
-        'In your area, what counts is the curve with **your** points: under **🌿 RF model '
+        'The curve was made with 1 alpine wet meadow in 3 (2 absences for each one); that '
+        'is where the alpine wet meadows and absences of each level come from, and other '
+        'proportions were not tested. Under **3 · Make the map → 1 · Data** the app tells '
+        'you where you are on this curve and how many alpine wet meadows and absences you '
+        'still need.\n\n'
+        'In your area, what counts is the curve with **your** points: under **3 · Make the '
         'map → 3 · Model**, after training, **📈 Compute the curve with my points** repeats '
         "the model's validation learning from 25, 50 and 75 % of your points. If accuracy "
         'still rises from half of them to all (twice as many), more points will improve the '
@@ -955,16 +968,16 @@ def render_docs(con_sugerencias=True):
         '3. Click **Analyse** (in "1 · Analyse"). The app downloads each source, extracts the variables '
         'and predicts with the **starting model**. If your points carry field labels, '
         'it tells you how many it gets right.\n'
-        '4. Under **2 · Review**, verify points as borreguil or not '
-        '(with who is reviewing, their profile and the certainty) and review their type; '
+        '4. Under **2 · Review**, verify whether points are alpine wet meadows '
+        '(who is reviewing, their profile and how certain you are) and review their type; '
         'on the **Results** map you can add points by clicking. Download Excel, CSV or '
         '`puntos.geojson` under **Downloads**.\n'
         '5. *(Optional)* if you have field points from your area, tick **"Add my points to the model\'s and retrain it"**: '
         'the app retrains the model with its 769 Sierra Nevada points and yours '
         'together, and tells you how well it does on your points.\n'
-        f'6. Under **3 · Make the map**, with your reviewed points (at least about {_mn}, '
-        f'with {_mb} borreguiles), train and validate a model for your area and make the '
-        '10 m borreguil map. It needs Earth Engine.'))
+        f'6. Under **3 · Make the map**, with your reviewed points (at least {_mn}, '
+        f'with {_mb} alpine wet meadows), train and validate a model for your area and make '
+        'the 10 m alpine wet meadow map. It needs Earth Engine.'))
 
     # ---- 6. Manual y sugerencias --------------------------------------------
     if con_sugerencias:
@@ -1037,9 +1050,10 @@ def _nombre_columna(c):
         'cuenca_id': ('Cuenca', 'Basin'),
         'source': ('Fuente', 'Source'),
         'cuartil': ('Cuartil', 'Quartile'),
+        'decil': ('Decil', 'Decile'),
         'origin': ('Origen', 'Origin'),
         # (25-11-2026, la autora: «no entiendo borreguil (tu etiqueta)» → «mejor revisado»)
-        'Borreguil': ('¿Borreguil? (revisado)', 'Borreguil? (reviewed)'),
+        'Borreguil': ('¿Borreguil? (revisado)', 'Alpine wet meadow? (reviewed)'),
         # (25-11-2026, la autora: «no entiendo decisión» → «Sí, «Resultado»»)
         'decision': ('Resultado', 'Result'),
         'rf_proba': ('Probabilidad', 'Probability'),
@@ -1207,8 +1221,9 @@ def mostrar_modelo(info, threshold, casilla=None):
             + (f' {_q} de los de {z} estaban en el mismo sitio que alguno tuyo: cuenta el '
                'tuyo.' if _q else ''),
             f'A single model with all the points: {_n_t} from {z} '
-            f'({info.get("n_tabla_si", 0)} borreguiles and {info.get("n_tabla_no", 0)} not) '
-            f'and {_n_s} of yours ({info.get("n_pos", 0)} borreguiles and '
+            f'({info.get("n_tabla_si", 0)} alpine wet meadows and {info.get("n_tabla_no", 0)} '
+            'not) '
+            f'and {_n_s} of yours ({info.get("n_pos", 0)} alpine wet meadows and '
             f'{info.get("n_neg", 0)} absences).'
             + (f' {_q} of the {z} ones were at the same place as one of yours: yours '
                'counts.' if _q else '')))
@@ -1218,7 +1233,7 @@ def mostrar_modelo(info, threshold, casilla=None):
             'dice si es borreguil o no: se usa el modelo tal cual. Verifica puntos en la '
             'pantalla «2 · Revisar» o añádelos pinchando en el mapa de Resultados.',
             'You ticked "Add my points to the model\'s", but none of your points says '
-            'whether it is a borreguil: the model is used as it is. Verify points in the '
+            'whether it is an alpine wet meadow: the model is used as it is. Verify points in the '
             '"2 · Review" screen or add them by clicking on the Results map.'))
     elif modo == 'pretrained':
         if motivo == 'comparado':
@@ -1235,7 +1250,7 @@ def mostrar_modelo(info, threshold, casilla=None):
                 f'{info.get("n_pseudo", 0)} pseudo-ausencias). Hacen falta al menos '
                 f'{bp.MIN_ENTRENAR} de cada; mejor 30 o más.',
                 f'You asked to also train a model with your points, but there are too few: '
-                f'{info.get("n_pos", 0)} borreguiles and {info.get("n_neg", 0)} negatives '
+                f'{info.get("n_pos", 0)} alpine wet meadows and {info.get("n_neg", 0)} negatives '
                 f'({info.get("n_neg_campo", 0)} field absences and '
                 f'{info.get("n_pseudo", 0)} pseudo-absences). At least {bp.MIN_ENTRENAR} '
                 'of each are needed; 30 or more is better.'))
@@ -1244,7 +1259,7 @@ def mostrar_modelo(info, threshold, casilla=None):
                 'Has pedido entrenar también un modelo con tus puntos, pero no traen '
                 'ningún borreguil marcado.',
                 'You asked to also train a model with your points, but none of them is '
-                'marked as borreguil.'))
+                'marked as an alpine wet meadow.'))
         elif casilla == 'boton':
             # La casilla está marcada pero el modelo aún no se ha reentrenado: el
             # botón para hacerlo va justo debajo.
@@ -1259,14 +1274,14 @@ def mostrar_modelo(info, threshold, casilla=None):
                 'volver a entrenarlo», pero ninguno de tus puntos dice todavía si es borreguil o '
                 'no. Revisa puntos en «2 · Revisar» o añádelos pinchando en el mapa.',
                 f'The starting one ({_z_en}). You ticked "Add my points to the model\'s and '
-                'retrain it", but none of your points says yet whether it is a borreguil. '
+                'retrain it", but none of your points says yet whether it is an alpine wet meadow. '
                 'Review points in "2 · Review" or add them by clicking on the map.'))
         else:
             st.markdown(pick(
                 f'El de partida ({_z_es}), como hace la app de entrada. Para sumar tus '
                 'puntos y reentrenarlo: en Analizar, panel «Modelo».',
                 f'The starting one ({_z_en}), as the app does by default. To add your '
-                'points and retrain it: in Analyse, "Model" panel.'))
+                'points and retrain it: in Analyse, in the "Model" panel.'))
     elif comp is None:
         st.info(titulo + '.')
     elif comp.get('motivo') == 'comparado':
@@ -1278,7 +1293,7 @@ def mostrar_modelo(info, threshold, casilla=None):
             'pocos_de_campo': pick(
                 f'hacen falta al menos {bp.MIN_COMPARAR} borreguiles y {bp.MIN_COMPARAR} '
                 f'ausencias de campo, y hay {comp.get("n_si", 0)} y {comp.get("n_no", 0)}',
-                f'at least {bp.MIN_COMPARAR} field borreguiles and {bp.MIN_COMPARAR} field '
+                f'at least {bp.MIN_COMPARAR} field alpine wet meadows and {bp.MIN_COMPARAR} field '
                 f'absences are needed, and there are {comp.get("n_si", 0)} and '
                 f'{comp.get("n_no", 0)}'),
             'sin_partida': pick('no hay modelo de partida', 'there is no starting model'),
@@ -1302,7 +1317,7 @@ def mostrar_modelo(info, threshold, casilla=None):
                        'propio': pick('Sumando tus puntos (validación por zonas)',
                                       'Adding your points (spatial validation)')}
         tabla = (f"| {pick('Modelo', 'Model')} | "
-                 + pick('Borreguiles acertados', 'Borreguiles right')
+                 + pick('Borreguiles acertados', 'Alpine wet meadows right')
                  + ' | ' + pick('Ausencias acertadas', 'Absences right')
                  + ' | AUC |\n|---|---|---|---|\n')
         for k in ('partida', 'propio'):
@@ -1315,8 +1330,8 @@ def mostrar_modelo(info, threshold, casilla=None):
         st.markdown(pick(
             f'Acertado: un borreguil que el modelo da por probable o posible (umbral '
             f'{_num(threshold)}); una ausencia que no da por borreguil.',
-            f'Right: a borreguil that the model calls probable or possible (threshold '
-            f'{_num(threshold)}); an absence that it does not call borreguil.'))
+            f'Right: an alpine wet meadow that the model calls probable or possible (threshold '
+            f'{_num(threshold)}); an absence that it does not call an alpine wet meadow.'))
         # El acierto según la certidumbre y el perfil de quien dio cada etiqueta
         # (24-11): si el modelo falla sobre todo donde la revisión era dudosa, el fallo
         # puede ser de la etiqueta y no del modelo. Las dos tablas, una al lado de otra.
@@ -1341,7 +1356,7 @@ def mostrar_modelo(info, threshold, casilla=None):
                 _cols_rev = st.columns(len(_rev), gap='small')
                 for _col_r, (clave, grupos) in zip(_cols_rev, _rev.items()):
                     tb = (f'| {_cab[clave]} | '
-                          + pick('Borreguiles acertados', 'Borreguiles right') + ' | '
+                          + pick('Borreguiles acertados', 'Alpine wet meadows right') + ' | '
                           + pick('Ausencias acertadas', 'Absences right')
                           + ' |\n|---|---|---|\n')
                     for v, a_ in grupos.items():
@@ -1365,7 +1380,7 @@ def mostrar_modelo(info, threshold, casilla=None):
                     if (_f_si, _f_no) == (1, 0):
                         _aqui = pick(' Aquí, el único borreguil que no acierta es el de '
                                      'certidumbre baja.',
-                                     ' Here, the only borreguil it gets wrong is the '
+                                     ' Here, the only alpine wet meadow it gets wrong is the '
                                      'low-certainty one.')
                     elif (_f_si, _f_no) == (0, 1):
                         _aqui = pick(' Aquí, la única ausencia que no acierta es la de '
@@ -1418,8 +1433,8 @@ def mostrar_modelo(info, threshold, casilla=None):
             'será.',
             f'To train the model with your points, {info.get("n_neg_campo", 0)} field '
             f'absences and **{info["n_pseudo"]} pseudo-absences** were used: unlabelled '
-            f'points more than {info.get("neg_buffer_m", 250)} m from a borreguil, which '
-            'the app takes as non-borreguil. Some may be borreguiles nobody has visited. '
+            f'points more than {info.get("neg_buffer_m", 250)} m from an alpine wet meadow, which '
+            'the app takes as not being one. Some may be alpine wet meadows nobody has visited. '
             'The more field absences (`presence` = 0) you upload, the more reliable it '
             'will be.'))
 
@@ -1451,7 +1466,10 @@ def leer_variables_puntos(nuevos, work, backend, years, img_src='esri', skip_img
             shutil.rmtree(tmp, ignore_errors=True)
             tmp.mkdir(parents=True, exist_ok=True)
             try:
-                (bp.fetch_pnoa_imgs if img_src == 'pnoa' else bp.fetch_esri_imgs)(nuevos, tmp)
+                if img_src in ('pnoa', 'pt', 'it'):
+                    bp.fetch_pnoa_imgs(nuevos, tmp, pais={'pnoa': 'es'}.get(img_src, img_src))
+                else:
+                    bp.fetch_esri_imgs(nuevos, tmp)
                 bp.compute_img_features(nuevos, tmp)
                 for i, r in enumerate(nuevos):
                     p = tmp / f'pt_{i:04d}.jpg'
@@ -1635,15 +1653,15 @@ def _resumen_campo(info):
             'El fichero de puntos de campo no trae ninguna columna que diga si hay '
             'borreguil: cada punto se toma como borreguil. Si incluye ausencias, ponlas '
             'en una columna `presence` (1 = borreguil, 0 = no).',
-            'The field-points file has no column saying whether there is borreguil: '
-            'every point is taken as a borreguil. If it includes absences, put them in a '
-            '`presence` column (1 = borreguil, 0 = no).'))]
+            'The field-points file has no column saying whether there is an alpine wet meadow: '
+            'every point is taken as an alpine wet meadow. If it includes absences, put them in a '
+            '`presence` column (1 = alpine wet meadow, 0 = no).'))]
     out = bp.resumen_etiquetas(info)
     if info.get('n_sin_usar'):
         out.append(('aviso', i18n.pick(
             f"{info['n_sin_usar']} puntos de campo no tienen una etiqueta que se entienda "
             'y no se usan.',
-            f"{info['n_sin_usar']} field points have no label that can be understood and "
+            f"{info['n_sin_usar']} field points have no label the app can understand and "
             'are not used.')))
     return out
 
@@ -1675,8 +1693,8 @@ def _linea_fichero(nombre, n, info, idioma):
         return f'{k} {uno if k == 1 else varios}'
     if idioma == 'en':
         txt = (f"{nombre} · {_pl(n, 'point', 'points')} · "
-               f"{_pl(info['n_si'], 'borreguil', 'borreguiles')} and {info['n_no']} without "
-               f"borreguil («{info['columna']}» column)")
+               f"{_pl(info['n_si'], 'alpine wet meadow', 'alpine wet meadows')} and "
+               f"{info['n_no']} not (“{info['columna']}” column)")
         if info.get('n_sin'):
             txt += f" · {info['n_sin']} unlabelled"
         if info.get('duda'):
@@ -1737,6 +1755,91 @@ def _sin_crs_subida(partes, idioma='es'):
         shutil.rmtree(carpeta, ignore_errors=True)
 
 
+@st.cache_data(show_spinner=False, ttl=3600)
+def _zona_previa(wdpa, nombre, partes):
+    """La zona elegida, buscada antes de analizar para verla en el mapa: el código WDPA
+    (en Earth Engine con la cuenta compartida de MonitorEO), el nombre del área protegida
+    (OpenStreetMap) o el polígono subido (`partes`: sus ficheros, (nombre, bytes)).
+    Devuelve (GeoJSON simplificado, (oeste, sur, este, norte), nombre) o (None, None, '')
+    si no se encuentra."""
+    import study_area as sa
+    from shapely.geometry import mapping
+    geom, info = None, None
+    carpeta = None
+    try:
+        if partes:
+            carpeta = Path(tempfile.mkdtemp(prefix='zona_'))
+            rutas = []
+            for n, d in partes:
+                r = carpeta / Path(n).name
+                r.write_bytes(d)
+                rutas.append(r)
+            principal = next((r for e in ('.shp', '.zip', '.gpkg', '.geojson', '.json', '.kml')
+                              for r in rutas if r.suffix.lower() == e), rutas[0])
+            geom, info = sa.resolve(str(principal))
+        elif wdpa:
+            usar_ee = False
+            try:
+                import gee_backend as geb
+                usar_ee = geb.initialize()[0]
+            except Exception:                           # noqa: BLE001
+                usar_ee = False
+            geom, info = sa.resolve(None, wdpa.strip(), None, wdpa_token=None, use_gee=usar_ee)
+        elif nombre:
+            geom, info = sa.resolve(None, None, nombre.strip())
+    except Exception:                                   # noqa: BLE001
+        geom = None
+    finally:
+        if carpeta is not None:
+            shutil.rmtree(carpeta, ignore_errors=True)
+    if geom is not None and geom.geom_type == 'GeometryCollection':
+        # Earth Engine puede devolver una colección (polígonos y alguna línea suelta): el
+        # mapa solo sabe pintar polígonos, así que se quedan solo ellos.
+        from shapely.ops import unary_union
+        geom = unary_union([g for g in geom.geoms
+                            if g.geom_type in ('Polygon', 'MultiPolygon')])
+    if geom is None or geom.is_empty:
+        return None, None, ''
+    return (mapping(geom.simplify(0.0003, preserve_topology=True)), tuple(geom.bounds),
+            (info or {}).get('name', ''))
+
+def _clave_por_idioma(base, opciones):
+    """La clave de un desplegable con el idioma dentro («imagen_mundial_en»), con lo elegido
+    en el otro idioma ya puesto. Un desplegable con la misma clave no cambiaba sus opciones
+    al cambiar de idioma (en inglés seguía «todo el mundo, ~0,5 m»)."""
+    lang = i18n.get_lang()
+    clave = f'{base}_{lang}'
+    otra = st.session_state.get(f"{base}_{'es' if lang == 'en' else 'en'}")
+    if clave not in st.session_state and otra in opciones:
+        st.session_state[clave] = otra
+    return clave
+
+
+@st.cache_data(show_spinner=False)
+def _espacio_de_deciles(zona_json):
+    """El espacio protegido con áreas probables por deciles en el que cae la zona elegida
+    (GeoJSON en texto), o None (random_points.espacio_con_deciles)."""
+    import json as _json_d
+    import random_points
+    from shapely.geometry import shape
+    try:
+        return random_points.espacio_con_deciles(shape(_json_d.loads(zona_json)))
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _tabla_deciles(filas):
+    """La tabla de cuántos puntos han salido en cada decil: decil, puntos, % de los puntos y
+    superficie de áreas probables (ha) en tu zona."""
+    total = sum(f['salen'] for f in filas) or 1
+    return pd.DataFrame([{
+        i18n.pick('Decil', 'Decile'): f['decil'],
+        i18n.pick('Puntos', 'Points'): f['salen'],
+        i18n.pick('% de los puntos', '% of points'): _num(100 * f['salen'] / total),
+        i18n.pick('Áreas probables (ha)', 'Likely areas (ha)'): _num(f['ha'])}
+        for f in filas if f['ha'] or f['salen']])
+
+
 def _leer_capa_cuartiles(datos, nombre):
     """La capa de polígonos para lanzar puntos por cuartiles (random_points.leer_capa),
     leída una sola vez por fichero. Devuelve (capa, error)."""
@@ -1792,7 +1895,7 @@ def render_point_profile(sel, ref_stats):
     2 · Revisar."""
     import html as _html
     titulo = i18n.pick('Este punto frente a los borreguiles verdaderos',
-                       'This point vs the real borreguiles')
+                       'This point vs the real alpine wet meadows')
     if not ref_stats or not ref_stats.get('features'):
         vals = ''.join(
             f'<span>{_html.escape(pp.etiqueta(k["feat"]))}: '
@@ -1802,7 +1905,7 @@ def render_point_profile(sel, ref_stats):
             'El modelo elegido no trae los valores de los borreguiles verdaderos, así que '
             'no se puede comparar el punto con ellos. Estos son sus valores en las '
             'variables que más separan en Sierra Nevada.',
-            'The chosen model does not carry the values of the real borreguiles, so the '
+            'The chosen model does not carry the values of the real alpine wet meadows, so the '
             'point cannot be compared with them. These are its values for the variables '
             'that separate best in Sierra Nevada.') + '</span>'
             '<div style="display:flex;flex-wrap:wrap;gap:6px 18px">' + vals + '</div>')
@@ -2420,7 +2523,7 @@ st.html('<style>' + '''
 .st-key-cargando{position:fixed;inset:0;z-index:999980;display:flex;align-items:center;
   justify-content:center;pointer-events:none;background:rgba(18,16,17,.35);opacity:0;
   visibility:hidden}
-body:has([data-testid="stStatusWidget"]) .st-key-cargando{visibility:visible;
+body:has([data-testid="stStatusWidgetRunningIcon"]) .st-key-cargando{visibility:visible;
   animation:cargando-aparece .25s ease .7s forwards}
 @keyframes cargando-aparece{to{opacity:1}}
 .st-key-cargando>div{width:auto !important;flex:0 0 auto}
@@ -2466,7 +2569,7 @@ with st.container(key='cabecera', horizontal=True, vertical_alignment='center'):
                       on_click=ir_a, args=('inicio',))
             with st.container(key='subtitulo'):
                 st.markdown(i18n.pick('Buscador y mapa de borreguiles',
-                                      'Find and map borreguiles'))
+                                      'Find and map alpine wet meadows'))
     with st.container(horizontal=True, vertical_alignment='center', key='pasos',
                       width='content', gap='small'):
         for _i, (_k, _et) in enumerate(_PASOS):
@@ -2593,8 +2696,8 @@ def texto_puntos_campo():
                 'aporta ausencias.',
                 'Use the **point data template** (downloadable on the start screen). One row '
                 'per point; only the point and `presence` are required:\n'
-                '- `presence`: `1` borreguil · `0` not a borreguil. `doubtful`: `1` if you '
-                'cannot tell (it does not count).\n'
+                '- `presence`: `1` alpine wet meadow · `0` not an alpine wet meadow. `doubtful`: `1` '
+                'if you cannot tell (it does not count).\n'
                 '- **Type**, optional and only if `presence` = 1; each level counts '
                 'separately: `environment` (`stream` · `lake` · `slope`), `moisture` (`wet` · '
                 '`dry`), `purity` (`pure` · `mixed-water` · `mixed-rock`). Spanish values also '
@@ -2602,21 +2705,23 @@ def texto_puntos_campo():
                 '- Recommended: `method` (`field` · `orthophoto`) and `date` (YYYY-MM-DD). '
                 'Optional: `observer`, `expertise` (`student` · `manager` · `researcher`), '
                 '`certainty` (`high` · `medium` · `low`) and `notes`.\n'
-                '- CSV with `lon` and `lat` columns in degrees, or a layer (GeoJSON, '
-                'GeoPackage, Shapefile or KML) with those names. The layer can be in any '
-                'projection, but it must have one (a Shapefile, with its .prj): the app '
-                'converts it to WGS84 on its own.\n\n'
-                '**Include absences.** The places where you have checked there is no '
-                'borreguil (`presence` = 0) are worth as much as the borreguiles. Without '
-                'them, how well the model does cannot be measured properly and the borreguil '
-                'yes-or-no map cannot be made: the app never invents absences.\n\n'
+                '- A CSV with `lon` and `lat` columns in decimal degrees, or a layer '
+                '(GeoJSON, GeoPackage, shapefile or KML) with those fields. The layer can use '
+                'any coordinate reference system (CRS), as long as one is defined (for a '
+                'shapefile, include its .prj file): the app reprojects it to WGS 84 '
+                'automatically.\n\n'
+                '**Include absences.** The places where you have checked there is no alpine '
+                'wet meadow (`presence` = 0) are worth as much as the alpine wet meadows. '
+                'Without them, how well the model does cannot be measured properly and the '
+                'alpine wet meadow yes-or-no map cannot be made: the app never invents '
+                'absences.\n\n'
                 '**Other names.** If your file carries the label under another name '
                 '(`Borreguil`, `presencia`, `label`, `clase`…) with yes/no, 1/0, sí/no or '
                 'true/false values, the app recognises it and, when you upload it, tells you '
                 'which column it has read.\n\n'
-                '**No column at all** (only in "field points"): every point is taken as a '
-                'borreguil. It shows how many borreguiles the model gets right, but it brings '
-                'no absences.')
+                '**No column at all** (only in "field points"): every point is taken as an '
+                'alpine wet meadow. It shows how many alpine wet meadows the model gets right, '
+                'but it brings no absences.')
 
 
 # ============================================================
@@ -2633,7 +2738,7 @@ with col_panel, st.container(key='panel_analizar'):
                                         'Shapefile.',
                                         'KML, GeoJSON, CSV with lon and lat, or Shapefile'))
             + _css_caja_subir('subir_campo', i18n.pick('Añadir un archivo de puntos.',
-                                                       'Add a field file'), pequena=True)
+                                                       'Add a points file'), pequena=True)
             + _css_caja_subir('area_file', i18n.pick(
                 'Arrastra tu polígono: KML, GeoJSON, GeoPackage o Shapefile (selecciona a la '
                 'vez .shp, .shx, .dbf y .prj, o en un .zip)',
@@ -2675,11 +2780,11 @@ with col_panel, st.container(key='panel_analizar'):
                     'ejemplo ETRS89 / UTM 30N o WGS84: la app la pasa sola a grados. Si es un '
                     'Shapefile, sube también su .prj (o todo en un .zip); sin él no se deja '
                     'usar. KML y GeoJSON van siempre en grados (WGS84).',
-                    'It must have a projection (coordinate reference system). Any projection '
-                    'is fine, for instance ETRS89 / UTM 30N or WGS84: the app converts it to '
-                    'degrees on its own. If it is a Shapefile, upload its .prj too (or '
-                    'everything in a .zip); without it, it cannot be used. KML and GeoJSON are '
-                    'always in degrees (WGS84).'))
+                    'The polygon must have a coordinate reference system (CRS) defined. Any '
+                    'CRS is fine (for example ETRS89 / UTM zone 30N or WGS 84): the app '
+                    'reprojects it to WGS 84 automatically. For a shapefile, include its .prj '
+                    'file (or upload everything as a .zip); without it, the polygon cannot be '
+                    'used. KML and GeoJSON files always use WGS 84.'))
             # Sin sistema de referencia (datum) no se deja usar (bp.falta_sistema_de_referencia)
             if f_area:
                 _aviso_crs = _sin_crs_subida(tuple((f.name, f.getvalue()) for f in f_area),
@@ -2694,29 +2799,38 @@ with col_panel, st.container(key='panel_analizar'):
             wdpa_id = st.text_input(
                 i18n.pick('Código WDPA', 'WDPA code'), placeholder='389011',
                 help=i18n.pick('Código numérico del espacio protegido en la base mundial de '
-                               'espacios protegidos (WDPA, protectedplanet.net). La app lo '
-                               'busca en Earth Engine con la cuenta compartida de MonitorEO: '
-                               'no hace falta clave ni cuenta. Ejemplos: 389011 Parque '
-                               'Nacional de Sierra Nevada, 71213 Picos de Europa, 893 Ordesa y '
-                               'Monte Perdido.',
-                               'Numeric code of the protected area in the World Database on '
-                               'Protected Areas (WDPA, protectedplanet.net). The app looks it '
-                               'up in Earth Engine with the MonitorEO shared account: no key '
-                               'or account is needed. Examples: 389011 Sierra Nevada National '
-                               'Park, 71213 Picos de Europa, 893 Ordesa y Monte Perdido.'))
+                               'espacios protegidos (WDPA, protectedplanet.net). Ejemplos: '
+                               '389011 Parque Nacional de Sierra Nevada, 71213 Picos de Europa, '
+                               '893 Ordesa y Monte Perdido.',
+                               'The protected area\'s numeric code in the World Database on '
+                               'Protected Areas (WDPA, protectedplanet.net). Examples: 389011 '
+                               'Sierra Nevada National Park, 71213 Picos de Europa, 893 Ordesa y '
+                               'Monte Perdido.'))
         elif area_mode.startswith('🔤'):
             pa_name = st.text_input(
                 i18n.pick('Nombre del área protegida', 'Name of the protected area'),
                 placeholder='Parque Nacional de Sierra Nevada', key='nombre_zona',
                 help=i18n.pick('Búsqueda en Nominatim (OpenStreetMap). Cuanto más específico, '
                                'mejor: incluir «Parque Nacional» o «Parque Natural» suele ayudar.',
-                               'Search in Nominatim (OpenStreetMap). The more specific, the '
-                               'better: including "National Park" or "Natural Park" usually '
-                               'helps.'))
+                               'Searches Nominatim (OpenStreetMap). Be as specific as you can: '
+                               'adding "National Park" or "Natural Park" usually helps.'))
         else:
             st.caption(i18n.pick('El área de estudio será el rectángulo que engloba todos '
                                  'tus puntos.',
                                  'The area will be the rectangle around your points.'))
+
+    # ¿La zona elegida es uno de los espacios con áreas probables por deciles? Solo entonces
+    # se ofrece «Al azar, por clase de probabilidad» (la autora, 29-11-2026).
+    _espacio_dec = None
+    if not area_mode.startswith('⨯'):
+        _partes_dec = (tuple((f.name, f.getvalue()) for f in f_area)
+                       if f_area and not _zona_sin_crs else ())
+        if _partes_dec or (wdpa_id or '').strip() or (pa_name or '').strip():
+            _zgj_dec = _zona_previa((wdpa_id or '').strip(), (pa_name or '').strip(),
+                                    _partes_dec)[0]
+            if _zgj_dec:
+                import json as _json_dec
+                _espacio_dec = _espacio_de_deciles(_json_dec.dumps(_zgj_dec, sort_keys=True))
 
     with st.container(key='seccion_puntos'):
         _plantilla_xlsx = APP_DIR / 'plantilla' / 'point_data_template.xlsx'
@@ -2770,11 +2884,16 @@ with col_panel, st.container(key='panel_analizar'):
                                           'Random but separated by a minimum distance'),
                 'stratified_elev': i18n.pick('Al azar, estratificados por altitud',
                                              'Random but stratified by altitude'),
-                'cuartiles': i18n.pick('Al azar, por clase de probabilidad',
-                                       'Random by probability class'),
             }
+            # «Al azar, por clase de probabilidad», solo si la zona es uno de los espacios con
+            # áreas probables por deciles (29-11-2026); si no, se vuelve a «Puntos al azar».
+            if _espacio_dec:
+                _nombre_estrategia['deciles'] = i18n.pick('Al azar, por clase de probabilidad',
+                                                          'Random by probability class')
+            if st.session_state.get('estrategia', 'uniform') not in _nombre_estrategia:
+                del st.session_state['estrategia']
             gen_mode = st.selectbox(
-                i18n.pick('Cómo se reparten', 'How they are spread'), list(_nombre_estrategia),
+                i18n.pick('Cómo se reparten', 'Sampling strategy'), list(_nombre_estrategia),
                 index=0, format_func=_nombre_estrategia.get, key='estrategia',
                 help=i18n.pick(
                     '**Puntos al azar**: sin ninguna regla.\n\n**Al azar, separados una '
@@ -2782,139 +2901,68 @@ with col_panel, st.container(key='panel_analizar'):
                     'que elijas, para que no salgan puntos pegados.\n\n**Al azar, '
                     'estratificados por altitud**: el rango de altitud del área (o el que '
                     'pongas) se divide en 5 franjas iguales y se toma el mismo número de puntos '
-                    'en cada una, para cubrir todo el gradiente.\n\n**Al azar por clase de '
-                    'probabilidad**: subes una capa de polígonos con clases de probabilidad '
-                    '(por ejemplo, los cuartiles de las áreas probables de borreguil) y la '
-                    'mayoría de los puntos caen en los polígonos de la clase 1 y el resto en las '
-                    'demás.',
-                    '**Random points**: no rule.\n\n**Random but separated by a minimum '
-                    'distance**: no pair of points is closer than the distance you choose, so '
-                    'that no points end up side by side.\n\n**Random but stratified by '
-                    'altitude**: the elevation range of the area (or the one you set) is split '
-                    'into 5 equal bands and the same number of points is taken in each, to '
-                    'cover the whole gradient.\n\n**Random by probability class**: you upload '
-                    'a polygon layer with probability classes (for instance, the quartiles of '
-                    'the probable alpine wet meadow areas) and most points fall in the polygons '
-                    'of class 1 and the rest in the others.'))
-            if gen_mode == 'cuartiles':
-                # 26-11-2026, la autora: «quiero lanzar por cuartiles de una capa (que la
-                # subirán los usuarios): el 75 % de los puntos en el primer cuartil y el 25 %
-                # en el resto». Los puntos van sin etiqueta: al revisarlos salen presencias
-                # y ausencias. El reparto lo hace random_points.por_cuartiles.
+                    'en cada una, para cubrir todo el gradiente.\n\n**Al azar, por clase de '
+                    'probabilidad**: solo en los 13 espacios protegidos que tienen áreas '
+                    'probables de borreguil de un modelo de distribución (SDM): Abruzzo, '
+                    'Aigüestortes, Gran Paradiso, Guadarrama, Haut Atlas Oriental, Maiella, '
+                    'Ordesa, Peneda-Gerês, Picos de Europa, Serra da Estrela, Sierra de las '
+                    'Nieves, Teide y Toubkal. Los puntos caen en esas áreas, repartidos por '
+                    'deciles de probabilidad con una regla fija; el mapa se hace en toda tu '
+                    'zona.',
+                    '**Random points**: no rules at all.\n\n**Random but separated by a minimum '
+                    'distance**: no two points are closer than the distance you set, so points '
+                    'never end up right next to each other.\n\n**Random but stratified by '
+                    'altitude**: the elevation range of the area (or the range you enter) is '
+                    'divided into 5 equal bands with the same number of points in each, so the '
+                    'whole gradient is covered.\n\n**Random by probability class**: only for '
+                    'the 13 protected areas with likely alpine wet meadow areas from a species '
+                    'distribution model (SDM): Abruzzo, Aigüestortes, Gran Paradiso, Guadarrama, '
+                    'Haut Atlas Oriental, Maiella, Ordesa, Peneda-Gerês, Picos de Europa, Serra '
+                    'da Estrela, Sierra de las Nieves, Teide and Toubkal. Points fall in those '
+                    'areas, split by probability decile with a fixed rule; the map still covers '
+                    'your whole area.'))
+            if gen_mode == 'deciles':
+                # 29-11-2026, la autora: «que me busque el 75 % de los puntos en los primeros
+                # 2,5 deciles… que se ajuste más a la curva exponencial… que no puedan cambiar
+                # la regla. Explicar y que me diga cuántos puntos % en cada decil». El reparto
+                # lo hace random_points.por_deciles; aquí, la regla y lo que toca a cada decil.
                 import random_points
-                _f_capa = st.file_uploader(
-                    i18n.pick('Capa de polígonos con los cuartiles',
-                              'Polygon layer with the quartiles'),
-                    type=list(random_points.FORMATOS_CAPA), key='subir_capa_cuartiles',
-                    help=i18n.pick(
-                        'Una capa de polígonos con una columna «cuartil» (1, 2, 3 o 4; el 1 es '
-                        'el primero) o con una columna numérica de la que la app calcula los '
-                        'cuartiles. GeoPackage (.gpkg) o GeoJSON; KML, KMZ o un Shapefile en '
-                        '.zip, si el ordenador puede leerlos. Si es un .zip, que traiga una '
-                        'sola capa.',
-                        'A polygon layer with a "cuartil" column (1, 2, 3 or 4; 1 is the '
-                        'first) or with a numeric column from which the app computes the '
-                        'quartiles. GeoPackage (.gpkg) or GeoJSON; KML, KMZ or a zipped '
-                        'Shapefile, if the computer can read them. If it is a .zip, it must '
-                        'hold a single layer.'))
-                if _f_capa is None:
+                _decs_z = sorted(random_points.cargar_deciles().get(_espacio_dec, {}))
+                _rep_z = random_points.reparto_deciles(gen_n, _decs_z)
+                _prop_z = random_points.proporciones_deciles()
+                _tot_z = sum(_prop_z[d] for d in _decs_z) or 1.0
+                st.caption(i18n.pick(
+                    f'**{_espacio_dec}**: los puntos caen solo en las áreas probables de '
+                    'borreguil de este espacio (de un modelo de distribución, SDM), repartidos '
+                    'por deciles de probabilidad: el decil 1 es el 10 % más probable. El mapa '
+                    'del paso 3 se hace en toda tu zona de estudio.\n\n'
+                    'La regla es fija: el 75 % de los puntos va a los 2,5 primeros deciles y el '
+                    'resto baja de forma exponencial hasta el decil 10. Así, en cada decil:',
+                    f'**{_espacio_dec}**: points fall only in the likely alpine wet meadow areas '
+                    'of this protected area (from a species distribution model, SDM), split by '
+                    'probability decile: decile 1 is the most likely 10 %. The map in step 3 '
+                    'covers your whole study area.\n\n'
+                    'The rule is fixed: 75 % of the points go to the first 2.5 deciles, and the '
+                    'rest decrease exponentially down to decile 10. Per decile:'))
+                st.dataframe(pd.DataFrame([{
+                    i18n.pick('Decil', 'Decile'): d,
+                    i18n.pick('% de los puntos', '% of points'): _num(100 * _prop_z[d] / _tot_z),
+                    i18n.pick('Puntos', 'Points'): _rep_z.get(d, 0)} for d in _decs_z]),
+                    hide_index=True, width='stretch')
+                _faltan_z = [str(d) for d in range(1, 11) if d not in _decs_z]
+                if _faltan_z:
                     st.caption(i18n.pick(
-                        'Sube la capa para elegir la columna y el reparto. Los puntos caen '
-                        'dentro de sus polígonos y del área de estudio.',
-                        'Upload the layer to choose the column and the split. The points fall '
-                        'inside its polygons and inside the study area.'))
-                else:
-                    _capa_c, _err_c = _leer_capa_cuartiles(_f_capa.getvalue(), _f_capa.name)
-                    _cols_c = (random_points.columnas_para_cuartiles(_capa_c['atributos'])
-                               if _capa_c else [])
-                    if _err_c:
-                        st.error(i18n.pick(f'No se puede usar la capa: {_err_c}.',
-                                           f'The layer cannot be used: {_err_c}.'))
-                    elif not _cols_c:
-                        st.error(i18n.pick(
-                            'La capa no tiene ninguna columna «cuartil» ni numérica con la que '
-                            'hacer cuartiles.',
-                            'The layer has no "cuartil" column and no numeric column to make '
-                            'quartiles with.'))
-                    else:
-                        # 26-11-2026, la autora: «el desplegable "columna de los cuartiles"
-                        # no me encanta… que automáticamente lea la columna cuartil sin
-                        # preguntar» o pida el campo con el que calcularlos. Si la capa trae
-                        # la columna «cuartil», se usa sin preguntar (con una casilla para
-                        # calcularlos con otro campo); si no, se elige ese campo.
-                        _at_c = _capa_c['atributos']
-                        _ya_cols = [c for c in _cols_c
-                                    if random_points.es_columna_de_cuartiles(c, _at_c[c])]
-                        _num_cols = [c for c in _cols_c if c not in _ya_cols]
-                        _n_pol = len(_capa_c['geoms'])
-                        _otro_c = bool(_ya_cols) and bool(_num_cols) and st.checkbox(
-                            i18n.pick('Calcular los cuartiles con otro campo',
-                                      'Compute the quartiles from another field'),
-                            key='capa_cuartiles_otro',
-                            help=i18n.pick(
-                                f'La capa ya trae los cuartiles (columna «{_ya_cols[0]}») y '
-                                'se usan tal cual. Marca la casilla para calcularlos con otro '
-                                'campo de la capa.',
-                                f'The layer already holds the quartiles ("{_ya_cols[0]}" '
-                                'column) and they are used as they are. Tick the box to compute '
-                                'them from another field of the layer.') if _ya_cols else None)
-                        if _ya_cols and not _otro_c:
-                            _col_c = _ya_cols[0]
-                            st.caption(i18n.pick(
-                                f"«{_capa_c['capa']}»: {_n_pol} polígonos. Se usan los "
-                                f'cuartiles que trae la capa (columna «{_col_c}»).',
-                                f"\"{_capa_c['capa']}\": {_n_pol} polygons. The quartiles "
-                                f'that the layer holds are used ("{_col_c}" column).'))
-                        else:
-                            _col_c = st.selectbox(
-                                i18n.pick('Campo para calcular los cuartiles',
-                                          'Field to compute the quartiles from'), _num_cols,
-                                key='capa_cuartiles_campo',
-                                help=i18n.pick(
-                                    'Un campo numérico de la capa (por ejemplo, el borreguil '
-                                    'esperado). La app ordena los polígonos que caen en el área '
-                                    'de estudio de mayor a menor valor y los reparte en cuatro '
-                                    'grupos con el mismo número de polígonos: el cuartil 1 es '
-                                    'el 25 % con los valores más altos.',
-                                    'A numeric field of the layer (for instance, the expected '
-                                    'borreguil). The app sorts the polygons that fall in the '
-                                    'study area from the highest to the lowest value and splits '
-                                    'them into four groups with the same number of polygons: '
-                                    'quartile 1 is the 25 % with the highest values.'))
-                            st.caption(i18n.pick(
-                                f"«{_capa_c['capa']}»: {_n_pol} polígonos. Los cuartiles se "
-                                f'calculan con «{_col_c}» y los polígonos que caen en el área '
-                                'de estudio: el 1 es el 25 % con los valores más altos.',
-                                f"\"{_capa_c['capa']}\": {_n_pol} polygons. The quartiles are "
-                                f'computed from "{_col_c}" and the polygons that fall in the '
-                                'study area: 1 is the 25 % with the highest values.'))
-                        _pct_c = st.slider(
-                            i18n.pick('Puntos en el cuartil 1 (%)',
-                                      'Points in quartile 1 (%)'),
-                            50, 100, 75, 5, key='capa_cuartiles_pct',
-                            help=i18n.pick(
-                                'El resto cae en los cuartiles 2, 3 y 4 juntos. Dentro de cada '
-                                'grupo, al azar según la superficie: un polígono grande recibe '
-                                'más puntos que uno pequeño. Los puntos no llevan etiqueta: al '
-                                'revisarlos salen borreguiles (sobre todo en el cuartil 1) y '
-                                'ausencias (sobre todo en el resto).',
-                                'The rest falls in quartiles 2, 3 and 4 together. Within each '
-                                'group, at random by area: a large polygon gets more points '
-                                'than a small one. The points carry no label: when you review '
-                                'them you get borreguiles (mostly in quartile 1) and absences '
-                                '(mostly in the rest).'))
-                        gen_frac_q1 = _pct_c / 100
-                        _n1_c = int(round(gen_n * gen_frac_q1))
-                        st.caption(i18n.pick(
-                            f'{_n1_c} puntos en el cuartil 1 y {gen_n - _n1_c} en los cuartiles '
-                            '2 a 4. Cada punto lleva su cuartil (columna «Cuartil» de la tabla y '
-                            'de las descargas).',
-                            f'{_n1_c} points in quartile 1 and {gen_n - _n1_c} in quartiles 2 to '
-                            '4. Each point carries its quartile ("Quartile" column of the table '
-                            'and the downloads).'))
-                        gen_capa = {'geoms': _capa_c['geoms'],
-                                    'valores': list(_capa_c['atributos'][_col_c]),
-                                    'columna': _col_c}
+                        f'{_espacio_dec} no tiene áreas del decil {", ".join(_faltan_z)}: su '
+                        'parte se reparte entre los demás, en la misma proporción.',
+                        f'{_espacio_dec} has no areas in decile {", ".join(_faltan_z)}: its share '
+                        'is spread over the other deciles in the same proportion.'))
+                st.caption(i18n.pick(
+                    'Si tu zona solo cubre parte del espacio, el reparto se hace con las áreas '
+                    'que caen dentro. Cada punto lleva su decil (columna «Decil» de la tabla y '
+                    'de las descargas).',
+                    'If your area covers only part of the protected area, the split uses the '
+                    'areas inside it. Each point carries its decile ("Decile" column in the '
+                    'table and the downloads).'))
             if gen_mode == 'poisson_disc':
                 gen_min_dist = st.number_input(
                     i18n.pick('Distancia mínima entre puntos (m)',
@@ -2923,8 +2971,8 @@ with col_panel, st.container(key='panel_analizar'):
                     help=i18n.pick(
                         'Ningún par de puntos quedará más cerca de esta distancia. Los puntos '
                         'se ajustan además al centro del píxel Sentinel-2 (10 m).',
-                        'No pair of points will be closer than this distance. Points are '
-                        'also snapped to the centre of the Sentinel-2 pixel (10 m).'))
+                        'No two points will be closer than this. Points are also snapped to the '
+                        'centre of a 10 m Sentinel-2 pixel.'))
             # Como en la demo: una sola etiqueta con su «?» y dos cajas (mínima y máxima);
             # después «Lejos de tus puntos de campo» y la semilla.
             # La altitud mínima y máxima, solo en «estratificados por altitud» (la autora,
@@ -2938,8 +2986,8 @@ with col_panel, st.container(key='panel_analizar'):
                                 help=i18n.pick(
                                     'Opcional: el rango de altitud que se reparte en franjas, '
                                     'con el modelo de elevación SRTM de 30 m. Vacío, sin límite.',
-                                    'Optional: the elevation range split into bands, with the '
-                                    '30 m SRTM elevation model. Empty, no limit.'))
+                                    'Optional: the elevation range to divide into bands, based on '
+                                    'the 30 m SRTM elevation model. Leave blank for no limit.'))
                 col1, col2 = st.columns(2)
                 with col1:
                     gen_min_elev_str = st.text_input(
@@ -2955,7 +3003,7 @@ with col_panel, st.container(key='panel_analizar'):
                 gen_max_elev = float(gen_max_elev_str) if gen_max_elev_str.strip() else None
             gen_lejos = st.number_input(
                 i18n.pick('A una distancia a tus puntos ya verificados (m)',
-                          'Away from your already verified points (m)'),
+                          'Minimum distance from previously verified points (m)'),
                 min_value=0, max_value=5000, value=0, step=50,
                 help=i18n.pick(
                     'Si subes tus puntos ya verificados (debajo), los puntos al azar quedan al menos a '
@@ -2963,23 +3011,24 @@ with col_panel, st.container(key='panel_analizar'):
                     'buscar allí ausencias (o algún borreguil nuevo) que revisas tú en la tabla. '
                     '0 = sin límite.\n\nRecomendado: 0 para probar el modelo por toda el área; '
                     '300 m para buscar ausencias fuera de tus puntos.',
-                    'If you upload your already verified points (below), the random points stay at least '
-                    'this far from them: they fall in places you have not sampled yet, to look '
-                    'there for absences (or some new borreguil) that you review in the table. '
-                    '0 = no limit.\n\nRecommended: 0 to test the model over the whole area; '
-                    '300 m to look for absences away from your points.'))
+                    'If you upload your already verified points (below), the random points are '
+                    'kept at least this far from them. They land in places you have not sampled '
+                    'yet, where you can look for absences (or new alpine wet meadows) and then '
+                    'check them yourself in the table. 0 = no limit.\n\nRecommended: 0 to test '
+                    'the model across the whole area; 300 m to look for absences away from your '
+                    'points.'))
             gen_seed = st.number_input(
-                i18n.pick('Semilla (para repetirlo igual)', 'Seed (to repeat it exactly)'),
+                i18n.pick('Semilla (para repetirlo igual)', 'Random seed (for reproducibility)'),
                 0, 99999, 42,
                 help=i18n.pick(
                     'La semilla es el número con el que empieza el sorteo de los puntos al '
                     'azar. Con la misma semilla, la misma zona y las mismas opciones, la app '
                     'saca exactamente los mismos puntos, así que el análisis se puede repetir o '
                     'lo puede comprobar otra persona. Cámbiala para sacar otros puntos.',
-                    'The seed is the number the random draw of the points starts from. With '
-                    'the same seed, the same area and the same options, the app draws exactly '
-                    'the same points again, so the analysis can be repeated or checked by '
-                    'someone else. Change it to get a different set of points.'))
+                    'The seed is the starting number for the random draw. With the same seed, '
+                    'area and options, the app draws exactly the same points, so you or someone '
+                    'else can repeat or check the analysis. Change it to get a different set of '
+                    'points.'))
 
         st.html('<hr class="separador">')
         f_truth = st.file_uploader(
@@ -2992,12 +3041,12 @@ with col_panel, st.container(key='panel_analizar'):
                 'información ya va en «Tus puntos» (columna presence: 1 = borreguil, 0 = no), '
                 'no subas nada aquí.\n\nKML, GeoJSON o CSV (con columnas lon y lat). Si es '
                 'un Shapefile, selecciona a la vez todos sus ficheros o súbelo en un .zip.',
-                'Places where you already know whether there is borreguil, in a separate '
-                'file. They are used to measure how well the model does and, if you want, to '
-                'retrain it. If that information is already in "Your points" (presence '
-                'column: 1 = borreguil, 0 = no), do not upload anything here.\n\nKML, '
-                'GeoJSON or CSV (with lon and lat columns). If it is a Shapefile, select all '
-                'its files at once or upload it as a .zip.')) or None
+                'Places where you already know whether there is an alpine wet meadow, in a '
+                'separate file. They are used to measure how accurate the model is and, if you '
+                'wish, to retrain it. If this information is already in "Your points" (presence '
+                'column: 1 = alpine wet meadow, 0 = not), leave this empty.\n\nKML, GeoJSON or '
+                'CSV (with lon and lat columns). For a Shapefile, select all its files at once or '
+                'upload it as a .zip.')) or None
         if f_truth is not None:
             # Qué columna ha leído y cuántos sí y no (24-11), o lo que falta (un .shp sin .dbf…)
             for _niv_et, _txt_et in (_etiquetas_de_subida(f_truth, campo=True) or []):
@@ -3016,13 +3065,13 @@ with col_panel, st.container(key='panel_analizar'):
                 'cuando subes muchos borreguiles verificados y no quieres que tapen el '
                 'resultado. Los puntos tuyos que caigan a menos de 20 m de uno verificado sí '
                 'se marcan como verificados y se muestran.',
-                'With or without the box, your already verified points are used just the same '
-                'to measure how well the model does (and, if you tick "Add my points to the '
-                'model\'s and retrain it", to train it). Ticked, they are also left out of the '
-                'map, table and downloads: you will only see the points you are reviewing. '
-                'Useful when you upload many verified alpine wet meadows and do not want them '
-                'to swamp the result. Your points that fall within 20 m of a verified one are '
-                'marked as verified and shown.'))
+                'Ticked or not, your already verified points are still used to measure how '
+                'accurate the model is (and to train it, if you tick "Add my points to the '
+                'model\'s and retrain it"). When ticked, they are also hidden from the map, table '
+                'and downloads, so you only see the points you are reviewing. Useful when you '
+                'upload many verified alpine wet meadows and do not want them to crowd out the '
+                'result. Any of your points within 20 m of a verified one are still marked as '
+                'verified and shown.'))
         # «Cómo preparar tus puntos» es un enlace a la Ayuda, como en la demo (el
         # texto está allí, en texto_puntos_campo).
         st.button(i18n.pick('Cómo preparar tus puntos',
@@ -3041,10 +3090,10 @@ with col_panel, st.container(key='panel_analizar'):
             'campo (con ellas la app mide cuánto acierta). Para entrenar además uno con tus '
             'puntos, marca la casilla de abajo. Un modelo entrenado en tu zona se puede guardar '
             '(en Resultados, Descargas) para reutilizarlo aquí.',
-            'It is the one that gives each point its probability, even if your points carry '
-            'field labels (with them the app measures how many it gets right). To also train '
-            'one with your points, tick the box below. A model trained on your area can be '
-            'saved (in Results, Downloads) to reuse it here.'))
+            'The model you choose here gives each point its probability, even if your points '
+            'already have field labels (the app uses those to measure how accurate it is). To '
+            'also train a model with your points, tick the box below. A model trained on your '
+            'area can be saved (Results → Downloads) and reused here.'))
         _models = list_models()
         if _models:
             sel_model_name = st.selectbox(
@@ -3118,18 +3167,19 @@ with col_panel, st.container(key='panel_analizar'):
                 'pinchando en el mapa. Es un solo modelo con todos los puntos, y la app te dice '
                 'cuánto acierta en los tuyos (validación por zonas). Se aplica al analizar y al '
                 'verificar o añadir puntos; no hace falta volver a analizar.',
-                'Unticked, the app uses the model above as it is and, if your points carry '
-                'field labels, tells you how many it gets right. Ticked, it retrains it with '
-                'the 769 Sierra Nevada points it was made with PLUS all your labelled points: '
-                'field points, the ones you verify in «Review» and the ones you add by '
-                'clicking on the map. It is a single model with all the points, and the app '
-                'tells you how well it does on yours (spatial validation). It applies when '
-                'running and when verifying or adding points; there is no need to run again.'))
+                'Unticked, the app uses the model above as it is and, if your points have field '
+                'labels, tells you how many it gets right. Ticked, the app retrains it with the '
+                '769 Sierra Nevada points it was built on PLUS all your labelled points: field '
+                'points, points you verify in "2 · Review" and points you add by clicking on the '
+                'map. The result is a single model trained on all the points, and the app tells '
+                'you how accurate it is on yours (spatial validation). It takes effect when you '
+                'analyse and whenever you verify or add points; you do not need to analyse again.'))
 
         # El umbral es el corte del modelo: va en esta tarjeta, «Modelo» (27-11-2026).
         st.html('<hr class="separador">')
         with st.container(key='titb_umbral'):
-            st.markdown(i18n.pick('Umbral de presencia de borreguil', 'Threshold for BORREGUIL'),
+            st.markdown(i18n.pick('Umbral de presencia de borreguil',
+                                  'Threshold for alpine wet meadow presence'),
                         help=i18n.pick(
                 'Para qué: el modelo da a cada punto una probabilidad de ser borreguil, de 0 a '
                 '1, y el umbral es el corte. Por encima, el punto sale como borreguil; por '
@@ -3147,37 +3197,37 @@ with col_panel, st.container(key='panel_analizar'):
                 'ausencias, el corte que maximiza el índice de Youden (sensibilidad + '
                 'especificidad − 1). Solo con presencias, el corte que captura el 90 % de los '
                 'borreguiles conocidos. Si no hay suficientes puntos de campo, usa Otsu.',
-                'What for: the model gives each point a probability of being borreguil, from 0 '
-                'to 1, and the threshold is the cut. Above it, the point comes out as '
-                'borreguil; below it, as not borreguil. It decides the result of each point, '
-                'the counts and the accuracy against your field points; the probabilities do '
-                'not change.\n\n'
-                'Automatic (Otsu, recommended and the default): it adapts to each analysis. '
-                'When the model is applied to a new area the probabilities are recalibrated, '
-                'so a fixed threshold can leave almost everything out; Otsu avoids that '
-                'problem. It computes the cut from the shape of the distribution of the '
-                'probabilities (the Otsu method, the classic one to binarise images): the value '
-                'that best separates the two groups, probably not borreguil and borreguil, '
-                'minimising the variation within each group. It needs no field points.\n\n'
-                'By hand: you choose the value with the slider.\n\n'
-                'From my points (ground truth): it uses your field points. With presences and '
-                'absences, the cut that maximises the Youden index (sensitivity + specificity '
-                '− 1). With presences only, the cut that captures 90 % of the known '
-                'borreguiles. If there are not enough field points, it uses Otsu.'))
+                'What it does: the model gives each point a probability of alpine wet meadow '
+                'presence, from 0 to 1. The threshold is the value above which a point is '
+                'classified as presence; below it, as absence. It determines the result of each '
+                'point, the counts and the accuracy against your field points; the probabilities '
+                'themselves do not change.\n\nAutomatic (Otsu, recommended and the default): it '
+                'adapts to each analysis. When the model is applied to a new area, the '
+                'probabilities are recalibrated, so a fixed threshold can leave almost everything '
+                'out; Otsu avoids this. It sets the threshold from the shape of the probability '
+                'distribution (Otsu\'s method, the classic way to binarise images): the value '
+                'that best separates the two groups, probably not alpine wet meadow and probably '
+                'alpine wet meadow, by keeping the variation within each group as small as '
+                'possible. It needs no field points.\n\nManual: you set the value with the '
+                'slider.\n\nFrom my points (ground truth): it uses your field points. With '
+                'presences and absences, it picks the threshold that maximises the Youden index '
+                '(sensitivity + specificity − 1). With presences only, it picks the threshold '
+                'that captures 90 % of the known alpine wet meadows. If there are not enough '
+                'field points, it falls back to Otsu.'))
         st.caption(i18n.pick(
             'El modelo asigna a cada punto una probabilidad de presencia de borreguil entre 0 '
             'y 1.\n\nEl umbral determina el valor a partir del cual un punto se clasifica como '
             'presencia de borreguil (verde) o ausencia (rojo).',
-            'The model gives each point a probability of being borreguil, from 0 to 1. The '
-            'threshold is the cut: above it, the point comes out as borreguil (green); below '
-            'it, as not borreguil (red). It decides the counts and the accuracy, but it does '
-            'not change the probabilities.'))
+            'The model gives each point a probability of alpine wet meadow presence, from 0 '
+            'to 1.\n\nThe threshold is the value above which a point is classified as alpine '
+            'wet meadow presence (green); below it, as absence (red).'))
         _umbrales = {'Automático · Otsu': i18n.pick('Automático (Otsu)', 'Automatic (Otsu)'),
-                     'Manual (deslizador)': i18n.pick('Manual', 'By hand'),
+                     'Manual (deslizador)': i18n.pick('Manual', 'Manual'),
                      'Automático · verdad-terreno': i18n.pick('A partir de mis puntos',
                                                               'From my points')}
         thr_mode = st.radio(
-            i18n.pick('Umbral de presencia de borreguil', 'Threshold for BORREGUIL'), list(_umbrales),
+            i18n.pick('Umbral de presencia de borreguil',
+                      'Threshold for alpine wet meadow presence'), list(_umbrales),
             index=0, horizontal=True, format_func=_umbrales.get, key='modo_umbral',
             label_visibility='collapsed')
         if thr_mode.startswith('Manual'):
@@ -3186,7 +3236,15 @@ with col_panel, st.container(key='panel_analizar'):
         else:
             threshold = st.session_state.get('umbral_manual', 0.50)
     with st.container(key='seccion_satelite'):
-        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=i18n.pick('Cuenta compartida: la app calcula en Earth Engine con la cuenta compartida de MonitorEO (cuenta UGR), sin iniciar sesión ni tener cuenta propia. Es para uso no comercial.\n\nMi cuenta: con tu proyecto de Google Cloud registrado en Earth Engine (por ejemplo ee-tunombre), calcula con tu cuenta de Google y gasta la cuota de ese proyecto. Se recuerda para la próxima vez. «Entrar con Google» abre el navegador; solo hace falta una vez en cada ordenador. «Probar conexión» comprueba que funciona; no es obligatorio.\n\nMicrosoft Planetary Computer: sin cuenta, más lento y sin radar.', 'Shared account: the app computes in Earth Engine with the MonitorEO shared account (UGR account), with no sign-in and no account of your own. It is for non-commercial use.\n\nMy account: with your Google Cloud project registered in Earth Engine (for instance ee-yourname), it computes with your Google account and uses the quota of that project. It is remembered for the next time. "Sign in with Google" opens the browser; it is only needed once on each computer. "Test connection" checks that it works; it is not required.\n\nMicrosoft Planetary Computer: no account, slower and without radar.'))
+        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=i18n.pick('Cuenta compartida: la app calcula en Earth Engine con la cuenta compartida de MonitorEO (cuenta UGR), sin iniciar sesión ni tener cuenta propia. Es para uso no comercial.\n\nMi cuenta: con tu proyecto de Google Cloud registrado en Earth Engine (por ejemplo ee-tunombre), calcula con tu cuenta de Google y gasta la cuota de ese proyecto. Se recuerda para la próxima vez. «Entrar con Google» abre el navegador; solo hace falta una vez en cada ordenador. «Probar conexión» comprueba que funciona; no es obligatorio.\n\nMicrosoft Planetary Computer: sin cuenta, más lento y sin radar.',
+            'Shared account: the app runs the calculations in Earth Engine using the MonitorEO '
+            'shared account (a UGR account), so you do not need to sign in or have an account of '
+            'your own. For non-commercial use only.\n\nMy account: uses your Google Cloud project '
+            'registered in Earth Engine (for example ee-yourname). Calculations run under your '
+            'Google account and use that project\'s quota. The app remembers it for next time. '
+            '"Sign in with Google" opens the browser; you only need to do this once on each '
+            'computer. "Test connection" checks that it works; it is optional.\n\nMicrosoft '
+            'Planetary Computer: no account needed, but slower and without radar.'))
         # Tres maneras de calcular (la autora, 26-11-2026: «que use la cuenta de servicio de
         # monitoreo, que esté por defecto y que el usuario pueda elegir su propia cuenta»):
         # la cuenta compartida de MonitorEO, la cuenta de Google de quien usa la app con su
@@ -3280,26 +3338,26 @@ with col_panel, st.container(key='panel_analizar'):
                     'verano terminado, o años sueltos y rangos: «2017-2025», «2019,2021».\n\n'
                     'Recomendado: 2017-2025, los años con los que se entrenó el modelo de Sierra '
                     'Nevada; con otros, sus valores pueden no ser comparables.',
-                    'What for: the Optical Sentinel-2 images of the summers (1 Jun – 30 Sep) of these years are the ones '
-                    'used to compute the satellite variables of each point: greenness, vegetation '
-                    'moisture, water. Each variable pools all the summers (for instance, the median '
-                    'of the images of early summer (15 Jun – 25 Jul) and late summer (1 Aug – '
-                    '30 Sep) of all the years).\n\n'
-                    'With more years the values are more stable (clouds, snow or an odd summer '
-                    'weigh less), but a recent change of the borreguil gets diluted. The same years '
-                    'are used to read the map variables, in "3 · Make the map". The Radar '
-                    'Sentinel-1 always uses the summers (1 Jun – 30 Sep) of 2019 to 2024.\n\n'
-                    'Image quality: only Sentinel-2 scenes with less than 30 % clouds are used, '
-                    'and in each pixel clouds, cloud shadows, cirrus and dark or saturated pixels '
-                    'are removed (with the Sentinel-2 SCL classification, also looking at the '
-                    'surrounding pixels). In the June to September variables (WAVI, albedo, NDMI '
-                    'and NDWI: mean, minimum, maximum and variability) snow is removed too; in the '
-                    'early (15 Jun – 25 Jul) and late summer (1 Aug – 30 Sep) ones, it is not. The radar does not need it: it goes '
-                    'through clouds.\n\n'
-                    'Write "2017-present" to go up to the last summer that has ended, or single '
-                    'years and ranges: "2017-2025", "2019,2021".\n\n'
-                    'Recommended: 2017-2025, the years the Sierra Nevada model was trained with; '
-                    'with others, its values may not be comparable.'))
+                    'What it does: the satellite variables of each point (greenness, vegetation '
+                    'moisture, water) are computed from the Optical Sentinel-2 images of the '
+                    'summers (1 Jun – 30 Sep) of these years. Each variable pools all the summers '
+                    '(for example, the median of the early-summer (15 Jun – 25 Jul) and '
+                    'late-summer (1 Aug – 30 Sep) images of all the years).\n\nMore years give '
+                    'more stable values (clouds, snow or an unusual summer carry less weight), '
+                    'but a recent change in an alpine wet meadow gets diluted. The same years are '
+                    'used to read the map variables in "3 · Make the map". Radar Sentinel-1 '
+                    'always uses the summers (1 Jun – 30 Sep) of 2019 to 2024.\n\nImage quality: '
+                    'only Sentinel-2 scenes with less than 30 % cloud cover are used. In each '
+                    'pixel, clouds, cloud shadows, cirrus and dark or saturated pixels are masked '
+                    'out (with the Sentinel-2 SCL classification, also checking the surrounding '
+                    'pixels). Snow is also removed from the June to September variables (WAVI, '
+                    'albedo, NDMI and NDWI: mean, minimum, maximum and variability), but not from '
+                    'the early-summer (15 Jun – 25 Jul) and late-summer (1 Aug – 30 Sep) ones. '
+                    'Radar does not need this: it sees through clouds.\n\nType "2017-present" to '
+                    'include every summer up to the last one completed, or single years and '
+                    'ranges: "2017-2025", "2019,2021".\n\nRecommended: 2017-2025, the years the '
+                    'Sierra Nevada model was trained on; with other years, the values may not be '
+                    'comparable.'))
             st.caption(i18n.pick(
                 'De qué veranos (1 jun – 30 sep) se toman las imágenes de Óptico Sentinel-2 con las que se calculan las '
                 'variables de satélite de cada punto (el verdor, la humedad, el agua). Antes se '
@@ -3311,15 +3369,19 @@ with col_panel, st.container(key='panel_analizar'):
                 'Radar Sentinel-1 always uses 2019-2024.'))
             # «2017-present» (la autora, 27-11-2026): hasta el último verano terminado
             # (bp.anio_presente); también vale «2017-2025», «2019,2021»…
+            # El valor de entrada, en el idioma de la app: al cambiar de idioma, «2017-
+            # actualidad» pasa a «2017-present» y al revés (si no se ha escrito otra cosa).
+            if st.session_state.get('anios', '2017-actualidad') in ('2017-actualidad',
+                                                                    '2017-present'):
+                st.session_state['anios'] = i18n.pick('2017-actualidad', '2017-present')
             years_str = st.text_input(
                 i18n.pick('Años (p. ej. de 2017 a la actualidad)',
-                          'Years (e.g. from 2017 to present)'),
-                value=i18n.pick('2017-actualidad', '2017-present'), key='anios')
+                          'Years (e.g. from 2017 to present)'), key='anios')
 
     with st.container(key='seccion_imagenes'):
-        st.subheader(i18n.pick('Imágenes aéreas', 'Aerial images'))
-        with st.container(key='titb_imagen'):
-            st.markdown(i18n.pick('Imagen aérea', 'Aerial image'), help=i18n.pick(
+        # Un solo título, con su «?» (la autora, 29-11-2026: «aerial images está puesto dos
+        # veces, deja solo el título general y ponle ahí la ?»).
+        st.subheader(i18n.pick('Imágenes aéreas', 'Aerial images'), help=i18n.pick(
                 'Para qué: de cada punto se descarga una foto de su zona (de unos 500 m de '
                 'lado, centrada en él), y de ella se calculan las variables de la imagen aérea '
                 'que usa el modelo: la roca de alrededor, la densidad de bordes, la fracción '
@@ -3331,21 +3393,24 @@ with col_panel, st.container(key='panel_analizar'):
                 'más y gasta tu cuota).\n\n'
                 'Por país: España (PNOA del IGN) usa la ortofoto autonómica cuando está disponible '
                 '(Andalucía 2022, Aragón 2024, Cataluña vigente, Cantabria 2023, Castilla y León '
-                '2020, Canarias) y el PNOA nacional para el resto de España. Fuera de España usa '
-                'la mundial.',
-                'What for: for each point a photo of its area is downloaded (about 500 m '
-                'across, centred on it), and from it the aerial-image variables used by the '
-                'model are computed: the surrounding rock, the edge density, the blue-green '
-                'fraction, the vegetation contrast, the texture. The orthophoto you see when '
-                'reviewing is chosen separately, in the map layers.\n\n'
-                'Worldwide: ESRI World Imagery, orthophoto of the whole world, about 0.5 m; or '
-                'PlanetScope (3 m), if you have a Planet account: it adds its 8-band images '
-                '(it works with the Planet variant models; it takes 10-30 minutes longer and '
-                'uses your quota).\n\n'
-                'By country: Spain (IGN PNOA) uses the regional orthophoto when available (Andalusia '
-                '2022, Aragon 2024, Catalonia current, Cantabria 2023, Castile and León 2020, '
-                'Canary Islands) and the national PNOA for the rest of Spain. Outside Spain it '
-                'uses the worldwide one.'))
+                '2020, Canarias) y el PNOA nacional para el resto de España. Portugal (DGT, '
+                '2018, 0,25 m, en color e infrarrojo) e Italia (Geoportale Nazionale, 2012, en '
+                'color) usan su ortofoto nacional, con un aviso: los modelos se entrenaron con '
+                'ortofotos de España. Fuera de cada país se usa la mundial.',
+                'What it does: for each point, the app downloads an aerial photo of its '
+                'surroundings (about 500 m across, centred on the point) and computes from it the '
+                'aerial-image variables the model uses: surrounding rock, edge density, '
+                'blue-green fraction, vegetation contrast and texture. The orthophoto you see '
+                'while reviewing is chosen separately, in the map layers.\n\nWorldwide: ESRI '
+                'World Imagery, a global orthophoto at about 0.5 m; or PlanetScope (3 m) if you '
+                'have a Planet account, which adds its 8-band images (it works with the Planet '
+                'variant models, takes 10-30 minutes longer and uses your quota).\n\nBy country: '
+                'Spain · PNOA (IGN) uses the regional orthophoto where available (Andalusia 2022, '
+                'Aragon 2024, Catalonia (current), Cantabria 2023, Castile and León 2020, Canary '
+                'Islands) and the national PNOA for the rest of Spain. Portugal (DGT, 2018, '
+                '0.25 m, colour and infrared) and Italy (Geoportale Nazionale, 2012, colour) use '
+                'their national orthophotos, with a warning: the models were trained with Spanish '
+                'orthophotos. Outside each country, the worldwide imagery is used.'))
         st.caption(i18n.pick(
             'De qué ortofoto se descarga la foto de cada punto, de la que el modelo saca las '
             'variables de la imagen aérea: la roca de alrededor, los bordes, el verde, la '
@@ -3365,9 +3430,10 @@ with col_panel, st.container(key='panel_analizar'):
                                     else i18n.pick('Por país', 'By country')))
         use_planet = False
         if _ambito != 'pais':          # «Mundial» (también si no hay nada elegido)
+            _k_mundial = _clave_por_idioma('imagen_mundial', ('esri', 'planet'))
             _mundial = st.selectbox(
-                'Mundial / Worldwide', ['esri', 'planet'], index=0,
-                key='imagen_mundial', label_visibility='collapsed',
+                'Mundial / Worldwide', ['esri', 'planet'],
+                key=_k_mundial, label_visibility='collapsed',
                 format_func=lambda o_: (
                     i18n.pick('ESRI World Imagery (todo el mundo, ~0,5 m)',
                               'ESRI World Imagery (whole world, ~0.5 m)') if o_ == 'esri'
@@ -3395,16 +3461,53 @@ with col_panel, st.container(key='panel_analizar'):
                 st.caption(i18n.pick('Ortofoto de todo el mundo, de unos 0,5 m.',
                                      'Orthophoto of the whole world, about 0.5 m.'))
         else:
-            st.selectbox(
-                'País / Country', ['es'], index=0, key='imagen_pais',
-                label_visibility='collapsed',
-                format_func=lambda o_: i18n.pick('España · PNOA (IGN)', 'Spain · PNOA (IGN)'))
-            img_src = 'pnoa'
-            st.caption(i18n.pick(
-                'Ortofoto de España de 0,25 m (la autonómica cuando la hay). Fuera de España '
-                'se usa la mundial.',
-                'Orthophoto of Spain of 0.25 m (the regional one when there is one). Outside '
-                'Spain the worldwide one is used.'))
+            _paises_orto = {
+                'es': i18n.pick('España · PNOA (IGN)', 'Spain · PNOA (IGN)'),
+                'pt': i18n.pick('Portugal · DGT 2018 (color e infrarrojo)',
+                                'Portugal · DGT 2018 (colour and infrared)'),
+                'it': i18n.pick('Italia · Geoportale Nazionale 2012 (color)',
+                                'Italy · Geoportale Nazionale 2012 (colour)')}
+            _pais = st.selectbox(
+                'País / Country', list(_paises_orto),
+                key=_clave_por_idioma('imagen_pais', tuple(_paises_orto)),
+                label_visibility='collapsed', format_func=_paises_orto.get)
+            img_src = {'es': 'pnoa'}.get(_pais, _pais)
+            if _pais == 'es':
+                st.caption(i18n.pick(
+                    'Ortofoto de España de 0,25 m (la autonómica cuando la hay). Fuera de España '
+                    'se usa la mundial.',
+                    'Orthophoto of Spain of 0.25 m (the regional one when there is one). Outside '
+                    'Spain the worldwide one is used.'))
+            else:
+                # 29-11-2026, la autora: «añade el infrarrojo de Portugal e Italia en by
+                # country y advierte».
+                st.caption(i18n.pick(
+                    'Ortofoto de Portugal continental de 0,25 m (DGT, 2018), en color y en '
+                    'falso color infrarrojo: con ella también se puede usar el modelo «Con '
+                    'infrarrojo». Fuera de Portugal se usa la mundial.',
+                    'Orthophoto of mainland Portugal at 0.25 m (DGT, 2018), in colour and in '
+                    'false-colour infrared: with it, the "With infrared" model can also be '
+                    'used. Outside Portugal the worldwide one is used.') if _pais == 'pt' else
+                    i18n.pick(
+                    'Ortofoto de Italia en color (Geoportale Nazionale, 2012). Italia no tiene '
+                    'ortofoto infrarroja abierta en estas zonas: el modelo «Con infrarrojo» no '
+                    'se puede usar; usa «General». Fuera de Italia se usa la mundial.',
+                    'Colour orthophoto of Italy (Geoportale Nazionale, 2012). Italy has no open '
+                    'infrared orthophoto for these areas, so the "With infrared" model cannot '
+                    'be used; use "General". Outside Italy the worldwide one is used.'))
+                st.warning(i18n.pick(
+                    '⚠ Los modelos se entrenaron con ortofotos de España (el PNOA y, en «Con '
+                    'infrarrojo», la infrarroja de Andalucía). Con la ortofoto de otro país '
+                    '(otra cámara, otra fecha y otro tratamiento del color) las variables de la '
+                    'imagen aérea' + (' y del infrarrojo' if _pais == 'pt' else '')
+                    + ' pueden salir distintas: revisa bien los puntos antes de dar por válidas '
+                    'las predicciones.',
+                    '⚠ The models were trained with Spanish orthophotos (PNOA and, for "With '
+                    'infrared", the Andalusian infrared one). With another country\'s '
+                    'orthophoto (different camera, date and colour processing), the aerial-'
+                    'image' + (' and infrared' if _pais == 'pt' else '') + ' variables may '
+                    'come out different: review the points carefully before trusting the '
+                    'predictions.'))
         # «Modo rápido» y «Saltar imágenes» se quitaron con el diseño nuevo (la autora,
         # 26-11-2026): el análisis es siempre completo, con la foto aérea de cada punto.
         fast_mode = False
@@ -3559,55 +3662,6 @@ def _zoom_para(caja, ancho=800, alto=680, margen=60):
     return int(max(3, min(16, math.floor(z))))
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
-def _zona_previa(wdpa, nombre, partes):
-    """La zona elegida, buscada antes de analizar para verla en el mapa: el código WDPA
-    (en Earth Engine con la cuenta compartida de MonitorEO), el nombre del área protegida
-    (OpenStreetMap) o el polígono subido (`partes`: sus ficheros, (nombre, bytes)).
-    Devuelve (GeoJSON simplificado, (oeste, sur, este, norte), nombre) o (None, None, '')
-    si no se encuentra."""
-    import study_area as sa
-    from shapely.geometry import mapping
-    geom, info = None, None
-    carpeta = None
-    try:
-        if partes:
-            carpeta = Path(tempfile.mkdtemp(prefix='zona_'))
-            rutas = []
-            for n, d in partes:
-                r = carpeta / Path(n).name
-                r.write_bytes(d)
-                rutas.append(r)
-            principal = next((r for e in ('.shp', '.zip', '.gpkg', '.geojson', '.json', '.kml')
-                              for r in rutas if r.suffix.lower() == e), rutas[0])
-            geom, info = sa.resolve(str(principal))
-        elif wdpa:
-            usar_ee = False
-            try:
-                import gee_backend as geb
-                usar_ee = geb.initialize()[0]
-            except Exception:                           # noqa: BLE001
-                usar_ee = False
-            geom, info = sa.resolve(None, wdpa.strip(), None, wdpa_token=None, use_gee=usar_ee)
-        elif nombre:
-            geom, info = sa.resolve(None, None, nombre.strip())
-    except Exception:                                   # noqa: BLE001
-        geom = None
-    finally:
-        if carpeta is not None:
-            shutil.rmtree(carpeta, ignore_errors=True)
-    if geom is not None and geom.geom_type == 'GeometryCollection':
-        # Earth Engine puede devolver una colección (polígonos y alguna línea suelta): el
-        # mapa solo sabe pintar polígonos, así que se quedan solo ellos.
-        from shapely.ops import unary_union
-        geom = unary_union([g for g in geom.geoms
-                            if g.geom_type in ('Polygon', 'MultiPolygon')])
-    if geom is None or geom.is_empty:
-        return None, None, ''
-    return (mapping(geom.simplify(0.0003, preserve_topology=True)), tuple(geom.bounds),
-            (info or {}).get('name', ''))
-
-
 def _mapa_previo(puntos, rectangulo, zona=None, caja_zona=None):
     """El mapa de «Tus puntos y tu zona»: la ortofoto de fondo (ESRI de entrada; PNOA,
     Google u OpenStreetMap en el panel «Capas»), tus puntos (círculos blancos), tu zona si es
@@ -3695,7 +3749,7 @@ with col_principal:
         st.caption(i18n.pick('Comprueba que todo cae donde esperas y pulsa «Analizar y ver '
                              'los resultados», al final del panel.',
                              'Check that everything falls where you expect and press '
-                             'Analyse.'))
+                             'Analyse, at the bottom of the panel.'))
     with _hueco_analizar:
         run_btn = st.button(
             i18n.pick('Analizar y ver los resultados',
@@ -3811,8 +3865,8 @@ def render_ayuda():
         (i18n.pick('General', 'General'), (27, 0.847), (22, 0.833),
          i18n.pick('En cualquier sitio', 'Anywhere')),
         (i18n.pick('Con infrarrojo', 'With infrared'), (32, 0.945), (27, 0.937),
-         i18n.pick('Andalucía, Cataluña y Canarias',
-                   'Andalusia, Catalonia and the Canary Islands'))]
+         i18n.pick('Andalucía, Cataluña, Canarias y, con precaución, Portugal',
+                   'Andalusia, Catalonia, the Canary Islands and, with caution, Portugal'))]
     _con_r, _sin_r = i18n.pick('Con radar', 'With radar'), i18n.pick('Sin radar', 'Without radar')
     _cuerpo = ''.join(
         f'<tr><td rowspan="2"><strong>{_html.escape(m)}</strong></td>'
@@ -3829,12 +3883,12 @@ def render_ayuda():
             'zonas que el modelo no había visto al entrenar. «Sin radar» es lo que acierta '
             'cuando no se puede leer el radar (Sentinel-1), por ejemplo con Planetary '
             'Computer: entonces la app usa sola una versión del modelo sin él.',
-            'The AUC tells how well the model separates an alpine wet meadow from what is '
-            'not one: '
-            '0.5 is like tossing a coin and 1 is always right. It was measured on areas '
-            'the model had not seen while training. "Without radar" is how well it does '
-            'when the radar (Sentinel-1) cannot be read, for instance with Planetary '
-            'Computer: the app then uses a version of the model without it on its own.')
+            'The AUC measures how well the model tells alpine wet meadows apart from everything '
+            'else: 0.5 is no better than tossing a coin and 1 means it is always right. It was '
+            'measured on areas the model had not seen during training. "Without radar" is its '
+            'score when Radar Sentinel-1 data cannot be read, for example with Microsoft '
+            'Planetary Computer: the app then automatically switches to a version of the model '
+            'without radar.')
         + '</span></span>')
     _cab = [_html.escape(i18n.pick('Modelo', 'Model')), '',
             _html.escape(i18n.pick('Variables', 'Variables')),
@@ -3908,8 +3962,8 @@ def render_ayuda():
                                  f" · {_num(_uso['left_hours'])} h left this month")
             _lineas.append(_ee)
         _lineas.append(i18n.pick('Tus modelos y resultados: carpeta Borreguil de tu usuario',
-                                 'Your models and results: the Borreguil folder of your '
-                                 'user'))
+                                 'Your models and results: the Borreguil folder in your '
+                                 'user profile'))
         st.html('<div class="ayuda-inst"><span class="t">'
                 + i18n.pick('Esta instalación', 'This installation') + '</span>'
                 + ''.join(f'<span>{_html.escape(x)}</span>' for x in _lineas if x)
@@ -4144,7 +4198,7 @@ with col_principal:
         # Resolve study area FIRST (may be needed for generation)
         study_geom = None; study_info = None
         if not con_ejemplo and (area_path or wdpa_id or pa_name):
-            with st.status('Resolviendo área de estudio…', expanded=True) as status:
+            with st.status(i18n.pick('Resolviendo área de estudio…', 'Finding the study area…'), expanded=True) as status:
                 try:
                     import study_area as sa
                     # El código WDPA, en la capa WCMC/WDPA de Earth Engine con la cuenta
@@ -4161,12 +4215,22 @@ with col_principal:
                                                         wdpa_id.strip() if wdpa_id else None,
                                                         pa_name.strip() if pa_name else None,
                                                         wdpa_token=None, use_gee=_use_gee)
+                    if study_geom is not None and study_geom.geom_type == 'GeometryCollection':
+                        # Earth Engine puede devolver una colección (polígonos y alguna línea
+                        # suelta): los mapas solo saben pintar polígonos (KeyError
+                        # 'coordinates'), así que se quedan solo ellos (29-11-2026, Ordesa).
+                        from shapely.ops import unary_union as _union_zona
+                        study_geom = _union_zona([
+                            g for g in study_geom.geoms
+                            if g.geom_type in ('Polygon', 'MultiPolygon')])
+                        if study_geom.is_empty:
+                            study_geom = None
                     if study_geom:
                         st.write(f"**Origen**: {study_info['source']}")
                         if study_info.get('name'):
                             st.write(f"**Nombre**: {study_info['name']}")
                         st.write(f"**Área aprox**: {_num(study_info['area_km2'])} km²")
-                        status.update(label='✓ Área de estudio resuelta', state='complete')
+                        status.update(label=i18n.pick('✓ Área de estudio resuelta', '✓ Study area found'), state='complete')
                     else:
                         if wdpa_id:
                             st.warning(i18n.pick(
@@ -4186,7 +4250,7 @@ with col_principal:
                                        'o sube un vector. Se usará bbox de los puntos.')
                         else:
                             st.warning('No se pudo resolver el área. Se usará bbox de los puntos.')
-                        status.update(label='⚠ Área no resuelta', state='error')
+                        status.update(label=i18n.pick('⚠ Área no resuelta', '⚠ Study area not found'), state='error')
                 except Exception as e:
                     st.error(f'Error: {e}')
                     status.update(label='⚠ Error', state='error')
@@ -4196,14 +4260,8 @@ with col_principal:
             if not study_geom:
                 st.error('Para generar puntos hace falta un área de estudio válida.')
                 parar_ejecucion()
-            if gen_mode == 'cuartiles' and not gen_capa:
-                st.error(i18n.pick(
-                    'Para lanzar puntos por cuartiles, sube la capa de polígonos en el panel '
-                    'lateral (Datos de entrada) y elige su columna.',
-                    'To place points by quartiles, upload the polygon layer in the side '
-                    'panel (Inputs) and choose its column.'))
-                parar_ejecucion()
-            with st.status(f'Generando {gen_n} puntos aleatorios ({gen_mode})…', expanded=True) as status:
+            with st.status(i18n.pick(f'Generando {gen_n} puntos aleatorios ({gen_mode})…',
+                                f'Generating {gen_n} random points…'), expanded=True) as status:
                 import random_points
                 # Lejos de los puntos de campo, si se ha pedido y están subidos
                 _excluir = []
@@ -4220,10 +4278,15 @@ with col_principal:
                                                 min_dist_m=int(gen_min_dist),
                                                 seed=int(gen_seed),
                                                 excluir=_excluir, lejos_m=float(gen_lejos),
-                                                capa=gen_capa, frac_q1=gen_frac_q1)
-                status.update(label=f'{len(rows)} puntos generados'
-                              + (f' a {gen_lejos:.0f} m o más de tus {len(_excluir)} '
-                                 'puntos de campo' if _excluir else ''), state='complete')
+                                                capa=gen_capa, frac_q1=gen_frac_q1,
+                                                espacio_deciles=_espacio_dec)
+                status.update(label=i18n.pick(
+                    f'{len(rows)} puntos generados'
+                    + (f' a {gen_lejos:.0f} m o más de tus {len(_excluir)} '
+                       'puntos de campo' if _excluir else ''),
+                    f'{len(rows)} points generated'
+                    + (f' {gen_lejos:.0f} m or more from your {len(_excluir)} '
+                       'field points' if _excluir else '')), state='complete')
 
             # El filtro altitudinal dejó 0 puntos → avisar con el rango real del área
             if not rows:
@@ -4235,7 +4298,7 @@ with col_principal:
                         '⚠ Ningún polígono de la capa cae dentro del área de estudio. '
                         'Comprueba que la capa y el área son de la misma zona.',
                         '⚠ No polygon of the layer falls inside the study area. Check that '
-                        'the layer and the area are of the same place.'))
+                        'the layer and the study area are in the same region.'))
                 elif reason == 'min_elev_above_area' and amax is not None:
                     st.warning(
                         f'⚠ El área de estudio **no alcanza la altitud mínima** de '
@@ -4264,46 +4327,30 @@ with col_principal:
                 parar_ejecucion()
 
             st.write(f'**{len(rows)} puntos generados**')
-            _cu = gen_stats.get('cuartiles')
-            if _cu:
-                st.write(i18n.pick(
-                    f"{_cu[1]['salen']} en el cuartil 1 ({_cu[1]['poligonos']} polígonos, "
-                    f"≈ {_num(_cu[1]['ha'])} ha) y {_cu[2]['salen']} en los cuartiles 2 a 4 "
-                    f"({_cu[2]['poligonos']} polígonos, ≈ {_num(_cu[2]['ha'])} ha), dentro "
-                    'del área de estudio.',
-                    f"{_cu[1]['salen']} in quartile 1 ({_cu[1]['poligonos']} polygons, "
-                    f"≈ {_num(_cu[1]['ha'])} ha) and {_cu[2]['salen']} in quartiles 2 to 4 "
-                    f"({_cu[2]['poligonos']} polygons, ≈ {_num(_cu[2]['ha'])} ha), inside "
-                    'the study area.'))
-                for _g, _nom_g in ((1, i18n.pick('el cuartil 1', 'quartile 1')),
-                                   (2, i18n.pick('los cuartiles 2 a 4',
-                                                 'quartiles 2 to 4'))):
-                    if _cu[_g]['salen'] < _cu[_g]['pedidos']:
-                        st.warning(i18n.pick(
-                            f"⚠ En {_nom_g} solo han salido {_cu[_g]['salen']} de "
-                            f"{_cu[_g]['pedidos']} puntos"
-                            + (': no hay polígonos de ese grupo en el área de estudio.'
-                               if not _cu[_g]['poligonos'] else
-                               ': los demás no cumplen la altitud o la distancia a tus '
-                               'puntos de campo.'),
-                            f"⚠ In {_nom_g} only {_cu[_g]['salen']} of "
-                            f"{_cu[_g]['pedidos']} points came out"
-                            + (': there are no polygons of that group in the study area.'
-                               if not _cu[_g]['poligonos'] else
-                               ': the others do not meet the elevation or the distance to '
-                               'your field points.')))
+            _dc = gen_stats.get('deciles')
+            if _dc:
+                st.write(i18n.pick(f"Puntos por decil en **{gen_stats.get('espacio')}**:",
+                                   f"Points per decile in **{gen_stats.get('espacio')}**:"))
+                st.dataframe(_tabla_deciles(_dc), hide_index=True)
+                _cortos = [f for f in _dc if f['salen'] < f['pedidos']]
+                if _cortos:
+                    st.warning(i18n.pick(
+                        '⚠ En algún decil han salido menos puntos de los que tocaban: los '
+                        'demás quedaban demasiado cerca de tus puntos ya verificados.',
+                        '⚠ Some deciles got fewer points than planned: the others were too '
+                        'close to your previously verified points.'))
             if rows and 'elev_m_initial' in rows[0]:
                 elevs = [r.get('elev_m_initial') for r in rows if r.get('elev_m_initial')]
                 if elevs:
                     st.write(f'Rango altitudinal: {min(elevs):.0f} – {max(elevs):.0f} m '
                               f'(mediana {sorted(elevs)[len(elevs)//2]:.0f} m)')
         else:
-            with st.status('Leyendo puntos…', expanded=True) as status:
+            with st.status(i18n.pick('Leyendo puntos…', 'Reading the points…'), expanded=True) as status:
                 rows = bp.read_points(input_path)
                 st.write(f'{len(rows)} puntos cargados')
                 for _niv_et, _txt_et in bp.resumen_etiquetas(bp.leer_etiquetas(rows)):
                     {'ok': st.write, 'info': st.info, 'aviso': st.warning}[_niv_et](_txt_et)
-                status.update(label='✓ Lectura completada', state='complete')
+                status.update(label=i18n.pick('✓ Lectura completada', '✓ Points read'), state='complete')
 
         # Puntos de campo: se leen igual que «Tus puntos» (24-11) y se dice qué se ha
         # leído; antes, una ausencia escrita 0.0 o en una columna `Presence` se tomaba
@@ -4320,7 +4367,8 @@ with col_principal:
                 + (f', {_dud} de ellos dudosos (no cuentan)' if _dud else '')
                 + f' ({n_match} coinciden con tus puntos, {n_add} añadidos). '
                 f'Total: {len(rows)} puntos.',
-                f'**Field points**: {n_pos} borreguiles and {n_neg} non-borreguiles'
+                f'**Field points**: {n_pos} alpine wet meadows and '
+                f'{n_neg} not alpine wet meadows'
                 + (f', {_dud} of them doubtful (they do not count)' if _dud else '')
                 + f' ({n_match} match your points, {n_add} added). '
                 f'Total: {len(rows)} points.'))
@@ -4339,7 +4387,8 @@ with col_principal:
         # Backend satelital
         active_backend = backend
         if backend == 'gee':
-            with st.status('Inicializando Google Earth Engine…', expanded=True) as status:
+            with st.status(i18n.pick('Inicializando Google Earth Engine…',
+                                'Connecting to Google Earth Engine…'), expanded=True) as status:
                 try:
                     import gee_backend as geb
                     # En deploy online, las credenciales de service account pueden venir
@@ -4351,15 +4400,19 @@ with col_principal:
                         if gee_project.strip():
                             guardar_ajuste('gee_project', gee_project.strip())
                         st.write(f'✓ {msg}')
-                        status.update(label='✓ GEE inicializado', state='complete')
+                        status.update(label=i18n.pick('✓ GEE inicializado', '✓ Earth Engine ready'), state='complete')
                     else:
                         st.warning(f'{msg}\n\nUsando Microsoft Planetary Computer en su lugar.')
                         active_backend = 'mpc'
-                        status.update(label='⚠ GEE no disponible → MPC', state='error')
+                        status.update(label=i18n.pick('⚠ GEE no disponible → MPC',
+                                                     '⚠ Earth Engine not available → '
+                                                     'Microsoft Planetary Computer'), state='error')
                 except Exception as e:
                     st.warning(f'GEE falló ({e}). Usando MPC.')
                     active_backend = 'mpc'
-                    status.update(label='⚠ GEE error → MPC', state='error')
+                    status.update(label=i18n.pick('⚠ GEE error → MPC',
+                                                 '⚠ Earth Engine error → Microsoft '
+                                                 'Planetary Computer'), state='error')
 
         # Barra de progreso global del pipeline (hitos por fase). La fase Sentinel-2,
         # la más larga, se actualiza en continuo vía callback.
@@ -4371,20 +4424,28 @@ with col_principal:
         # Imágenes aéreas (ESRI o PNOA IGN)
         if not skip_imgs:
             set_prog(0.04, 'Imágenes aéreas (textura/patrón)…')
-            _img_label = 'PNOA IGN 0,25 m (España)' if img_src == 'pnoa' else 'ESRI World Imagery'
-            with st.status(f'Descargando imágenes {_img_label}…', expanded=False) as status:
+            _img_label = {'pnoa': 'PNOA IGN 0,25 m (España)', 'pt': 'DGT Portugal 2018 0,25 m',
+                          'it': 'Geoportale Nazionale Italia 2012'}.get(img_src,
+                                                                        'ESRI World Imagery')
+            with st.status(i18n.pick(f'Descargando imágenes {_img_label}…',
+                                f'Downloading aerial images {_img_label}…'), expanded=False) as status:
                 t0 = time.time()
                 try:
                     with live_logs(status):
-                        if img_src == 'pnoa':
-                            bp.fetch_pnoa_imgs(rows, work / 'imgs')
+                        if img_src in ('pnoa', 'pt', 'it'):
+                            bp.fetch_pnoa_imgs(rows, work / 'imgs',
+                                               pais={'pnoa': 'es'}.get(img_src, img_src))
                         else:
                             bp.fetch_esri_imgs(rows, work / 'imgs')
                         bp.compute_img_features(rows, work / 'imgs')
-                    status.update(label=f'✓ Imágenes + texturas ({time.time()-t0:.0f}s)',
+                    status.update(label=i18n.pick(f'✓ Imágenes + texturas ({time.time()-t0:.0f}s)',
+                                                  f'✓ Aerial images + textures '
+                                                  f'({time.time()-t0:.0f}s)'),
                                   state='complete')
                 except Exception as e:
-                    status.update(label=f'⚠ Imágenes fallaron ({e}), continuando sin texturas',
+                    status.update(label=i18n.pick(f'⚠ Imágenes fallaron ({e}), continuando sin texturas',
+                                                  f'⚠ Aerial images failed ({e}); continuing '
+                                                  'without textures'),
                                   state='error')
 
         # Ríos y arroyos de OpenStreetMap, para el ambiente «arroyo» (los de Sierra
@@ -4418,7 +4479,8 @@ with col_principal:
 
         # DEM / topografía
         set_prog(0.20, 'Topografía (DEM)…')
-        with st.status(f'Topografía ({active_backend.upper()})…', expanded=False) as status:
+        with st.status(i18n.pick(f'Topografía ({active_backend.upper()})…',
+                            f'Terrain ({active_backend.upper()})…'), expanded=False) as status:
             try:
                 with live_logs(status):
                     if active_backend == 'gee':
@@ -4426,15 +4488,17 @@ with col_principal:
                         geb.fetch_topo_gee(rows, bbox)
                     else:
                         bp.fetch_topo(rows, bbox, work)
-                status.update(label='✓ Topografía completada', state='complete')
+                status.update(label=i18n.pick('✓ Topografía completada', '✓ Terrain done'), state='complete')
             except Exception as e:
-                status.update(label=f'⚠ Topografía falló: {e}', state='error')
+                status.update(label=i18n.pick(f'⚠ Topografía falló: {e}', f'⚠ Terrain failed: {e}'), state='error')
 
         # Sentinel-2
         st.session_state.active_backend = active_backend
         if not skip_s2:
             set_prog(0.28, 'Óptico Sentinel-2 (NDVI, Clre…)…')
-            with st.status(f'Óptico Sentinel-2 multitemporal ({active_backend.upper()})…', expanded=True) as status:
+            with st.status(i18n.pick(f'Óptico Sentinel-2 multitemporal ({active_backend.upper()})…',
+                                f'Optical Sentinel-2, several years '
+                                f'({active_backend.upper()})…'), expanded=True) as status:
                 try:
                     years = bp.parse_years(years_str)
                     # callback: mapea el progreso interno de S2 al tramo 0,28–0,68
@@ -4448,17 +4512,24 @@ with col_principal:
                             bp.fetch_s2(rows, bbox, years=years, progress=s2_prog)
                     cov = _coverage(rows, ['ndvi_early', 'ndvi_late'])
                     if cov == 0:
-                        status.update(label=f'🔴 Óptico Sentinel-2: 0/{len(rows)} puntos con NDVI '
-                                      '(ver Diagnóstico abajo)', state='error')
+                        status.update(label=i18n.pick(f'🔴 Óptico Sentinel-2: 0/{len(rows)} puntos con NDVI '
+                                                      '(ver Diagnóstico abajo)',
+                                                      f'🔴 Optical Sentinel-2: 0/{len(rows)} points '
+                                                      'with NDVI (see Diagnosis below)'), state='error')
                     elif cov < len(rows):
-                        status.update(label=f'🟡 Óptico Sentinel-2: {cov}/{len(rows)} puntos con '
-                                      f'NDVI ({len(years)} años)', state='complete')
+                        status.update(label=i18n.pick(f'🟡 Óptico Sentinel-2: {cov}/{len(rows)} puntos con '
+                                                      f'NDVI ({len(years)} años)',
+                                                      f'🟡 Optical Sentinel-2: {cov}/{len(rows)} '
+                                                      f'points with NDVI ({len(years)} years)'), state='complete')
                     else:
-                        status.update(label=f'✓ Óptico Sentinel-2: {cov}/{len(rows)} puntos '
-                                      f'({len(years)} años)', state='complete')
+                        status.update(label=i18n.pick(f'✓ Óptico Sentinel-2: {cov}/{len(rows)} puntos '
+                                                      f'({len(years)} años)',
+                                                      f'✓ Optical Sentinel-2: {cov}/{len(rows)} '
+                                                      f'points ({len(years)} years)'), state='complete')
                 except Exception as e:
-                    status.update(label=f'⚠ Óptico Sentinel-2 falló: {e}', state='error')
-                    st.error(f'**Sentinel-2 falló:** {e}')
+                    status.update(label=i18n.pick(f'⚠ Óptico Sentinel-2 falló: {e}',
+                                                  f'⚠ Optical Sentinel-2 failed: {e}'), state='error')
+                    st.error(i18n.pick(f'**Sentinel-2 falló:** {e}', f'**Sentinel-2 failed:** {e}'))
 
         # La pureza de cada punto se propone como en el mapa: con el NDVI de inicio de
         # verano de SU píxel de 10 m y si ese píxel o uno de sus vecinos es agua. Solo
@@ -4495,10 +4566,13 @@ with col_principal:
                         import gee_backend as geb
                         geb.fetch_s1_gee(rows, bbox)
                     cov = _coverage(rows, bp.S1_FEATS)
-                    status.update(label=f'✓ Radar Sentinel-1: {cov}/{len(rows)} puntos',
+                    status.update(label=i18n.pick(f'✓ Radar Sentinel-1: {cov}/{len(rows)} puntos',
+                                                  f'✓ Radar Sentinel-1: {cov}/{len(rows)} points'),
                                   state='complete')
                 except Exception as e:
-                    status.update(label=f'⚠ Radar Sentinel-1 falló (se continúa sin radar): {e}',
+                    status.update(label=i18n.pick(f'⚠ Radar Sentinel-1 falló (se continúa sin radar): {e}',
+                                                  f'⚠ Radar Sentinel-1 failed (continuing '
+                                                  f'without radar): {e}'),
                                   state='error')
 
         # Detectar qué fuentes extra necesita el modelo de partida elegido
@@ -4509,19 +4583,25 @@ with col_principal:
         # PNOA Falso Color IR 0,25 m (CIR): gratis. Se extrae si el modelo lo usa.
         if model_needs_cir and not fast_mode:
             set_prog(0.84, 'PNOA Falso Color IR 0,25 m (CIR)…')
-            with st.status('PNOA Falso Color IR 0,25 m (CIR, gratis)…', expanded=False) as status:
+            with st.status(i18n.pick('PNOA Falso Color IR 0,25 m (CIR, gratis)…',
+                                'PNOA false-colour infrared 0.25 m (CIR, free)…'), expanded=False) as status:
                 try:
                     with live_logs(status):
                         n_cir = bp.fetch_cir(rows, bbox)
                     if n_cir:
-                        status.update(label=f'✓ CIR 0,25 m ({n_cir} puntos con dato)',
+                        status.update(label=i18n.pick(f'✓ CIR 0,25 m ({n_cir} puntos con dato)',
+                                                      f'✓ CIR 0.25 m ({n_cir} points with data)'),
                                       state='complete')
                     else:
-                        status.update(label='⚠ Sin ortofoto IR WMS para esta zona '
-                                      '(Andalucía/Cataluña/Canarias): mejor el modelo «General»',
+                        status.update(label=i18n.pick('⚠ Sin ortofoto IR WMS para esta zona '
+                                                      '(Andalucía/Cataluña/Canarias/Portugal): mejor el modelo «General»',
+                                                      '⚠ No infrared orthophoto (WMS) for this area '
+                                                      '(Andalusia/Catalonia/Canary Islands/Portugal): use the '
+                                                      '"General" model instead'),
                                       state='error')
                 except Exception as e:
-                    status.update(label=f'⚠ CIR falló (se continúa sin IR): {e}',
+                    status.update(label=i18n.pick(f'⚠ CIR falló (se continúa sin IR): {e}',
+                                                  f'⚠ CIR failed (continuing without infrared): {e}'),
                                   state='error')
 
         # PlanetScope 3 m: si el usuario lo pidió (checkbox) o el modelo lo requiere.
@@ -4530,10 +4610,13 @@ with col_principal:
                 try:
                     with live_logs(status):
                         n_ps = bp.fetch_planet(rows, api_key=_pl_key)
-                    status.update(label=f'✓ PlanetScope 3 m ({n_ps} puntos con dato)',
+                    status.update(label=i18n.pick(f'✓ PlanetScope 3 m ({n_ps} puntos con dato)',
+                                                  f'✓ PlanetScope 3 m ({n_ps} points with data)'),
                                   state='complete')
                 except Exception as e:
-                    status.update(label=f'⚠ PlanetScope falló (se continúa sin 3 m): {e}',
+                    status.update(label=i18n.pick(f'⚠ PlanetScope falló (se continúa sin 3 m): {e}',
+                                                  f'⚠ PlanetScope failed (continuing without '
+                                                  f'3 m): {e}'),
                                   state='error')
         elif model_needs_ps and not _pl_key:
             st.warning('El modelo elegido usa PlanetScope 3 m pero no hay PL_API_KEY: '
@@ -4584,10 +4667,10 @@ with col_principal:
                         'en «Modelo usado», debajo de los resultados.',
                         'Why this model and how well it does on your field points: in '
                         '"Model used", below the results.'))
-                status.update(label='✓ RF completado', state='complete')
+                status.update(label=i18n.pick('✓ RF completado', '✓ Model applied'), state='complete')
             else:
                 for r in rows: r['rf_proba'] = float('nan')
-                status.update(label='⚠ RF no ejecutado', state='error')
+                status.update(label=i18n.pick('⚠ RF no ejecutado', '⚠ Model not applied'), state='error')
 
         set_prog(1.0, '✓ Proceso completado')
 
@@ -4661,7 +4744,7 @@ with col_principal:
                     f'ni las descargas (sí cuentan para medir el acierto). Se muestran tus '
                     f'{len(rows)} puntos.',
                     f'🎓 {_n_hidden} already verified points are not shown on the map, table '
-                    f'or downloads (they do count to measure the accuracy). Your {len(rows)} '
+                    f'or downloads (they still count towards the accuracy). Your {len(rows)} '
                     f'points are shown.'))
 
         # Save outputs
@@ -5114,6 +5197,29 @@ with pant_resultados:
         with st.expander(_frase_proc,
                          key='res_proceso' if _proc_bien else 'res_proceso_aviso'):
             st.html(_det_proc)
+        # Si los puntos se lanzaron por deciles (29-11-2026, la autora: «que me saque una
+        # tabla de salida para que me diga cuántos puntos sale de cada decil»).
+        _cuenta_dec = {}
+        for _r in rows:
+            try:
+                _dd = int(_r.get('decil'))
+            except (TypeError, ValueError):
+                continue
+            _cuenta_dec[_dd] = _cuenta_dec.get(_dd, 0) + 1
+        if _cuenta_dec:
+            with st.expander(i18n.pick('Puntos por decil de probabilidad',
+                                       'Points per probability decile'), key='res_deciles'):
+                _tot_d = sum(_cuenta_dec.values())
+                st.dataframe(pd.DataFrame([{
+                    i18n.pick('Decil', 'Decile'): d,
+                    i18n.pick('Puntos', 'Points'): _cuenta_dec[d],
+                    i18n.pick('% de los puntos', '% of points'): _num(100 * _cuenta_dec[d] / _tot_d)}
+                    for d in sorted(_cuenta_dec)]), hide_index=True)
+                st.caption(i18n.pick(
+                    'Decil 1: el 10 % más probable de las áreas probables de borreguil. Regla '
+                    'fija: el 75 % de los puntos en los 2,5 primeros deciles.',
+                    'Decile 1: the most likely 10 % of the likely alpine wet meadow areas. Fixed '
+                    'rule: 75 % of the points in the first 2.5 deciles.'))
 
         # --- Las cuatro tarjetas del resumen
         _ac_todo = bp.aciertos_en_campo((_info_modelo or {}).get('evaluacion'),
@@ -5139,9 +5245,9 @@ with pant_resultados:
             return i18n.pick(f'el modelo acierta {ok}', f'the model gets {ok} right')
 
         if _ac and (_ac['n_si'] or _ac['n_no']):
-            _t1 = _tarjeta(i18n.pick('Borreguiles de campo', 'Field borreguiles'),
+            _t1 = _tarjeta(i18n.pick('Borreguiles de campo', 'Field alpine wet meadows'),
                            _ac['n_si'], _acierta(_ac['ok_si'], _ac['n_si'], False), '#7CC496')
-            _t2 = _tarjeta(i18n.pick('Sin borreguil', 'Without borreguil'), _ac['n_no'],
+            _t2 = _tarjeta(i18n.pick('Sin borreguil', 'No alpine wet meadow'), _ac['n_no'],
                            _acierta(_ac['ok_no'], _ac['n_no'], True), '#F28B88')
             _t3 = _tarjeta(i18n.pick('Acierto con tus puntos', 'Accuracy on your points'),
                            i18n.pick(f"{_ac['ok_si'] + _ac['ok_no']} de "
@@ -5154,8 +5260,9 @@ with pant_resultados:
             _n_si_m = sum(1 for r in rows if _es_borreguil(r))
             _n_no_m = sum(1 for r in rows if 'no borreguil' in str(r.get('decision')).lower())
             _de_n = i18n.pick(f'según el modelo, de {_N}', f'according to the model, of {_N}')
-            _t1 = _tarjeta(i18n.pick('Borreguiles', 'Borreguiles'), _n_si_m, _de_n, '#7CC496')
-            _t2 = _tarjeta(i18n.pick('Sin borreguil', 'Without borreguil'), _n_no_m, _de_n,
+            _t1 = _tarjeta(i18n.pick('Borreguiles', 'Alpine wet meadows'), _n_si_m, _de_n,
+                           '#7CC496')
+            _t2 = _tarjeta(i18n.pick('Sin borreguil', 'No alpine wet meadow'), _n_no_m, _de_n,
                            '#F28B88')
             _t3 = _tarjeta(i18n.pick('Acierto con tus puntos', 'Accuracy on your points'),
                            '—', i18n.pick('sin puntos de campo: revisa algunos',
@@ -5172,7 +5279,7 @@ with pant_resultados:
             _n_m = (_im.get('n_pos') or 0) + (_im.get('n_neg') or 0)
             _auc_m = _im.get('auc')
         else:
-            _tit_m = _zm + (i18n.pick(' (sin radar)', ' (no radar)')
+            _tit_m = _zm + (i18n.pick(' (sin radar)', ' (without radar)')
                             if _es_sin_radar(_im) else '')
             _n_m, _auc_m = _im.get('training_n'), _im.get('auc_groupkfold')
         try:
@@ -5223,8 +5330,8 @@ with pant_resultados:
                 st.markdown(i18n.pick(
                     'Si cambias la casilla de sumar tus puntos con los resultados en '
                     'pantalla, se aplica sin volver a analizar:',
-                    'If you change the box to add your points with the results on screen, '
-                    'it is applied without analysing again:'))
+                    'If you tick or untick the box to add your points with results on screen, '
+                    'the change is applied without analysing again:'))
                 if st.button(
                         i18n.pick(f'Reentrenar ahora sumando mis {_n_etq} puntos',
                                   f'Retrain now adding my {_n_etq} points') if not _sumado
@@ -5267,7 +5374,8 @@ with pant_resultados:
                  'prob': 'Probabilidad de borreguil', 'propuesta': '(propuesta de la app)'},
                 {'tipo': 'Type', 'revisado': 'reviewed',
                  'variables': 'Those that weigh most in the model',
-                 'prob': 'Probability of borreguil', 'propuesta': "(the app's proposal)"})
+                 'prob': 'Probability of alpine wet meadow',
+                 'propuesta': "(the app's proposal)"})
             # En el globo (25-11-2026, la autora): el punto, por su número («Punto 663»)
             # y no por el nombre de la capa, y las 3 variables que más pesan en el
             # modelo usado, una por grupo de parecidas, como en la tabla de «Revisar
@@ -5316,8 +5424,8 @@ with pant_resultados:
             """La leyenda (abajo a la izquierda), con los mismos colores que los puntos:
             «Borreguil» y «No borreguil» (y «Sin predicción» si hay alguno). Además, el
             estilo oscuro de la demo para el globo y el panel de capas («Capas»)."""
-            filas = [(COLOR_SI, i18n.pick('Borreguil', 'Borreguil')),
-                     (COLOR_NO, i18n.pick('No borreguil', 'Not a borreguil'))]
+            filas = [(COLOR_SI, i18n.pick('Borreguil', 'Alpine wet meadow')),
+                     (COLOR_NO, i18n.pick('No borreguil', 'Not an alpine wet meadow'))]
             if rows is not None and any(_sin_prediccion(r) for r in rows):
                 filas.append(('#98A2AB', i18n.pick('Sin predicción', 'No prediction')))
             html = (
@@ -5416,9 +5524,16 @@ with pant_resultados:
                     folium.TileLayer(show=False, **_c).add_to(fm)
             # Encima: el área de estudio y, con la ortofoto, las curvas de nivel (en este
             # orden, el de la demo).
-            if sg is not None:
+            _sg_mapa = sg
+            if _sg_mapa is not None and _sg_mapa.geom_type == 'GeometryCollection':
+                # (una colección de Earth Engine: solo sus polígonos, que folium no pinta
+                # colecciones; las zonas guardadas antes del 29-11-2026 pueden venir así)
+                from shapely.ops import unary_union as _union_sg
+                _sg_mapa = _union_sg([g for g in _sg_mapa.geoms
+                                      if g.geom_type in ('Polygon', 'MultiPolygon')])
+            if _sg_mapa is not None and not _sg_mapa.is_empty:
                 from shapely.geometry import mapping
-                folium.GeoJson(mapping(sg), name=i18n.pick('Área de estudio', 'Study area'),
+                folium.GeoJson(mapping(_sg_mapa), name=i18n.pick('Área de estudio', 'Study area'),
                                style_function=lambda x: {'fillColor':'#1976D2','color':'#0D47A1',
                                                           'weight':2,'fillOpacity':0.08}).add_to(fm)
             if ortofoto:
@@ -5520,7 +5635,7 @@ with pant_resultados:
             'si es borreguil, no lo verifiques. Si no eliges ninguna, se queda sin indicar.',
             'How sure the answer is. **High**: no doubt. **Medium**: some doubt. **Low**: '
             'it is the most likely answer, but there is quite a lot of doubt. If you cannot '
-            'tell whether it is a borreguil, do not verify it. If you choose none, it is '
+            'tell whether it is an alpine wet meadow, do not verify it. If you choose none, it is '
             'left unstated.')
 
         def _quien():
@@ -5528,11 +5643,11 @@ with pant_resultados:
             return (st.session_state.get('revisor_nombre') or '',
                     st.session_state.get('revisor_perfil') or '')
 
-        _RESP_MAPA = {'si': i18n.pick('hay borreguil', 'there is a borreguil'),
-                      'no': i18n.pick('no hay borreguil', 'there is no borreguil'),
+        _RESP_MAPA = {'si': i18n.pick('hay borreguil', 'there is an alpine wet meadow'),
+                      'no': i18n.pick('no hay borreguil', 'there is no alpine wet meadow'),
                       'duda': i18n.pick('no está seguro', 'not sure')}
-        _OPINION = {'si': i18n.pick('borreguil', 'borreguil'),
-                    'no': i18n.pick('no borreguil', 'not a borreguil')}
+        _OPINION = {'si': i18n.pick('borreguil', 'alpine wet meadow'),
+                    'no': i18n.pick('no borreguil', 'not an alpine wet meadow')}
 
         def _anadir_del_mapa(resp, lat, lng):
             _nom, _per = _quien()
@@ -5582,8 +5697,8 @@ with pant_resultados:
                 texto = i18n.pick(
                     f'**{nuevo["ID"]}** añadido como dudoso: no entrena ni cuenta en el '
                     f'acierto. El modelo le daba **{_num(p)}** ({_OPINION[op]}).',
-                    f'**{nuevo["ID"]}** added as doubtful: it does not train and does not '
-                    f'count in the accuracy. The model gave it **{_num(p)}** ({_OPINION[op]}).')
+                    f'**{nuevo["ID"]}** added as doubtful: it is not used for training or '
+                    f'counted in the accuracy. The model gave it **{_num(p)}** ({_OPINION[op]}).')
             else:
                 _corte = bp.corte_borreguil(threshold)
                 texto = i18n.pick(
@@ -5592,15 +5707,15 @@ with pant_resultados:
                     f'«{_OPINION[op]}»: '
                     + ('**coincide** ✓' if op == resp else '**no coincide** ✗') + '.',
                     f'**{nuevo["ID"]}** added: {_RESP_MAPA[resp]}. The model gave it '
-                    f'**{_num(p)}** (borreguil from {_num(_corte)}), so it said '
+                    f'**{_num(p)}** (alpine wet meadow from {_num(_corte)}), so it said '
                     f'"{_OPINION[op]}": '
                     + ('**it agrees** ✓' if op == resp else '**it disagrees** ✗') + '.')
             if fallos:
                 texto += ' ' + i18n.pick(
                     'No se pudo leer: ' + '; '.join(fallos) + '. Para eso el modelo usa su '
                     'valor típico, así que su opinión vale menos.',
-                    'Could not read: ' + '; '.join(fallos) + '. For that the model uses '
-                    'its typical value, so its opinion is less reliable.')
+                    'Could not read: ' + '; '.join(fallos) + '. The model uses a typical '
+                    'value for that, so its opinion is less reliable.')
             st.session_state['_msg_mapa'] = ('aviso' if fallos else 'ok', texto)
             st.rerun()
 
@@ -5610,10 +5725,11 @@ with pant_resultados:
             'alguna duda.  \n**Baja**: es lo más probable, pero hay bastante duda.\n\nSi no '
             'sabes decir si es borreguil, no lo verifiques. Si no eliges ninguna, se queda '
             'sin indicar.',
-            'How sure the answer is.\n\n**High**: no doubt.  \n**Medium**: some doubt.  \n'
-            '**Low**: it is the most likely answer, but there is quite a lot of doubt.\n\n'
-            'If you cannot tell whether it is a borreguil, do not verify it. If you choose '
-            'none, it is left unstated.')
+            'How sure you are of the answer.\n\n'
+            '**High**: no doubt.  \n**Medium**: some doubt.  \n**Low**: the most likely answer, '
+            'but with considerable doubt.\n\n'
+            'If you cannot tell whether it is an alpine wet meadow, do not mark it as verified. If '
+            'you do not choose a level, the certainty is left blank.')
 
         def _deshacer_ultimo():
             """«Quitar el último añadido»: quita el último punto añadido en el mapa."""
@@ -5641,7 +5757,8 @@ with pant_resultados:
             st.markdown(i18n.pick(
                 'Pincha donde sepas si hay borreguil. La app lee solo ese punto y te dice '
                 'qué opinaba el modelo antes de saber tu respuesta.',
-                'Click where you know whether there is a borreguil. The app reads only that '
+                'Click where you know whether there is an alpine wet meadow. The app reads '
+                'only that '
                 'point and tells you what the model thought before knowing your answer.'))
             valido = None
             if clic:
@@ -5659,10 +5776,10 @@ with pant_resultados:
                         f'Has pinchado en **{_num(lat, 5)}; {_num(lng, 5)}** (círculo rojo). '
                         '¿Hay borreguil aquí?',
                         f'You clicked on **{_num(lat, 5)}, {_num(lng, 5)}** (red circle). '
-                        'Is there a borreguil here?'))
+                        'Is there an alpine wet meadow here?'))
             resp = None
             with st.container(key='res_respuestas', horizontal=True, gap='small'):
-                if st.button(i18n.pick('Aquí hay borreguil', 'There is a borreguil here'),
+                if st.button(i18n.pick('Aquí hay borreguil', 'There is an alpine wet meadow here'),
                              key='mapa_si', disabled=not valido, width='stretch'):
                     resp = 'si'
                 if st.button(i18n.pick('Aquí no hay', 'There is none here'), key='mapa_no',
@@ -5720,7 +5837,7 @@ with pant_resultados:
             tab1, tab_tabla, tab3, tab5, tab4 = st.tabs([
                 i18n.pick('Mapa', 'Map'),
                 i18n.pick('Tabla', 'Table'),
-                i18n.pick('Tipos de borreguil', 'Borreguil types'),
+                i18n.pick('Tipos de borreguil', 'Alpine wet meadow types'),
                 i18n.pick('En qué se fija el modelo', 'What the model looks at'),
                 i18n.pick('Descargas', 'Downloads')], key='vistas_resultados')
         tab2 = pant_revisar            # «Revisar puntos» es ahora la pantalla «2 · Revisar»
@@ -5742,7 +5859,7 @@ with pant_resultados:
                         + '</div><div class="d">'
                         + i18n.pick('Mira cada punto sobre la ortofoto y di si es borreguil.',
                                     'Look at each point on the orthophoto and say whether it '
-                                    'is a borreguil.') + _empieza + '</div></div>')
+                                    'is an alpine wet meadow.') + _empieza + '</div></div>')
                 st.button(i18n.pick('Revisar puntos', 'Review points'), type='primary',
                           key='ir_revisar', on_click=ir_a, args=('revisar',), width='stretch')
             with st.container(key='res_despues', gap='small'):
@@ -5750,7 +5867,8 @@ with pant_resultados:
                         + i18n.pick('Después', 'Then') + '</div><div class="d">'
                         + i18n.pick('Con los puntos revisados, haz el mapa de borreguil de '
                                     'toda tu zona.',
-                                    'With the reviewed points, make the borreguil map of your '
+                                    'With the reviewed points, make the alpine wet meadow map of '
+                                    'your '
                                     'whole area.') + '</div></div>')
                 st.button(i18n.pick('Ir a «Hacer el mapa»', 'Go to "Make the map"'),
                           key='ir_mapa', type='tertiary', on_click=ir_a, args=('mapa',))
@@ -5888,7 +6006,8 @@ with pant_resultados:
             st.caption(i18n.pick(
                 'Pincha en un punto para ver su globo. Verde: es borreguil (lo dice el modelo '
                 'o tu revisión); rojo: no lo es. El aro blanco marca el punto elegido.',
-                'Click a point to see its pop-up. Green: it is a borreguil (the model or '
+                'Click a point to see its pop-up. Green: it is an alpine wet meadow (the '
+                'model or '
                 'your review says so); red: it is not. The white ring marks the chosen '
                 'point.'))
 
@@ -5903,9 +6022,9 @@ with pant_resultados:
                         'Para quien conoce el sitio: pincha donde sepas si hay borreguil y '
                         'contesta debajo del mapa. El punto queda como un dato de campo más '
                         '(method = local knowledge) y se guarda en las descargas.',
-                        'For people who know the site: click where you know whether there '
-                        'is a borreguil and answer below the map. The point becomes one more '
-                        'field point (method = local knowledge) and is saved in the '
+                        'For people who know the area: click where you know whether or not there '
+                        'is an alpine wet meadow, then answer below the map. The point is added as '
+                        'another field point (method = local knowledge) and included in the '
                         'downloads.'))
                 _msg_mapa = st.session_state.pop('_msg_mapa', None)
                 if _msg_mapa:
@@ -6100,18 +6219,19 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             # lista (las de la demo; «Dudoso (campo)» y «Sin predicción» no están en ella).
             _FRASE = {
                 'BORREGUIL VERIFICADO': ('Ya revisado: lo diste por borreguil.',
-                                         'Already reviewed: you said it is a borreguil.'),
+                                         'Already reviewed: you said it is an alpine wet meadow.'),
                 'NO BORREGUIL VERIFICADO': ('Ya revisado: lo diste por no borreguil.',
-                                            'Already reviewed: you said it is not a '
-                                            'borreguil.'),
+                                            'Already reviewed: you said it is not an '
+                                            'alpine wet meadow.'),
                 'BORREGUIL PROBABLE': ('El modelo lo ve como borreguil.',
-                                       'The model sees it as a borreguil.'),
+                                       'The model sees it as an alpine wet meadow.'),
                 'POSIBLE BORREGUIL': ('El modelo se inclina por borreguil, sin mucha '
                                       'seguridad.',
-                                      'The model leans towards borreguil, without much '
+                                      'The model leans towards an alpine wet meadow, without '
+                                      'much '
                                       'certainty.'),
                 'NO BORREGUIL': ('El modelo no lo ve como borreguil.',
-                                 'The model does not see it as a borreguil.'),
+                                 'The model does not see it as an alpine wet meadow.'),
                 'DUDOSO (campo)': ('Marcado como dudoso: no se usa para entrenar.',
                                    'Marked as doubtful: it is not used for training.'),
                 'SIN PREDICCIÓN': ('El modelo no ha podido darle una probabilidad.',
@@ -6122,7 +6242,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                       'BORREGUIL PROBABLE': ('Probable', 'Likely'),
                       'POSIBLE BORREGUIL': ('Posible', 'Possible'),
                       'INCIERTO': ('Incierto', 'Uncertain'),
-                      'NO BORREGUIL': ('No borreguil', 'Not borreguil'),
+                      'NO BORREGUIL': ('No borreguil', 'Not an alpine wet meadow'),
                       'DUDOSO (campo)': ('Dudoso', 'Doubtful'),
                       'SIN PREDICCIÓN': ('Sin dato', 'No data')}
 
@@ -6132,20 +6252,21 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         and not _revisado(r):
                     # la etiqueta viene de tu fichero: no lo has revisado aquí
                     return (i18n.pick('Tu fichero de campo dice que es borreguil.',
-                                      'Your field file says it is a borreguil.')
+                                      'Your field file says it is an alpine wet meadow.')
                             if dec == 'BORREGUIL VERIFICADO' else
                             i18n.pick('Tu fichero de campo dice que no es borreguil.',
-                                      'Your field file says it is not a borreguil.'))
+                                      'Your field file says it is not an alpine wet meadow.'))
                 if dec == 'INCIERTO':
                     p = _prob(r)
                     if p is not None and abs(p - _corte_rev) <= 0.05:
                         return i18n.pick('El modelo duda: está cerca del corte entre '
                                          'borreguil y no borreguil.',
-                                         'The model is in doubt: it is close to the cut '
-                                         'between borreguil and not borreguil.')
+                                         'The model is in doubt: it is close to the '
+                                         'cut-off between alpine wet meadow and '
+                                         'not an alpine wet meadow.')
                     return i18n.pick('El modelo no lo tiene claro: algo por debajo del '
                                      'corte.',
-                                     'The model is not sure: somewhat below the cut.')
+                                     'The model is not sure: a little below the cut-off.')
                 return i18n.pick(*_FRASE[dec]) if dec in _FRASE else ''
 
             # --- La lista de la izquierda (arriba, «Revisados N de M» y su barra)
@@ -6170,7 +6291,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'Verde: es borreguil (lo dice el modelo o tu revisión); rojo: no lo '
                         'es. Puedes marcar varios a la vez en la tabla «Todos los puntos» (la '
                         'casilla de la izquierda de cada fila) y revisarlos juntos.',
-                        'Green: it is a borreguil (the model or your review says so); red: it '
+                        'Green: it is an alpine wet meadow (the model or your review says so); '
+                        'red: it '
                         'is not. You can tick several at once in the "All the points" table '
                         '(the box on the left of each row) and review them together.'))
             # «Sin revisar»: los que no tienen el sí o el no de una persona; «Dudosos
@@ -6284,9 +6406,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             f'(por encima de {_num(_corte_rev)}, borreguil). Pincha en el '
                             'nombre de una columna para ordenar (otra vez, al revés) y en una '
                             'fila para revisar ese punto en el mapa.',
-                            'The probability is that of being borreguil according to the '
-                            f'model, from 0 to 1 (above {_num(_corte_rev)}, borreguil). Click '
-                            'a column name to sort (again, the other way) and a row to review '
+                            'The probability of being an alpine wet meadow according to the '
+                            f'model, from 0 to 1 (above {_num(_corte_rev)}, alpine wet '
+                            'meadow). Click '
+                            'a column name to sort (click again to reverse) and a row to review '
                             'that point on the map.')
                         + '</span></div>')
                 # Variables: las 3 que más pesan en el modelo usado, una por grupo de
@@ -6309,7 +6432,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 # variables con su peso, la pendiente, la distancia al cauce y las
                 # coordenadas. Sin «origin» (verificado o dudoso), que ya lo dice el
                 # resultado; el cuartil, solo si los puntos lo traen.
-                cols_show = (['ID', 'source', 'cuartil', 'Borreguil', 'decision',
+                cols_show = (['ID', 'source', 'cuartil', 'decil', 'Borreguil', 'decision',
                               'rf_proba', 'ambiente', 'humedad', 'pureza', 'tipo_revisado']
                              + _vars_tab + ['dist_cauce_m', 'lat', 'lon'])
                 df = pd.DataFrame(rows)
@@ -6319,7 +6442,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 # Las columnas opcionales que están vacías en todos los puntos (p. ej.
                 # la cuenca, si el fichero no la trae) no se muestran: solo ocupaban
                 # ancho y empujaban fuera de la pantalla la decisión y el tipo.
-                _opcionales = ('cuenca_id', 'cuartil', 'Borreguil', 'dist_cauce_m')
+                _opcionales = ('cuenca_id', 'cuartil', 'decil', 'Borreguil', 'dist_cauce_m')
                 cols_show = [c for c in cols_show if c not in _opcionales
                              or any(bp._txt(v) != '' for v in df[c])]
                 # Los valores del pipeline son españoles; se traducen SOLO para
@@ -6397,13 +6520,13 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     'El número del punto: el nombre de la capa de la que viene se ha '
                     'quitado para que se lea mejor. El nombre completo sale en las '
                     'descargas.',
-                    'The number of the point: the name of the layer it comes from has '
-                    'been removed so that it reads better. The full name is in the '
-                    'downloads.') if _cortos_t != _ids_t else i18n.pick(
+                    'The point number. The name of its source layer has been left out to make the '
+                    'table easier to read. '
+                    'The full name is in the downloads.') if _cortos_t != _ids_t else i18n.pick(
                     'Los nombres largos se muestran abreviados («…»). El nombre '
                     'completo aparece al abrir el punto y en las descargas.',
-                    'Long names are shown abbreviated ("…"). The full name appears '
-                    'when you open the point and in the downloads.')))
+                    'Long names are shortened ("…"). You can see the full name when you open the '
+                    'point, and in the downloads.')))
                 # Los números, con 3 decimales; las coordenadas con 5 (con 3 se moverían
                 # unos 100 m). Solo cambia lo que se ve: `rows` conserva el valor completo.
                 _coords = {_col.get('lat'), _col.get('lon')} & set(df_show.columns)
@@ -6417,7 +6540,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     _p_en = '' if _p is None else f' ({100 * _p:.0f} % of the weight)'
                     _cfg_tabla[_c] = st.column_config.NumberColumn(help=i18n.pick(
                         f'Una de las 3 variables que más pesan en el modelo{_p_es}.',
-                        f'One of the 3 variables that weigh most in the model{_p_en}.'))
+                        f'One of the 3 variables that carry the most weight in the model{_p_en}.'))
                 for _c in df_show.columns:
                     if _c not in _cfg_tabla and pd.api.types.is_float_dtype(df_show[_c]):
                         _cfg_tabla[_c] = st.column_config.NumberColumn()
@@ -6440,16 +6563,17 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         + f'desde {_n3(0.7)}, «{_d("BORREGUIL PROBABLE")}»; hasta {_n3(0.2)}, '
                         f'«{_d("NO BORREGUIL")}»; entre medias, «{_d("INCIERTO")}». La '
                         'probabilidad se calcula siempre, también en los revisados.',
-                        'If the point is reviewed (in the app or already in your file), the '
-                        f'review decides: "yes" → "{_d("BORREGUIL VERIFICADO")}", "no" → '
-                        f'"{_d("NO BORREGUIL VERIFICADO")}" and doubtful → '
-                        f'"{_d("DUDOSO (campo)")}". Points not reviewed are decided by the '
-                        'model with its probability: '
-                        + (f'from {_n3(_corte)} (the threshold), "{_d("POSIBLE BORREGUIL")}", and '
+                        'If the point has been reviewed (in the app or already in your file), '
+                        f'the result follows the review: "yes" → "{_d("BORREGUIL VERIFICADO")}", '
+                        f'"no" → "{_d("NO BORREGUIL VERIFICADO")}" and doubtful → '
+                        f'"{_d("DUDOSO (campo)")}". For points not yet reviewed, the '
+                        'model\'s probability decides: '
+                        + (f'"{_d("POSIBLE BORREGUIL")}" from {_n3(_corte)} (the threshold), '
                            if _posible else '')
-                        + f'from {_n3(0.7)}, "{_d("BORREGUIL PROBABLE")}"; up to {_n3(0.2)}, '
-                        f'"{_d("NO BORREGUIL")}"; in between, "{_d("INCIERTO")}". The '
-                        'probability is always computed, also for reviewed points.'))
+                        + f'"{_d("BORREGUIL PROBABLE")}" from {_n3(0.7)}, '
+                        f'"{_d("NO BORREGUIL")}" up to {_n3(0.2)} and "{_d("INCIERTO")}" in '
+                        'between. The probability is always calculated, for reviewed points '
+                        'too.'))
                 # Las demás columnas, al pasar el ratón por su nombre (25-11-2026, la autora:
                 # «que explique cada campo de la tabla al pasar el ratón por encima»; el
                 # inventario de la demo las conserva). Las 3 variables que más pesan ya
@@ -6459,74 +6583,81 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'De dónde viene el punto. «tu fichero»: de tu fichero «Tus puntos». '
                         '«campo»: de tu fichero de puntos de campo, en un sitio donde no había '
                         'ninguno de tus puntos. «mapa»: lo añadiste pinchando en el mapa.',
-                        'Where the point comes from. "your file": from your "Your points" '
-                        'file. "field": from your field points file, at a place where none of '
-                        'your points was. "map": you added it by clicking on the map.'),
+                        'Where the point comes from. "your file": your "Your points" file. '
+                        '"field": your field points file, at a location not covered by any of your '
+                        'points. "map": you added it by clicking on the map.'),
+                    'decil': (
+                        'Si los puntos se lanzaron por clase de probabilidad: el decil del área '
+                        'probable en la que cayó este punto. El 1 es el 10 % más probable.',
+                        'If the points were placed by probability class: the decile of the likely '
+                        'area this point fell in. Decile 1 is the most likely 10 %.'),
                     'cuartil': (
                         'Si el punto se lanzó por cuartiles de una capa, el cuartil del polígono '
                         'en el que cayó: 1 es el primero (el de los valores más altos).',
-                        'If the point was placed by quartiles of a layer, the quartile of the '
-                        'polygon it fell in: 1 is the first (the one with the highest values).'),
+                        'If the points were placed by quartiles of a layer: the quartile of the '
+                        'polygon '
+                        'this point fell in. 1 is the first quartile (the highest values).'),
                     'Borreguil': (
                         'Lo que ha comprobado una persona: «sí», es borreguil; «no», no lo es. '
                         'Viene de tu fichero (columna presence o Borreguil), de tu revisión en '
                         '«2 · Revisar» o de un punto añadido en el mapa. Vacío: sin revisar, y '
                         'entonces decide el modelo.',
-                        'What a person has checked: "yes", it is a borreguil; "no", it is not. '
-                        'It comes from your file (presence or Borreguil column), from your review '
-                        'in "2 · Review" or from a point added on the map. Empty: not reviewed, so '
-                        'the model decides.'),
+                        'What someone has checked: "yes", it is an alpine wet meadow; "no", it is '
+                        'not. This comes from your file (the presence or Borreguil column), from '
+                        'your review in "2 · Review", or from a point added on the map. Empty: not '
+                        'reviewed, so the model decides.'),
                     'rf_proba': (
                         'Probabilidad de que sea borreguil según el modelo, de 0 a 1. Se calcula '
                         'siempre, también en los puntos revisados, para comparar.',
-                        'Probability of being a borreguil according to the model, from 0 to 1. '
-                        'It is always computed, also for reviewed points, to compare.'),
+                        'The model\'s probability that the point is an alpine wet meadow, from 0 '
+                        'to 1. It is always calculated, for reviewed points too, so you can '
+                        'compare.'),
                     'ambiente': (
                         'Dónde está el borreguil. laguna: a menos de 120 m de una laguna conocida '
                         'o con agua cerca en la imagen; arroyo: a 30 m o menos de un río o arroyo '
                         'de OpenStreetMap; ladera: el resto. Es la propuesta de la app, salvo que '
                         'lo hayas revisado.',
-                        'Where the borreguil is. lake: less than 120 m from a known lake or with '
-                        'water nearby in the image; stream: 30 m or less from an OpenStreetMap '
-                        'river or stream; slope: the rest. It is the app\'s proposal unless you '
-                        'reviewed it.'),
+                        'Where the alpine wet meadow lies. lake: less than 120 m from a known '
+                        'lake, or with water nearby in the image; stream: within 30 m of an '
+                        'OpenStreetMap river or stream; slope: everything else. This is the app\'s '
+                        'proposal unless you have reviewed it.'),
                     'humedad': (
                         'húmedo si el NDMI (humedad de la vegetación) de junio a septiembre pasa '
                         'de 0,100; si no, seco. Es la propuesta de la app, salvo que lo hayas '
                         'revisado.',
-                        'wet if the NDMI (vegetation moisture) from June to September is above '
-                        '0.100; otherwise dry. It is the app\'s proposal unless you reviewed it.'),
+                        'wet if the June–September NDMI (vegetation moisture) is above 0.100; '
+                        'otherwise dry. This is the app\'s proposal unless you have reviewed it.'),
                     'pureza': (
                         'Cuánto verde hay en el píxel de 10 m del punto: puro si llega al 75 %; '
                         'si no, mixto-agua si el píxel es agua o toca agua, y mixto-roca si no. Se '
                         'lee con Earth Engine: sin él, sale «—».',
-                        'How much green there is in the 10 m pixel of the point: pure if it '
-                        'reaches 75 %; otherwise mixed-water if the pixel is water or touches '
-                        'water, and mixed-rock if not. It is read with Earth Engine: without it, '
-                        'it shows "—".'),
+                        'How much green there is in the point\'s 10 m pixel: pure if it reaches 75 '
+                        '%. Otherwise, mixed-water if the pixel is or touches water, and '
+                        'mixed-rock if not. It needs Earth Engine; without it, the column shows '
+                        '"—".'),
                     'tipo_revisado': (
                         '«sí» si una persona ha revisado los tres niveles del tipo; si solo '
                         'algunos, cuáles. Vacío: el tipo es la propuesta de la app.',
-                        '"yes" if a person reviewed the three levels of the type; if only some, '
-                        'which ones. Empty: the type is the app\'s proposal.'),
+                        '"yes" if someone has reviewed all three levels of the type; if only some, '
+                        'it lists which. Empty: the type is the app\'s proposal.'),
                     'slope_deg': (
                         'Pendiente del terreno, en grados, del Copernicus DEM. Va siempre, como '
                         'referencia del terreno.',
-                        'Terrain slope, in degrees, from the Copernicus DEM. It is always there, '
-                        'as a reference for the terrain.'),
+                        'Terrain slope in degrees, from the Copernicus DEM. Always included, as a '
+                        'reference for the terrain.'),
                     'dist_cauce_m': (
                         'Metros al río o arroyo de OpenStreetMap más cercano. Con 30 m o menos, '
                         'el ambiente propuesto es «arroyo».',
-                        'Metres to the nearest OpenStreetMap river or stream. With 30 m or less, '
-                        'the proposed environment is "stream".'),
+                        'Distance in metres to the nearest OpenStreetMap river or stream. At 30 m '
+                        'or less, the proposed environment is "stream".'),
                     'lat': ('Latitud del punto, en grados (WGS84), con 5 decimales: '
                             'alrededor de 1 m.',
-                            'Latitude of the point, in degrees (WGS84), with 5 decimals: '
-                            'about 1 m.'),
+                            'Latitude of the point in degrees (WGS84), to 5 decimal places (about '
+                            '1 m).'),
                     'lon': ('Longitud del punto, en grados (WGS84), con 5 decimales: '
                             'alrededor de 1 m.',
-                            'Longitude of the point, in degrees (WGS84), with 5 decimals: '
-                            'about 1 m.'),
+                            'Longitude of the point in degrees (WGS84), to 5 decimal places (about '
+                            '1 m).'),
                 }
                 for _k, (_a_es, _a_en) in _ayudas.items():
                     _c = _col.get(_k)
@@ -6593,8 +6724,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         + (f'they are the {len(_lista_tab)} that weigh most in the model in use, '
                            'one for each group of variables that say almost the same thing (the '
                            f'weight is the group\'s): {_txt_vars}. ' if _con_pesos else
-                           f'{_txt_vars}: the model does not carry the weight of its variables, '
-                           'so these are the ones that best separate borreguiles in Sierra '
+                           f'{_txt_vars}: the model does not include the weight of its variables, '
+                           'so these are the ones that best separate alpine wet meadows in '
+                           'Sierra '
                            'Nevada. ')
                         + 'The slope is always there, as a reference for the terrain. If you '
                         'change the model, they change.'
@@ -6741,7 +6873,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'Recuadro amarillo: el píxel Sentinel-2 de 10 m · punto: dónde está el '
                         'punto, verde si es borreguil y rojo si no',
                         'Yellow square: the 10 m Sentinel-2 pixel · dot: where the point is, '
-                        'green if it is a borreguil and red if not')
+                        'green if it is an alpine wet meadow and red if not')
                         + f'<span id="rev-rios">{_rios_txt}</span>')
                     fm.get_root().html.add_child(folium.Element(
                         '<div class="rev-leyenda" style="position:fixed;left:16px;bottom:14px;'
@@ -6782,10 +6914,14 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                          'the exact spot of the point.',
                          'And it is what the map is made with: the Random Forest of "Make the '
                          'map" learns from that pixel and then classifies the area pixel by '
-                         'pixel. That is why the question is not "is there borreguil exactly at '
-                         'the point?", but <b>"is this square borreguil?"</b>. If the point '
-                         'falls on a borreguil but the square is almost all rock or water, its '
-                         'values are not those of a borreguil, and teaching the model that it '
+                         'pixel. That is why the question is not "is there an alpine wet meadow '
+                         'exactly at '
+                         'the point?", but <b>"is this square an alpine wet meadow?"</b>. If the '
+                         'point '
+                         'falls on an alpine wet meadow but the square is almost all rock or '
+                         'water, its '
+                         'values are not those of an alpine wet meadow, and teaching the model '
+                         'that it '
                          'is would confuse it.',
                          'Also, the point may be a few metres off (the GPS, the orthophoto), and '
                          'the point detector averages a window of about 50 m around it (turn it '
@@ -6814,7 +6950,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             + ('' if k['peso'] is None else
                                i18n.pick(' · pesa ', ' · weighs ') + f"{100 * k['peso']:.0f} %")
                             + f'</span><span class="v">{_num(sel.get(k["feat"]))}</span>'
-                            + (f'<span class="r">{i18n.pick("borreguiles", "borreguiles")}: '
+                            + (f'<span class="r">{i18n.pick("borreguiles", "alpine wet meadows")}: '
                                f'{_rango}</span>' if _rango else '') + '</div>')
                     st.html('<div class="rev-clave"><span class="t">' + i18n.pick(
                         'Lo que más pesa en el modelo (las 3 que más pesan, una por cada grupo '
@@ -6874,7 +7010,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     with st.container(horizontal=True, vertical_alignment='center',
                                       key='rev_pregunta'):
                         st.html('<span class="rev-preg">'
-                                + i18n.pick('¿Es borreguil?', 'Is it a borreguil?')
+                                + i18n.pick('¿Es borreguil?', 'Is it an alpine wet meadow?')
                                 + '</span>', width='content')
                         ayuda_q('q_rev_es',
                                 'Míralo en la ortofoto (o con tus datos de campo), en todo el '
@@ -6883,12 +7019,13 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 'promedia unos 50 m alrededor.\n\n'
                                 'Sí o No lo dejan verificado. No estoy seguro/a lo deja como '
                                 'dudoso: no entrena ni cuenta en el acierto, y no tiene tipo.',
-                                'Look at it on the orthophoto (or with your field data), in '
-                                'the whole yellow square and not only at the point: the Random '
-                                'Forest map learns from that 10 m pixel, and the point detector '
-                                'averages about 50 m around it.\n\n'
-                                'Yes or No leave it verified. Not sure leaves it as doubtful: it '
-                                'does not train or count in the accuracy, and has no type.')
+                                'Check it on the orthophoto (or against your field data), looking '
+                                'at the whole yellow square, not just the point: the Random Forest '
+                                'map learns from that 10 m pixel, and the point detector averages '
+                                'about 50 m around it.\n\n'
+                                '"Yes" or "No" marks the point as verified. "Not sure" marks it as '
+                                'doubtful: it is not used for training or for measuring accuracy, '
+                                'and it gets no type.')
                     # (25-11-2026, la autora: «habría que indicar en algún sitio de la
                     # revisión que deben mirar lo que hay dentro del píxel, no solamente
                     # el punto»): entre la pregunta y los botones, en amarillo (la demo).
@@ -6900,7 +7037,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'not only by the point. If the pixel is almost all rock or water, say so '
                         'in the purity or choose "Not sure".') + '</div>')
                     _es = st.radio(
-                        i18n.pick('¿Es borreguil?', 'Is it a borreguil?'),
+                        i18n.pick('¿Es borreguil?', 'Is it an alpine wet meadow?'),
                         list(_ES_TXT), horizontal=True, format_func=_ES_TXT.get,
                         index=list(_ES_TXT).index(_es_ini) if _es_ini else None,
                         key=f'rev_es_{_firma}', label_visibility='collapsed')
@@ -6914,12 +7051,12 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                  'Baja: es lo más probable, pero hay bastante duda.\n\n'
                                  'Si no sabes decir si es borreguil, no lo verifiques. Si no '
                                  'eliges ninguna, se queda sin indicar.',
-                                 'How sure the answer is.\n\n'
-                                 'High: no doubt.  \nMedium: some doubt.  \n'
-                                 'Low: it is the most likely answer, but there is quite a lot '
-                                 'of doubt.\n\n'
-                                 'If you cannot tell whether it is a borreguil, do not verify '
-                                 'it. If you choose none, it is left unstated.'),
+                                 'How sure you are of the answer.\n\n'
+                                 'High: no doubt.  \nMedium: some doubt.  \nLow: the most likely '
+                                 'answer, but with considerable doubt.\n\n'
+                                 'If you cannot tell whether it is an alpine wet meadow, do not '
+                                 'mark it as verified. If you do not choose a level, the certainty '
+                                 'is left blank.'),
                              disabled=_es == 'duda')
                     _nom, _per = _quien()
                     _cert = '' if _es == 'duda' else (st.session_state.get('rev_certidumbre')
@@ -6965,7 +7102,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                     key=f'rev_{_niv}_{_firma}',
                                     # (un dict hecho ya, como en la lista)
                                     format_func={o: (
-                                        i18n.pick('No lo he podido ver', "I couldn't see it")
+                                        i18n.pick('No lo he podido ver', "I could not see it")
                                         if o == _SIN else
                                         i18n.pick(*_NOMBRE_TIPO.get(o, (i18n.tv(o),) * 2))
                                         + (i18n.pick(' (propuesta)', ' (proposal)')
@@ -6985,10 +7122,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 'y el tipo. Si has marcado «Añadir mis puntos a los del modelo y '
                                 'volver a entrenarlo» (en el panel de Analizar, en «Modelo») y cambia '
                                 'el sí o el no, el modelo se reentrena.',
-                                'Saves at once whether it is a borreguil, the certainty, who '
-                                'reviews and the type. If you ticked "Add my points to the '
-                                'model\'s and retrain it" (in the Analyse panel, under "Model") '
-                                'and the yes or no changes, the model is retrained.')
+                                'Saves everything at once: whether it is an alpine wet meadow, the '
+                                'certainty, the reviewer and the type. If you ticked "Add my '
+                                'points to the model\'s and retrain it" (in 1 · Analyse, under '
+                                '"Model") and the yes/no answer changes, the model is retrained.')
                     _b1, _b2 = st.columns(2, gap='small')
                     with _b1, st.container(horizontal=True, vertical_alignment='center',
                                            key='rev_fila_deshacer'):
@@ -7037,7 +7174,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
 
                     if _guardar and _es is None:
                         st.warning(i18n.pick('Elige primero si es borreguil.',
-                                             'First choose whether it is a borreguil.'))
+                                             'First choose whether it is an alpine wet meadow.'))
                     elif _guardar:
                         _elegidos = {}
                         if _es == 'si':
@@ -7120,16 +7257,17 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             _que = {
                                 'si': ('marcado como borreguil verificado',
                                        'marcados como borreguil verificado',
-                                       'marked as verified borreguil',
-                                       'marked as verified borreguil'),
+                                       'marked as a verified alpine wet meadow',
+                                       'marked as verified alpine wet meadows'),
                                 'no': ('marcado como no borreguil verificado',
                                        'marcados como no borreguil verificado',
-                                       'marked as verified non-borreguil',
-                                       'marked as verified non-borreguil'),
+                                       'marked as verified: not an alpine wet meadow',
+                                       'marked as verified: not an alpine wet meadow'),
                                 'duda': ('marcado como dudoso (no entrena)',
                                          'marcados como dudosos (no entrenan)',
-                                         'marked as doubtful (it does not train)',
-                                         'marked as doubtful (they do not train)')}[_es]
+                                         'marked as doubtful (it is not used for training)',
+                                         'marked as doubtful (they are not used '
+                                         'for training)')}[_es]
                             _extra = ''
                             if _elegidos:
                                 _extra = i18n.pick(
@@ -7167,8 +7305,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.html('<div style="font-size:12px;color:#98A2AB">' + i18n.pick(
                         'Lo que revises cuenta para medir el acierto y, si lo pides, para '
                         'reentrenar el modelo. Solo se reentrena si cambia el sí o el no.',
-                        'What you review counts to measure the accuracy and, if you ask for it, '
-                        'to retrain the model. It is only retrained if the yes or no changes.')
+                        'What you review is used to measure the accuracy and, if you ask for it, '
+                        'to retrain the model. The model is only retrained if the yes or no '
+                        'changes.')
                         + '</div>')
 
         # ================================================================
@@ -7266,15 +7405,15 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             _cfg_t[i18n.pick('Origen', 'Origin')] = st.column_config.Column(help=i18n.pick(
                 'De dónde viene el punto: tu fichero, tu fichero de puntos de campo («campo») '
                 'o pinchando en el mapa («mapa»).',
-                'Where the point comes from: your file, your field-points file ("field") or '
-                'clicking on the map ("map").'))
+                'Where the point comes from: your file, your field points file ("field"), or a '
+                'click on the map ("map").'))
             _cfg_t[i18n.pick('Punto', 'Point')] = st.column_config.Column(pinned=True)
             for k in _clave_t:
                 _cfg_t[_col_var[k['feat']]] = st.column_config.Column(help=i18n.pick(
                     'Una de las 3 variables que más pesan en el modelo, con el peso de su '
                     'grupo de variables parecidas.',
-                    'One of the 3 variables that weigh most in the model, with the weight '
-                    'of its group of similar variables.'))
+                    'One of the 3 variables that carry the most weight in the model, shown with '
+                    'the weight of its group of similar variables.'))
             with st.container(key='res_tarjeta_tabla', gap='small'):
                 _ev_t = st.dataframe(_sty, hide_index=True, width='stretch',
                                      on_select='rerun', selection_mode='multi-row',
@@ -7292,9 +7431,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'peso es el del grupo). La pendiente está siempre, como referencia '
                         'del terreno. Al pasar el ratón por el nombre de cada columna, se '
                         'explica. Selecciona filas y pulsa Revisar.',
-                        'The probability is that of being a borreguil according to the '
+                        'The probability of being an alpine wet meadow according to the '
                         f'model, from 0 to 1 (above {_num(bp.corte_borreguil(threshold))}, '
-                        'borreguil). Why these variables: they are the 3 that weigh most in '
+                        'alpine wet meadow). Why these variables: they are the 3 that weigh '
+                        'most in '
                         'the model you use, one for each group of variables that say almost '
                         'the same thing (the weight is the group\'s). The slope is always '
                         'there, as a reference for the terrain. Hover over the name of each '
@@ -7353,12 +7493,12 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         _fr = i18n.pick('Todos por encima del umbral: el modelo los ve '
                                         'todos como borreguil.',
                                         'All above the threshold: the model sees them all '
-                                        'as borreguil.')
+                                        'as alpine wet meadows.')
                     elif _bajo == _nn:
                         _fr = i18n.pick('Todos por debajo del umbral: el modelo no ve '
                                         'ningún borreguil.',
                                         'All below the threshold: the model sees no '
-                                        'borreguil.')
+                                        'alpine wet meadows.')
                     elif _cerca <= 0.2 * _nn:
                         _fr = i18n.pick('Dos grupos separados: el modelo distingue bien.',
                                         'Two separate groups: the model tells them apart '
@@ -7404,11 +7544,11 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 _borr = [r for r in rows if pp.is_borreguil_decision(r.get('decision', ''))]
                 _html_t = ('<div style="display:flex;flex-direction:column;gap:8px;'
                            'font-size:13px;margin-top:8px"><span class="res-t">'
-                           + i18n.pick('Tipos de borreguil', 'Borreguil types') + '</span>')
+                           + i18n.pick('Tipos de borreguil', 'Alpine wet meadow types') + '</span>')
                 if not _borr:
                     _html_t += ('<span class="res-muted">' + i18n.pick(
                         'Ningún punto es borreguil: no hay tipos.',
-                        'No point is a borreguil: there are no types.') + '</span>')
+                        'No point is an alpine wet meadow: there are no types.') + '</span>')
                 for _niv, _vals in bp.NIVELES_TIPO.items():
                     if not _borr:
                         break
@@ -7457,24 +7597,24 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                'Excel with all the points and their variables'),
                      i18n.pick('Para mirar los resultados: cada punto con su probabilidad, '
                                'su resultado y el tipo de borreguil.',
-                               'To look at the results: each point with its probability, '
-                               'its result and the type of borreguil.')),
+                               'For browsing the results: each point with its probability, result '
+                               'and alpine wet meadow type.')),
                     ('classification.csv',
                      i18n.pick('CSV (para R, Python o QGIS)', 'CSV (for R, Python or QGIS)'),
                      i18n.pick('Todas las variables de cada punto, para analizarlas.',
-                               'All the variables of each point, to analyse them.')),
+                               'All the variables for each point, for your own analysis.')),
                     ('puntos.geojson',
                      i18n.pick('puntos.geojson (para volver a cargar tu trabajo)',
                                'puntos.geojson (to load your work again)'),
                      i18n.pick('Los puntos con todo lo revisado: ábrelo en QGIS, o vuelve a '
                                'subirlo a la app otro día para seguir donde lo dejaste.',
-                               'The points with everything reviewed: open it in QGIS, or '
-                               'upload it to the app again another day to carry on.')),
+                               'The points with all your review work. Open it in QGIS, or upload '
+                               'it to the app another day to pick up where you left off.')),
                     ('mapa.html',
                      i18n.pick('Mapa para abrir sin la app (HTML)',
                                'Map to open without the app (HTML)'),
                      i18n.pick('El mapa de los puntos, para abrirlo en el navegador.',
-                               'The map of the points, to open in the browser.')),
+                               'The map of the points, to open in a web browser.')),
                     ('area_estudio.geojson',
                      i18n.pick('Área de estudio (GeoJSON, para QGIS)',
                                'Study area (GeoJSON, for QGIS)'),
@@ -7613,7 +7753,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.info(i18n.pick(
                         'Este modelo no trae el peso de sus variables, así que no se puede '
                         'mostrar.',
-                        'This model does not carry the weight of its variables, so it '
+                        'This model does not include the weight of its variables, so it '
                         'cannot be shown.'))
 
                 # --- Las que más pesan, grupo a grupo: cuatro maneras de verlas,
@@ -7629,20 +7769,20 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                            'curvas': i18n.pick('Curvas de distribución',
                                                'Distribution curves'),
                            'diferencias': i18n.pick('Diferencia estandarizada de medianas',
-                                                    'Standardized median difference'),
+                                                    'Standardised median difference'),
                            'dos': i18n.pick('Dos variables a la vez', 'Two variables at once')}
                 # (El grupo con el que se compara es «No borreguil» y tiene solo eso; antes
                 # se llamaba «Resto» y llevaba también los inciertos y los dudosos.
                 # 25-11-2026, la autora: «¿el resto aquí quiere decir no borreguil?».)
                 _comp_txt = {
                     'borreguil': i18n.pick('Borreguil frente a no borreguil',
-                                           'Borreguil versus not a borreguil'),
+                                           'Alpine wet meadow versus not an alpine wet meadow'),
                     'humedad': i18n.pick('Por humedad (húmedo, seco y no borreguil)',
-                                         'By moisture (wet, dry and not a borreguil)'),
+                                         'By moisture (wet, dry and not an alpine wet meadow)'),
                     'ambiente': i18n.pick('Por ambiente (arroyo, laguna, ladera y no '
                                           'borreguil)',
-                                          'By environment (stream, lake, slope and not a '
-                                          'borreguil)')}
+                                          'By environment (stream, lake, slope and not an '
+                                          'alpine wet meadow)')}
                 _todas_vb = pp.vars_boxplots(_imp_box, _disp_box, 1000)
                 _max_v = max(1, len(_todas_vb))
                 if st.session_state.get('dist_n', 0) > _max_v:
@@ -7679,6 +7819,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 _PAR = {'borreguil': ('#2E8B4A', '#8FD9A8'),
                         'no borreguil': ('#B23B3B', '#F4A3A3'),
                         'not a borreguil': ('#B23B3B', '#F4A3A3'),
+                        'not an alpine wet meadow': ('#B23B3B', '#F4A3A3'),
+                        'alpine wet meadow': ('#2E8B4A', '#8FD9A8'),
                         'húmedo': ('#0E8063', '#7FE0C2'), 'wet': ('#0E8063', '#7FE0C2'),
                         'seco': ('#B4561C', '#F5B48A'), 'dry': ('#B4561C', '#F5B48A'),
                         'arroyo': ('#23801B', '#9BE08F'), 'stream': ('#23801B', '#9BE08F'),
@@ -7874,7 +8016,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                        labelExpr=(
                                            "datum.value == 0 ? '" + i18n.pick(
                                                '0 · como no borreguil',
-                                               '0 · like not a borreguil')
+                                               '0 · like not an alpine wet meadow')
                                            + "' : (datum.value > 0 ? '+' : '−') + "
                                            + ("replace(format(abs(datum.value), '.1~f'), "
                                               "'.', ',')" if i18n.get_lang() != 'en' else
@@ -7901,9 +8043,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'derecha, más; a la izquierda, menos. Pasar de 1 (o de −1) es una '
                         'diferencia clara. Pasa el ratón por un punto para ver su valor.',
                         'Each dot says how far the median of the group is from that of '
-                        '"not a borreguil", in standard deviations of all the samples: to the '
-                        'right, more; to the left, less. Beyond 1 (or −1) is a clear '
-                        'difference. Hover over a dot to see its value.')
+                        '"not an alpine wet meadow", in standard deviations of all the '
+                        'samples: to the right, more; to the left, less. Beyond 1 (or −1) is a '
+                        'clear difference. Hover over a dot to see its value.')
                 else:
                     # Dos variables a la vez: las del modelo, de más a menos peso
                     _lv = pp.lista_variables(rows, _imp_box, todas=[] if _imp_box else None)
@@ -7991,14 +8133,14 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.caption(_como + i18n.pick(
                         ' Valores de tus puntos: borreguil o no según tu revisión o, si no '
                         'está revisado, según el modelo.',
-                        ' Values of your points: borreguil or not according to your review '
-                        'or, if not reviewed, according to the model.'))
+                        ' Values of your points: alpine wet meadow or not according to your '
+                        'review or, if not reviewed, according to the model.'))
                 else:
                     st.info(i18n.pick(
                         'No hay datos suficientes para este gráfico (por ejemplo, sin puntos '
                         'que no sean borreguil no hay con qué comparar).',
                         'There is not enough data for this chart (for instance, without '
-                        'points that are not a borreguil there is nothing to compare '
+                        'points that are not alpine wet meadows there is nothing to compare '
                         'with).'))
 
     else:
@@ -8297,7 +8439,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                              vertical_alignment='bottom', gap='medium')
     with _cab_mapa, st.container(key='mapa_titulo', gap='small'):
         st.markdown('# ' + i18n.pick('El mapa de borreguil de tu zona',
-                                     'The borreguil map of your area'))
+                                     'The alpine wet meadow map of your area'))
         st.markdown(i18n.pick(
             'Con tus puntos revisados, la app aprende tu zona y clasifica cada píxel de '
             '10 m. Necesita Earth Engine.',
@@ -8315,20 +8457,21 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             'hace el mapa de borreguil sí o no. Para el tipo, revisa además el tipo de '
             'los borreguiles (ambiente, humedad y pureza).\n'
             '3. Vuelve a esta pantalla.',
-            'Here a model is trained with your points to produce the **borreguil '
-            'map**: where there is borreguil and, if you want, of which type. There are '
-            'no points in the session yet:\n\n'
+            'Here a model is trained with your points to produce the **alpine wet meadow '
+            'map**: where there are alpine wet meadows and, if you want, of which type. '
+            'There are no points in the session yet:\n\n'
             '1. Run the analysis (**1 · Analyse**, **Analyse** button). The result appears in '
             'the **Results** screen.\n'
-            '2. Under **2 · Review**, mark points as **verified borreguil or '
-            'verified not-borreguil**, or add them by clicking under **Results → Map**: '
-            'that is enough for the borreguil yes-or-no map. For the type, also review '
-            'the type of the borreguiles (environment, moisture and purity).\n'
+            '2. Under **2 · Review**, mark points as **verified alpine wet meadow or '
+            'verified not an alpine wet meadow**, or add them by clicking under '
+            '**Results → Map**: that is enough for the alpine wet meadow yes-or-no map. For '
+            'the type, also review the type of the alpine wet meadows (environment, moisture '
+            'and purity).\n'
             '3. Come back to this screen.'))
     else:
         rows = st.session_state.rows
         _niv_txt = {
-            mr.NIVEL_SI_NO: i18n.pick('Borreguil sí o no', 'Borreguil yes or no'),
+            mr.NIVEL_SI_NO: i18n.pick('Borreguil sí o no', 'Alpine wet meadow yes or no'),
             'humedad': i18n.pick('Humedad (húmedo o seco)', 'Moisture (wet or dry)'),
             # (la autora, 27-11-2026: «humedad está repetido»: este es el tipo completo,
             # que incluye la humedad)
@@ -8365,23 +8508,22 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     'No se ofrece la combinación de los tres niveles (18 categorías): no '
                     'habría puntos para casi ninguna. La pureza se añade al mapa de otra '
                     'manera, en 4 · Mapa.',
-                    'One model is trained for each option.\n\n'
-                    'Borreguil yes or no only decides whether there is a borreguil. It '
-                    'learns from every point marked in the field as a borreguil or not, '
-                    'whether or not its type has been reviewed. Its map is already the '
-                    'borreguil yes-or-no map.\n\n'
-                    'For the type, train one of the other options afterwards: it learns '
-                    'the type only from the borreguiles whose type has been reviewed, and '
-                    'in its map the yes or no is still decided by the Borreguil yes or no '
-                    'model.\n\n'
-                    'Moisture maps only wet or dry. Full type (environment and moisture) '
-                    'adds the environment: the model says whether it is wet or dry, and '
-                    'the environment (stream, lake or slope) comes from how close each '
-                    'pixel is to lakes and watercourses, set under 4 · Map.\n\n'
-                    'Recommended: first Borreguil yes or no, then Full type.\n\n'
-                    'The combination of the three levels (18 categories) is not offered: '
-                    'there would be no points for most of them. Purity is added to the '
-                    'map in another way, under 4 · Map.'))
+                    'Each option trains its own model.\n\n'
+                    '"Alpine wet meadow yes or no" only decides whether there is an alpine wet '
+                    'meadow. It learns from every point marked in the field as alpine wet meadow '
+                    'or not, whether or not its type has been reviewed. Its map is already the '
+                    'yes/no map.\n\n'
+                    'For the type, train one of the other options afterwards. It learns the type '
+                    'only from alpine wet meadows whose type has been reviewed; on its map, the '
+                    'yes or no still comes from the "Alpine wet meadow yes or no" model.\n\n'
+                    '"Moisture (wet or dry)" maps only wet or dry. "Full type (environment and '
+                    'moisture)" adds the environment: the model says whether it is wet or dry, and '
+                    'the environment (stream, lake or slope) comes from how close each pixel is to '
+                    'lakes and watercourses, which you can adjust in 4 · Map.\n\n'
+                    'Recommended: first "Alpine wet meadow yes or no", then "Full type".\n\n'
+                    'Combining all three levels (18 categories) is not offered: almost none of '
+                    'them would have any points. Purity is added to the map in a different way, in '
+                    '4 · Map.'))
         # En «Ambiente y humedad» el modelo aprende solo el nivel de dentro (la humedad);
         # el de fuera (el ambiente) lo pone el mapa por cercanía a lagunas y cauces.
         _nivel_mod = mr.nivel_del_modelo(_nivel)
@@ -8501,8 +8643,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     st.caption(i18n.pick(
                         'Se quita de una en una la de VIF más alto y se vuelve a calcular. El '
                         'VIF que sale es el que tenía al quitarla.',
-                        'The one with the highest VIF is removed, one at a time, and it is '
-                        'computed again. The VIF shown is the one it had when removed.'))
+                        'The variable with the highest VIF is removed, one at a time, and the '
+                        'VIFs are calculated again. The VIF shown is the one it had when '
+                        'removed.'))
                 else:
                     # Cada eje, con lo que resume: el grupo de EBVs que más pesa entre sus
                     # variables (verdor, agua, relieve…), como en la demo
@@ -8537,7 +8680,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                    i18n.pick(f'correlación {_num(abs(_c))}; ',
                                              f'correlation {_num(abs(_c))}; ')) if _c is not None else ''
                             _pq += (i18n.pick('la que mejor separa borreguil y no',
-                                              'the one that best separates borreguil and not')
+                                              'the one that best separates alpine wet '
+                                              'meadows from the rest')
                                     if i == 0 and _nivel == mr.NIVEL_SI_NO else
                                     i18n.pick('la que mejor separa', 'the one that separates best'))
                         else:
@@ -8586,7 +8730,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'de 0 (nada) a 1 (del todo), y con más, la F del ANOVA (cuanto más '
                         'alta, mejor).',
                         'Each PCA axis summarises variables that go together. Correlation with '
-                        'the axis: how tied the variable is to it (close to 1 or −1, a lot). '
+                        'the axis: how closely the variable follows it (close to 1 or −1 means '
+                        'very closely). '
                         'Separates on its own: how well it tells the categories apart by '
                         'itself; with two, from 0 (not at all) to 1 (completely), and with '
                         'more, the ANOVA F (the higher, the better).'))
@@ -8640,14 +8785,16 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 # ausencias y el total
                 import html as _hm
                 if _nivel == mr.NIVEL_SI_NO:
-                    _cif = [('si', i18n.pick('Presencias (borreguil)', 'Presences (borreguil)'),
+                    _cif = [('si', i18n.pick('Presencias (borreguil)',
+                                             'Presences (alpine wet meadow)'),
                              _nb)]
                 else:
-                    _cif = [('si', f"{_cat(c['categoria'])} (borreguil)", c['n'])
+                    _cif = [('si', f"{_cat(c['categoria'])} "
+                                   f"({i18n.pick('borreguil', 'alpine wet meadow')})", c['n'])
                             for c in _res['clases'] if c['categoria'] != mr.AUSENCIA]
                 if _na_m is not None:
                     _cif.append(('no', i18n.pick('Ausencias (no borreguil)',
-                                                 'Absences (not a borreguil)'), _na_m))
+                                                 'Absences (not an alpine wet meadow)'), _na_m))
                 _cif.append(('tot', i18n.pick('Total de muestras', 'Total samples'), _nm))
                 st.markdown(f'<div class="mapa-cifras" style="--n:{len(_cif)}">' + ''.join(
                     f'<div class="{k}"><span class="et">{_hm.escape(t)}</span>'
@@ -8660,33 +8807,34 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         f"borreguil{'' if _nb == 1 else 'es'} y {_nna} sin borreguil (de campo, "
                         'revisados en la app o añadidos en el mapa).',
                         f"{_nm} sample{'' if _nm == 1 else 's'}: {_nb} "
-                        f"borreguil{'' if _nb == 1 else 'es'} and {_nna} without borreguil "
-                        '(from the field, reviewed in the app or added on the map).'))
+                        f"alpine wet meadow{'' if _nb == 1 else 's'} and {_nna} without "
+                        'alpine wet meadow (from the field, reviewed in the app or added '
+                        'on the map).'))
                 elif _cercania:
                     st.markdown(i18n.pick(
                         'La humedad, de los borreguiles con la humedad revisada; el ambiente '
                         'lo pone el mapa por cercanía a lagunas y cauces.',
-                        'The moisture, from the borreguiles whose moisture has been reviewed; '
-                        'the environment is set by the map from closeness to lakes and '
+                        'The moisture, from the alpine wet meadows whose moisture has been '
+                        'reviewed; the environment is set by the map from closeness to lakes and '
                         'watercourses.'))
                 else:
                     st.markdown(i18n.pick(
                         'Solo los borreguiles con la humedad revisada'
                         + (', y las ausencias.' if _na_m is not None else '.'),
-                        'Only the borreguiles whose moisture has been reviewed'
+                        'Only the alpine wet meadows whose moisture has been reviewed'
                         + (', and the absences.' if _na_m is not None else '.')))
                 if _nivel != mr.NIVEL_SI_NO and not _n_aus:
                     st.caption(i18n.pick(
                         'No hay ausencias de campo en estos puntos, así que no habrá clase '
                         '«no borreguil» (no se inventan ausencias).',
                         'There are no field absences among these points, so there will be '
-                        'no "not a borreguil" class (absences are never invented).'))
+                        'no "not an alpine wet meadow" class (absences are never invented).'))
                 _sin_rev = _res['excluidos'].get('tipo_sin_revisar', 0)
                 if _sin_rev:
                     st.caption(i18n.pick(
                         f'Los {_sin_rev} borreguiles con el tipo sin revisar pasarán a ser '
                         'muestras en cuanto los revises en **2 · Revisar**.',
-                        f'The {_sin_rev} borreguiles whose type has not been reviewed will '
+                        f'The {_sin_rev} alpine wet meadows whose type has not been reviewed will '
                         'become samples as soon as you review them under **2 · Review**.'))
                 if _res['errores']:
                     st.error(i18n.pick('**Con estos puntos todavía no se puede entrenar:**',
@@ -8706,9 +8854,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             + (', que ya está entrenado.' if _hay_si_no else
                                ': entrénalo también (elígelo arriba, en «Qué quieres '
                                'cartografiar»).'),
-                            'This model learns **only the type**. Whether a pixel is a '
-                            'borreguil is decided in the map by the **"Borreguil yes or no"** '
-                            'model'
+                            'This model learns **only the type**. Whether a pixel is an alpine '
+                            'wet meadow is decided in the map by the **"Alpine wet meadow yes or '
+                            'no"** model'
                             + (', which is already trained.' if _hay_si_no else
                                ': train it too (choose it above, under "What to map").')))
                     else:
@@ -8775,7 +8923,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         _filas_p.append({
                             i18n.pick('Punto', 'Point'): _idc,
                             i18n.pick('De dónde viene', 'Where it comes from'): _txt,
-                            'Borreguil': _bo,
+                            i18n.pick('Borreguil', 'Alpine wet meadow'): _bo,
                             i18n.pick('¿Se usa?', 'Used?'): _usa})
                     _k_usa = i18n.pick('¿Se usa?', 'Used?')
                     _dfp_m = pd.DataFrame(_filas_p)
@@ -8811,12 +8959,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     # de sí o no, y que este aprenda solo los tipos (sin «no borreguil»).
                     _quien_txt = {
                         'si_no': i18n.pick('El modelo «Borreguil sí o no» (recomendado)',
-                                           'The "Borreguil yes or no" model (recommended)'),
+                                           'The "Alpine wet meadow yes or no" model (recommended)'),
                         'este': i18n.pick('Este mismo modelo, con las ausencias de campo',
                                           'This same model, with the field absences')}
                     st.radio(
                         i18n.pick('Quién decide si un píxel es borreguil',
-                                  'Who decides whether a pixel is a borreguil'),
+                                  'Who decides whether a pixel is an alpine wet meadow'),
                         list(_quien_txt), key='mrf_quien_decide',
                         format_func=lambda q: _quien_txt[q],
                         help=i18n.pick(
@@ -8830,23 +8978,23 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'ausencias de campo, y decide él solo. Solo cuentan los '
                             'borreguiles con el tipo revisado.\n\n'
                             'Recomendado: el modelo «Borreguil sí o no».',
-                            'The "Borreguil yes or no" model: this model learns only the type, '
-                            'from the borreguiles whose type has been reviewed. In the map, '
-                            'whether a pixel is a borreguil is decided by the "Borreguil yes '
-                            'or no" model, which learns from every field point (including '
-                            'borreguiles whose type has not been reviewed), and this one gives '
-                            'it its type. Both have to be trained.\n\n'
-                            'This same model: it also learns "not a borreguil", with the field '
-                            'absences, and decides on its own. Only the borreguiles whose type '
-                            'has been reviewed count.\n\n'
-                            'Recommended: the "Borreguil yes or no" model.'))
+                            'The "Alpine wet meadow yes or no" model: this model learns only the '
+                            'type, from alpine wet meadows whose type has been reviewed. On the '
+                            'map, the "Alpine wet meadow yes or no" model decides whether a pixel '
+                            'is an alpine wet meadow (it learns from all field points, including '
+                            'alpine wet meadows with no reviewed type), and this model then '
+                            'assigns the type. You need to train both.\n\n'
+                            'This same model: it also learns "not an alpine wet meadow" from the '
+                            'field absences, and makes the whole decision itself. Only alpine wet '
+                            'meadows whose type has been reviewed are used.\n\n'
+                            'Recommended: the "Alpine wet meadow yes or no" model.'))
 
             # ¿Son bastantes puntos? Dónde está la persona en la curva de Sierra Nevada
             # (24-11, idea de la autora). Sale en todos los niveles (la demo): la curva se
             # midió con el de sí o no, y en los demás sirve de referencia.
             with st.container(key='tarjeta_mapa_bastantes'):
                 st.markdown('##### ' + i18n.pick('¿Son bastantes puntos?',
-                                                 'Are they enough points?'))
+                                                 'Are there enough points?'))
                 # Borreguiles y ausencias por separado (las ausencias, desde el 25-11-2026:
                 # antes, 100 borreguiles y 6 ausencias «llegaban al mínimo»). En un nivel
                 # del tipo sin ausencias propias, cuentan las de campo, que son las del
@@ -8860,8 +9008,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'donde se midió la curva de Sierra Nevada. Para la humedad o el '
                             'ambiente sirven de referencia: hacen falta además muestras de '
                             'cada tipo, y cuantas más, mejor.',
-                            'These minimums are those of the "Borreguil yes or no" map, which '
-                            'is where the Sierra Nevada curve was measured. For moisture or '
+                            'These minimums are those of the "Alpine wet meadow yes or no" map, '
+                            'which is where the Sierra Nevada curve was measured. For moisture or '
                             'environment they are a reference: samples of each type are also '
                             'needed, and the more the better.'))
                 _lp = mr.lectura_puntos(_nq, _nb, _na)
@@ -8870,6 +9018,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 _fb, _fx = _lp['faltan_borreguiles'], _lp['faltan_ausencias']
 
                 def _bor(k, en=False):
+                    if en:
+                        return f"{k} alpine wet meadow{'' if k == 1 else 's'}"
                     return f"{k} borreguil{'' if k == 1 else 'es'}"
 
                 def _aus(k, en=False):
@@ -8890,7 +9040,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 _tienes_en = (f"**{_nq} sample{'' if _nq == 1 else 's'} ({_bor(_nb, True)} "
                               f"and {_aus(_na, True)})**")
                 _min_es = f'{_mn} puntos: {_mb} borreguiles y {_ma} ausencias'
-                _min_en = f'{_mn} points: {_mb} borreguiles and {_ma} absences'
+                _min_en = f'{_mn} points: {_mb} alpine wet meadows and {_ma} absences'
                 _auc = _num(_lp['auc'])
                 if _lp['nivel'] == 'sin_referencia':
                     st.warning(i18n.pick(
@@ -8920,7 +9070,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'mejora algo.',
                         f'You have {_tienes_en}: you reach the minimum. In Sierra Nevada, '
                         f'with {_nq} points the AUC in new areas was {_auc}. With more, up '
-                        f'to about {_rn} ({_rb} borreguiles and {_ra} absences), the map '
+                        f'to about {_rn} ({_rb} alpine wet meadows and {_ra} absences), the map '
                         'still improves a little.'))
                 else:
                     st.success(i18n.pick(
@@ -8946,10 +9096,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     {_k_mu: i18n.pick('Total (los puntos de la gráfica)',
                                       'Total (the points in the chart)'),
                      _k_ti: str(_nq), _k_mi: _meta(_nq, _mn), _k_re: _meta(_nq, _rn)},
-                    {_k_mu: i18n.pick('· borreguiles (presencias)', '· borreguiles (presences)'),
+                    {_k_mu: i18n.pick('· borreguiles (presencias)',
+                                      '· alpine wet meadows (presences)'),
                      _k_ti: str(_nb), _k_mi: _meta(_nb, _mb), _k_re: _meta(_nb, _rb)},
                     {_k_mu: i18n.pick('· ausencias (no borreguil)',
-                                      '· absences (not a borreguil)'),
+                                      '· absences (not an alpine wet meadow)'),
                      _k_ti: str(_na), _k_mi: _meta(_na, _ma), _k_re: _meta(_na, _ra)}])
                 st.dataframe(
                     _dfq.style.apply(lambda c: ['font-weight:700',
@@ -8968,14 +9119,15 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     'punto o «Aquí no hay» al pinchar en el mapa. '
                     'La app no se las inventa. Para buscarlas donde no has muestreado, genera '
                     'puntos al azar «lejos de tus puntos de campo» y revísalos.',
-                    f'The minimum in the chart, {_mn} points, is the sum of {_mb} borreguiles '
-                    f'and {_ma} absences; the recommended one, {_rn} = {_rb} + {_ra}. Both '
-                    'are needed: many borreguiles do not make up for missing absences. '
-                    'Absences are the places you have checked are not a borreguil: '
-                    'presence = 0 in your file, "No" under "Is it a borreguil?" when '
-                    'reviewing a point or "There is none" when clicking on the map. The app '
-                    'never invents them. To look for them where you have not sampled, '
-                    'generate random points "far from your field points" and review them.'))
+                    f'The minimum in the chart, {_mn} points, is the sum of {_mb} alpine wet '
+                    f'meadows and {_ma} absences; the recommended one, {_rn} = {_rb} + {_ra}. '
+                    'Both are needed: many alpine wet meadows do not make up for missing '
+                    'absences. Absences are places you have checked are not alpine wet '
+                    'meadows: presence = 0 in your file, "No" under "Is it an alpine wet '
+                    'meadow?" when reviewing a point or "There is none here" when clicking on '
+                    'the map. The app never invents them. To look for them where you have not '
+                    'sampled, generate random points "far from your field points" and review '
+                    'them.'))
                 st.vega_lite_chart(spec=_recolorear(pp.chart_curva_puntos(
                     mr.CURVA_PUNTOS_SN, n=_nq,
                     marcas=[(_mn, i18n.pick('Mínimo', 'Minimum')),
@@ -8993,9 +9145,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     'Sierra Nevada reference: the map trained with different numbers of '
                     'reviewed points and measured in areas it had not seen (band: 8 out of '
                     '10 repetitions; dashed line: with all the points). The curve was made '
-                    'with 1 borreguil for every 2 absences; that is where the borreguiles and '
-                    'absences of the minimum and the recommended numbers come from. A more '
-                    'varied mountain may need more, and points spread over the whole area '
+                    'with 1 alpine wet meadow for every 2 absences; that is where the '
+                    'alpine wet meadows and absences of the minimum and the recommended '
+                    'numbers come from. A more varied mountain may need more, and points '
+                    'spread over the whole area '
                     'teach more than points concentrated in a few valleys. The curve with '
                     'your own points is computed under "3 · Model", after training.'))
 
@@ -9153,9 +9306,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Vuelve a marcar las variables que había antes de aplicar el VIF '
                             'o el PCA, por ejemplo para entrenar con todas y comparar. Lo '
                             'aplicado se deshace.',
-                            'Selects again the variables there were before applying the VIF '
-                            'or the PCA, for instance to train with all of them and compare. '
-                            'What was applied is undone.')
+                            'Re-selects the variables you had before applying the VIF or the PCA, '
+                            'for example to train with all of them and compare. The VIF or PCA '
+                            'selection is undone.')
                 # Las variables, como fichas que se marcan y se desmarcan (la demo); el
                 # grupo lleva las fechas y cuántas hay marcadas.
                 _elegidas = []
@@ -9263,24 +9416,24 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'cartografió un 38 % más de borreguil.\n\n'
                             'Recomendado: entrenar con cada opción y quedarse con la que mejor '
                             'valide (la comparación sale al final de «3 · Modelo»).',
-                            'Many variables say almost the same (the greenness indices, for '
-                            'instance). There are two ways of keeping fewer:\n\n'
-                            'With VIF: the VIF of a variable says how much of it can be '
-                            'guessed from all the others together (5 means 80 %; 10, 90 %). '
-                            'The one most correlated with the others is removed, the VIF is '
-                            'computed again, and so on while any is above the threshold.\n\n'
-                            'With PCA: the PCA summarises the variables in a few '
-                            'independent axes. One variable is kept from each important axis '
-                            '(eigenvalue above 1): among those strongly tied to it, the one '
-                            'that best separates the categories on its own.\n\n'
-                            'Both are computed with the values of the samples, which are read '
-                            'under "2 · Table". When you press Apply, which variables stay and '
-                            'why is shown right here, and only those stay selected above. In '
-                            'Sierra Nevada, the VIF kept 14 variables and the PCA with '
-                            'elevation 4, with the same accuracy (F1 0.865 and 0.861); the PCA '
-                            'one mapped 38 % more borreguil.\n\n'
-                            'Recommended: train with each option and keep the one that '
-                            'validates better (the comparison is at the end of "3 · Model").'))
+                            'Many variables say almost the same thing (the greenness indices, for '
+                            'example). There are two ways to keep fewer:\n\n'
+                            'With VIF: a variable\'s VIF tells you how much of it can be predicted '
+                            'from all the others together (5 means 80 %; 10 means 90 %). The '
+                            'variable most correlated with the rest is removed, the VIF is '
+                            'recalculated, and this repeats while any variable is above the '
+                            'threshold.\n\n'
+                            'With PCA: PCA sums up the variables in a few independent axes. One '
+                            'variable is kept from each important axis (eigenvalue above 1): of '
+                            'those closely linked to that axis, the one that best separates the '
+                            'categories by itself.\n\n'
+                            'Both use the sample values read in "2 · Table". When you press Apply, '
+                            'you see right here which variables stay and why, and only those stay '
+                            'selected above. In Sierra Nevada, VIF kept 14 variables and PCA with '
+                            'elevation kept 4, with the same accuracy (F1 0.865 and 0.861); the '
+                            'PCA model mapped 38 % more alpine wet meadow.\n\n'
+                            'Recommended: train with each option and keep the one that validates '
+                            'best (the comparison is at the end of "3 · Model").'))
                     _vif_si, _pca_si = _metodo == 'vif', _metodo == 'pca'
                     _vif_u, _vif_f = float(mr.VIF_UMBRAL), list(mr.VIF_FIJAS)
                     # _sel_vig: lo aplicado con el botón, si sigue valiendo (si no, None)
@@ -9321,11 +9474,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'en más del 90 % con las demás; con 5, en más del 80 %. '
                                     'Cuanto más bajo, más variables se quitan.\n\n'
                                     'Recomendado: 10; 5 si quieres quedarte con menos.',
-                                    'Variables are removed while any has a VIF above this '
-                                    'one. With 10, none of those left is explained more than '
-                                    '90 % by the others; with 5, more than 80 %. The lower it '
-                                    'is, the more variables are removed.\n\n'
-                                    'Recommended: 10; 5 if you want to keep fewer.'))
+                                    'Variables are removed until none has a VIF above this value. '
+                                    'With 10, none of the remaining variables is more than 90 % '
+                                    'explained by the others; with 5, none is more than 80 %. The '
+                                    'lower the value, the more variables are removed.\n\n'
+                                    'Recommended: 10, or 5 if you want fewer variables.'))
                         else:
                             _pca_c = _vq1.number_input(
                                 i18n.pick('Correlación mínima con el eje',
@@ -9337,11 +9490,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'Cuanto más alta, menos candidatas y más claro qué '
                                     'representa cada eje.\n\n'
                                     'Recomendado: 0,65, el de la comparación de Sierra Nevada.',
-                                    'From each axis, the choice is among the variables whose '
-                                    'correlation with it (in absolute value) reaches this one. '
-                                    'The higher it is, the fewer candidates and the clearer '
-                                    'what each axis stands for.\n\n'
-                                    'Recommended: 0.65, the one of the Sierra Nevada '
+                                    'For each axis, the variable is chosen from those whose '
+                                    'correlation with it (in absolute value) is at least this '
+                                    'value. The higher it is, the fewer the candidates and the '
+                                    'clearer what each axis represents.\n\n'
+                                    'Recommended: 0.65, the value used in the Sierra Nevada '
                                     'comparison.'))
                         _vif_f = _vq2.multiselect(
                             i18n.pick('Variables que se quedan siempre',
@@ -9353,10 +9506,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'añaden). Viene la altitud: en cualquier sitio, los '
                                 'borreguiles son prados húmedos de alta montaña.\n\n'
                                 'Recomendado: la altitud.',
-                                'These are never removed (with the VIF, they do count when '
-                                'computing that of the others; with the PCA, they are left '
-                                'out of it and added). Elevation comes selected: anywhere, '
-                                'borreguiles are wet high-mountain meadows.\n\n'
+                                'These are never removed. With VIF, they still count when '
+                                'calculating the VIF of the others; with PCA, they are left out of '
+                                'the PCA and added back afterwards. Elevation is selected by '
+                                'default: anywhere in the world, alpine wet meadows are '
+                                'high-mountain wet meadows.\n\n'
                                 'Recommended: elevation.'))
                         _fijas_t = ([v for v in _vif_f if v in _tab_base['predictores']]
                                     if _tab_base is not None else [])
@@ -9383,10 +9537,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'mapa y el peso usarán solo esas. Para volver a las de '
                                     'antes, «Volver a marcar las de antes», junto a las '
                                     'variables.',
-                                    'Works out which variables stay from the values of the '
-                                    'samples and leaves only those selected above. The model, '
-                                    'the map and the weights will use only those. To go back '
-                                    'to the previous ones, "Select the previous ones again", '
+                                    'Uses the sample values to work out which variables stay, and '
+                                    'leaves only those selected above. The model, the map and the '
+                                    'variable weights will use only those. To go back to your '
+                                    'previous selection, use "Select the previous ones again", '
                                     'next to the variables.')
                         _ap = _aplicadas.get(_clave_ap)
                         if (_ap and _firma is not None and _ap['firma'] == _firma
@@ -9478,8 +9632,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 ayuda_q('q_mapa_volver_leer',
                         'Solo hace falta si crees que una lectura salió mal: los valores no '
                         'cambian mientras no cambien los años.',
-                        'Only needed if you think a reading went wrong: the values do not '
-                        'change unless the years do.')
+                        'Only needed if you think a reading went wrong: the values stay the same '
+                        'unless you change the years.')
             if _releer:
                 st.session_state.pop('mrf_lectura', None)
                 st.rerun()
@@ -9621,20 +9775,21 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 f'«1 · Datos», de las {_n_todas} que hay. No las ha elegido el '
                                 'VIF ni el PCA.',
                                 f'These are the **{_n_pred} variables you have selected** '
-                                f'under "1 · Data", out of the {_n_todas} there are. Neither '
+                                f'under "1 · Data", out of the {_n_todas} available. Neither '
                                 'the VIF nor the PCA chose them.')
                         st.caption(_cuales + i18n.pick(
                             ' Cada fila es una muestra: el número del punto, si es borreguil, '
                             'su zona (la de la validación) y el valor de cada variable en su '
                             'píxel de 10 m.',
-                            ' Each row is a sample: the point number, whether it is a '
-                            'borreguil, its zone (the one of the validation) and the value of '
-                            'each variable at its 10 m pixel.'))
+                            ' Each row is a sample: the point number, whether it is an alpine '
+                            'wet meadow, its zone (the one used for validation) and the value '
+                            'of each variable at its 10 m pixel.'))
                         _dft = pd.DataFrame(_tab['filas'])
                         if len(_dft):
                             _zonas_t, _ = mr.grupos_espaciales(_tab, rows)
                             _k_mues = i18n.pick('Muestra', 'Sample')
-                            _k_bor = ('Borreguil' if _nivel == mr.NIVEL_SI_NO
+                            _k_bor = (i18n.pick('Borreguil', 'Alpine wet meadow')
+                                      if _nivel == mr.NIVEL_SI_NO
                                       else i18n.pick('Categoría', 'Category'))
                             _k_zon = i18n.pick('Zona', 'Zone')
                             _cab_t = pd.DataFrame({
@@ -9739,7 +9894,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 with st.expander(i18n.pick('Parámetros del modelo', 'Model parameters')):
                     _pa, _pb = st.columns(2)
                     _p_arboles = _pa.number_input(
-                        i18n.pick('Nº de árboles', 'Nº of trees'), 50, 2000,
+                        i18n.pick('Nº de árboles', 'Number of trees'), 50, 2000,
                         mr.PARAMS_DEFECTO['n_estimators'], 50, key='mrf_p_arboles',
                         help=i18n.pick(
                             'El modelo es un conjunto de árboles de decisión que votan. '
@@ -9748,12 +9903,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'cientos apenas mejora.\n\n'
                             'Recomendado: 500. Entre 300 y 1000 va bien. Con menos de '
                             '100 las cifras bailan.',
-                            'The model is a set of decision trees that vote. More trees '
-                            'give a steadier result (it changes less from one run to the '
-                            'next) but take longer; beyond a few hundred it hardly '
-                            'improves.\n\n'
-                            'Recommended: 500. Between 300 and 1000 works well. Below '
-                            '100 the figures wobble.'))
+                            'The model is a set of decision trees that vote. More trees give a '
+                            'more stable result (it changes less from one run to the next) but '
+                            'take longer; beyond a few hundred there is little gain.\n\n'
+                            'Recommended: 500. Anything between 300 and 1000 works well. Below '
+                            '100, the figures jump around.'))
                     _p_prof = _pb.number_input(
                         i18n.pick('Profundidad máxima (0 = sin límite)',
                                   'Maximum depth (0 = no limit)'), 0, 50, 0, 1,
@@ -9765,13 +9919,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Recomendado: 0 (sin límite). Ponle un límite, entre 5 y 10, '
                             'solo si tienes muy pocas muestras y la validación sale mal: '
                             'los árboles más cortos se fijan menos en los casos sueltos.',
-                            'How many questions in a row each tree may ask before '
-                            'deciding. With no limit, the tree grows until it separates '
-                            'the samples completely, which is the usual way in a Random '
-                            'Forest.\n\n'
-                            'Recommended: 0 (no limit). Set a limit, between 5 and 10, '
-                            'only if you have very few samples and the validation comes '
-                            'out badly: shorter trees pay less attention to odd cases.'))
+                            'How many questions in a row each tree can ask before reaching a '
+                            'decision. With no limit, each tree grows until it separates the '
+                            'samples completely, which is standard in a Random Forest.\n\n'
+                            'Recommended: 0 (no limit). Set a limit of 5 to 10 only if you have '
+                            'very few samples and the validation results are poor: shallower trees '
+                            'pay less attention to one-off cases.'))
                     _pa, _pb = st.columns(2)
                     _p_hoja = _pa.number_input(
                         i18n.pick('Muestras mínimas por hoja', 'Minimum samples per leaf'),
@@ -9785,14 +9938,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Recomendado: 2 si tienes decenas de muestras por categoría; '
                             'entre 3 y 5 si tienes cientos. Si lo subes mucho, las '
                             'categorías con pocas muestras dejan de distinguirse.',
-                            'Each tree keeps splitting the samples into smaller and '
-                            'smaller groups. This is the minimum size of the final group '
-                            '("leaf"). With 1, the tree can learn each sample by heart, '
-                            'including odd or mislabelled ones; raising it makes the tree '
-                            'generalise more.\n\n'
-                            'Recommended: 2 if you have tens of samples per category; '
-                            'between 3 and 5 if you have hundreds. If you raise it a lot, '
-                            'categories with few samples can no longer be told apart.'))
+                            'Each tree splits the samples into smaller and smaller groups. This is '
+                            'the minimum size of a final group (a "leaf"). With 1, a tree can '
+                            'memorise every sample, including unusual or mislabelled ones; higher '
+                            'values make it generalise more.\n\n'
+                            'Recommended: 2 if you have tens of samples per category; 3 to 5 if '
+                            'you have hundreds. If you raise it too much, categories with few '
+                            'samples can no longer be told apart.'))
                     _p_semilla = _pb.number_input(
                         i18n.pick('Semilla', 'Seed'), 0, 99999,
                         mr.PARAMS_DEFECTO['random_state'], 1, key='mrf_p_semilla',
@@ -9804,13 +9956,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Recomendado: déjala en 42 y anótala con tus resultados. '
                             'Ningún número es mejor que otro. Si al cambiarla las cifras '
                             'cambian mucho, es que hay pocas muestras.',
-                            'The model uses chance to choose which samples and which '
-                            'variables each tree sees. The seed fixes that chance: the '
-                            'same seed and the same data give exactly the same model, and '
-                            'someone else can repeat it.\n\n'
-                            'Recommended: leave it at 42 and note it down with your '
-                            'results. No number is better than another. If the figures '
-                            'change a lot when you change it, there are too few samples.'))
+                            'The model picks at random which samples and variables each tree sees. '
+                            'The seed fixes that randomness: the same seed and the same data '
+                            'always give exactly the same model, so someone else can reproduce '
+                            'it.\n\n'
+                            'Recommended: leave it at 42 and record it with your results. No '
+                            'number is better than any other. If the figures change a lot when you '
+                            'change the seed, you have too few samples.'))
                     _pa, _pb = st.columns(2)
                     _p_mf = _pa.selectbox(
                         i18n.pick('Variables probadas en cada división',
@@ -9824,13 +9976,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Recomendado: raíz cuadrada, lo habitual para clasificar. Con '
                             '«todas», los árboles se parecen mucho entre sí y el resultado '
                             'suele ser peor.',
-                            'At each split the tree does not look at every variable: it '
-                            'tries only a few, chosen at random, and keeps the best. That '
-                            'makes the trees differ from one another, which is what makes '
-                            'them more accurate together.\n\n'
-                            'Recommended: square root, the usual choice for '
-                            'classification. With "all", the trees look very much alike '
-                            'and the result is usually worse.'))
+                            'At each split, a tree does not look at every variable: it tries only '
+                            'a few, picked at random, and keeps the best one. This makes the trees '
+                            'differ from one another, which is why together they are more '
+                            'accurate.\n\n'
+                            'Recommended: "Square root", the usual choice for classification. With '
+                            '"All", '
+                            'the trees end up very similar and the result is usually worse.'))
                     _p_bal = _pb.selectbox(
                         i18n.pick('Si unas categorías tienen muchas más muestras',
                                   'If some categories have many more samples'),
@@ -9848,22 +10000,22 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'muestras.\n\n'
                             'No se generan muestras artificiales en ningún caso, y se valida '
                             'siempre con todas.',
-                            'If one category has many more samples than the others, the '
-                            'model tends to choose it every time.\n\n'
-                            'Give more weight to the scarce ones (recommended): each sample '
-                            'of a scarce category counts more. None is lost.\n'
-                            'Use fewer samples of the abundant ones: part of them is set '
+                            'If one category has many more samples than the others, the model '
+                            'tends to pick it all the time.\n\n'
+                            'More weight to the scarce ones (recommended): each sample of a scarce '
+                            'category counts for more. No samples are lost.\n'
+                            'Fewer samples of the abundant ones: some of their samples are set '
                             'aside at random.\n'
                             'Both: for very strong imbalances.\n'
-                            'Do not compensate: only if all of them have a similar number '
-                            'of samples.\n\n'
-                            'No artificial samples are generated in any case, and '
-                            'validation always uses all of them.'))
+                            'Do not compensate: only if all categories have a similar number of '
+                            'samples.\n\n'
+                            'No artificial samples are ever created, and validation always uses '
+                            'all the samples.'))
                     _p_razon = st.number_input(
                         i18n.pick('Como mucho, cuántas veces la categoría más escasa (si usas '
                                   'menos muestras de las abundantes)',
-                                  'At most, how many times the scarcest category (if you use '
-                                  'fewer samples of the abundant ones)'),
+                                  'At most, how many times the size of the scarcest category '
+                                  '(if you use fewer samples of the abundant ones)'),
                         1.0, 10.0, mr.RAZON_MAXIMA, 0.5, key='mrf_p_razon',
                         disabled=_p_bal not in ('submuestreo', 'ambas'), width=200,
                         help=i18n.pick(
@@ -9872,10 +10024,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'muestras, de las demás se usan como mucho 30, elegidas al '
                             'azar con la semilla.\n\n'
                             'Recomendado: 3.',
-                            'Cap on the samples of each abundant category, as a multiple '
-                            'of the scarcest one. With 3 and a scarce category of 10 '
-                            'samples, at most 30 of each of the others are used, chosen '
-                            'at random with the seed.\n\n'
+                            'Maximum number of samples for each abundant category, as a multiple '
+                            'of the scarcest one. With 3 and a scarce category of 10 samples, at '
+                            'most 30 samples of each other category are used, picked at random '
+                            'using the seed.\n\n'
                             'Recommended: 3.'))
                 _params = {'n_estimators': int(_p_arboles),
                            'max_features': None if _p_mf == 'todas' else _p_mf,
@@ -9945,16 +10097,16 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         st.info(i18n.pick(
                             'Este modelo se entrenó antes de que la app decidiera «¿borreguil '
                             'o no?» con un umbral. Pulsa otra vez **Entrenar y validar**.',
-                            'This model was trained before the app decided "borreguil or '
-                            'not?" with a threshold. Press **Train and validate** again.'))
+                            'This model was trained before the app decided "alpine wet meadow '
+                            'or not?" with a threshold. Press **Train and validate** again.'))
                     elif _regla.get('umbral') is None:
                         st.caption(i18n.pick(
                             'Este modelo no tiene la categoría «no borreguil», así que no '
                             'decide si algo es borreguil o no: a cada caso le pone su tipo '
                             'más probable.',
-                            'This model has no "not a borreguil" category, so it does not '
-                            'decide whether something is a borreguil or not: it gives each '
-                            'case its most probable type.'))
+                            'This model has no "not an alpine wet meadow" category, so it does '
+                            'not decide whether something is an alpine wet meadow or not: it '
+                            'gives each case its most probable type.'))
                     else:
                         _crit_txt = {
                             'f1': i18n.pick('Mayor F1 (recomendado)',
@@ -9963,7 +10115,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'manual': i18n.pick('Lo fijo yo', 'I set it myself')}
                         _crit = st.radio(
                             i18n.pick('¿Borreguil o no? Cómo se elige el umbral',
-                                      'Borreguil or not? How the threshold is chosen'),
+                                      'Alpine wet meadow or not? How the threshold is chosen'),
                             list(mr.CRITERIOS), key='mrf_umbral_modo', horizontal=True,
                             format_func=lambda c: _crit_txt[c],
                             help=i18n.pick(
@@ -9982,22 +10134,22 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'borreguil.\n\n'
                                 'Lo fijo yo: el valor que pongas.\n\n'
                                 'Recomendado: el de mayor F1.',
-                                'The model gives each pixel the probability of each '
-                                'category. To decide whether it is a borreguil, those of the '
-                                'types are added up (the same as 1 − that of "not a '
-                                'borreguil") and compared with a threshold. If it reaches '
-                                'it, it is a borreguil, and its type is then chosen.\n\n'
-                                'The one with the highest F1: out of 39 thresholds, from '
-                                '0.025 to 0.975, the one that in the validation best '
-                                'balances finding borreguiles and not calling borreguil what '
-                                'is not.\n\n'
-                                'The one that separates best (TSS): the one with the '
-                                'highest TSS in the validation (sensitivity + specificity − '
-                                '1). As there is far more "not a borreguil" than borreguil, '
-                                'it tends to pick a low threshold, and the map fills up with '
-                                'grassland that is not borreguil.\n\n'
+                                'The model gives each pixel a probability for each category. To '
+                                'decide whether it is an alpine wet meadow, the probabilities of '
+                                'the types are added up (the same as 1 − the probability of "not '
+                                'an alpine wet meadow") and compared with a threshold. If the sum '
+                                'reaches the threshold, the pixel is an alpine wet meadow, and its '
+                                'type is then chosen.\n\n'
+                                'Highest F1: of 39 thresholds from 0.025 to 0.975, the one that, '
+                                'in the validation, best balances finding alpine wet meadows '
+                                'against mapping other land as alpine wet meadow by mistake.\n\n'
+                                'Highest TSS: the threshold that separates best, i.e. with the '
+                                'highest TSS in the validation (sensitivity + specificity − 1). '
+                                'Because there is far more "not an alpine wet meadow" than alpine '
+                                'wet meadow, it tends to pick a low threshold, and the map fills '
+                                'up with grassland that is not alpine wet meadow.\n\n'
                                 'I set it myself: the value you enter.\n\n'
-                                'Recommended: the one with the highest F1.'))
+                                'Recommended: Highest F1.'))
                         _u_manual = None
                         if _crit == 'manual':
                             _u_manual = float(st.slider(
@@ -10011,13 +10163,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'Recomendado: mira antes la gráfica del acierto con el '
                                     'umbral y elige un valor donde el F1 sea alto. 0,5 es '
                                     '«más probable que sí que que no».',
-                                    'Probability of being a borreguil from which a pixel '
-                                    'counts as one. Lower: more borreguiles are found and '
-                                    'more things that are not get through. Higher: the '
-                                    'opposite.\n\n'
-                                    'Recommended: look at the chart of accuracy against the '
-                                    'threshold first and choose a value where F1 is high. '
-                                    '0.5 is "more likely than not".')))
+                                    'The probability of being an alpine wet meadow above which a '
+                                    'pixel is classified as one. Lower: more alpine wet meadows '
+                                    'are found, but more things that are not get through. Higher: '
+                                    'the opposite.\n\n'
+                                    'Recommended: first open "How accuracy changes with the '
+                                    'threshold" and choose a value where F1 is high. 0.5 means '
+                                    '"more likely than not".')))
                         if _regla.get('criterio') != _crit or (
                                 _crit == 'manual'
                                 and abs(_regla['umbral'] - _u_manual) > 1e-9):
@@ -10099,7 +10251,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'En amarillo, el umbral que se usa. Más bajo: encuentra más '
                                 'borreguiles y se cuelan más cosas que no lo son.',
                                 'In yellow, the threshold in use. Lower: it finds more '
-                                'borreguiles and more things that are not get through.'))
+                                'alpine wet meadows and more things that are not get through.'))
 
                     # ---- la cifra grande y cómo se ha validado (en su hueco, arriba)
                     with _hueco_f1:
@@ -10176,7 +10328,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'o ladera) no entra aquí: lo pone el mapa por cercanía a '
                                 'lagunas y cauces (4 · Mapa).',
                                 'These figures are for what the model does: deciding whether '
-                                'it is a borreguil and whether it is wet or dry. The '
+                                'it is an alpine wet meadow and whether it is wet or dry. The '
                                 'environment (stream, lake or slope) is not part of them: the '
                                 'map sets it by closeness to lakes and watercourses (4 · '
                                 'Map).'))
@@ -10215,7 +10367,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         else:
                             st.markdown(i18n.pick(
                                 'Ninguna muestra mal clasificada en la validación.',
-                                'No sample misclassified in the validation.'))
+                                'No samples were misclassified in the validation.'))
 
                     _c4 = st.column_config.NumberColumn()
                     with st.expander(i18n.pick('Resultado de cada parte',
@@ -10303,7 +10455,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 _k_np = i18n.pick('Puntos con los que aprende',
                                                   'Points it learns from')
                                 _k_nb = i18n.pick('de ellos, borreguiles',
-                                                  'of which borreguiles')
+                                                  'of which alpine wet meadows')
                                 _k_lo = i18n.pick('peor sorteo', 'worst draw')
                                 _k_hi = i18n.pick('mejor sorteo', 'best draw')
                                 _k_f1m = i18n.pick('F1 medio', 'Mean F1')
@@ -10340,9 +10492,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'ausencias.',
                                         ' **It is still rising**: if you double the points '
                                         'again, expect it to rise by about as much, or a '
-                                        'little less. Look above all in the areas and '
+                                        'little less. Focus mainly on the areas and '
                                         'settings where you have few, and review both '
-                                        'borreguiles and absences.'))
+                                        'alpine wet meadows and absences.'))
                                 else:
                                     st.success(_dicho + i18n.pick(
                                         ' **Ya casi no sube**: aunque dobles los puntos, si '
@@ -10413,7 +10565,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
         # derecha, con lo que ocupa cada categoría y las descargas debajo.
         with _t_mapa:
             import math
-            import shutil
+            'This map was made with a different "alpine wet meadow or not?" '
+            'threshold ('
             import mapeo_ambiente as mam
             import mapeo_raster as mra
             _mm = st.session_state.pop('_mrf_mapa_msg', None)
@@ -10475,15 +10628,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             f"{_num(_mod_si_no['regla']['umbral'])}, entrenado el "
                             f"{_mod_si_no['cuando'].replace('T', ' a las ')}), y su tipo, "
                             'este modelo.',
-                            'The map is made **in two steps**: whether a pixel is a '
-                            'borreguil is decided by the **"Borreguil yes or no"** model '
+                            'The map is made **in two steps**: whether a pixel is an '
+                            'alpine wet meadow is decided by the '
+                            '**"Alpine wet meadow yes or no"** model '
                             f"(threshold {_num(_mod_si_no['regla']['umbral'])}, trained on "
                             f"{_mod_si_no['cuando'].replace('T', ' at ')}), and its type, by "
                             'this model.'))
                     elif _dos_mal:
                         st.warning(i18n.pick(
                             f'No se puede juntar con el modelo «Borreguil sí o no»: {_dos_mal}.',
-                            f'It cannot be combined with the "Borreguil yes or no" model: '
+                            f'It cannot be combined with the "Alpine wet meadow yes or no" '
+                            f'model: '
                             f'{_dos_mal}.'))
                     elif _nivel != mr.NIVEL_SI_NO and not _con_aus:
                         st.info(i18n.pick(
@@ -10491,9 +10646,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'entrena el modelo **«Borreguil sí o no»** (elígelo arriba, en '
                             '«Qué quieres cartografiar»): el mapa se hará entonces en dos '
                             'pasos.',
-                            'For the map to also say where there is **no** borreguil, train '
-                            'the **"Borreguil yes or no"** model (choose it above, under '
-                            '"What to map"): the map will then be made in two steps.'))
+                            'For the map to also say where there is **no** alpine wet meadow, '
+                            'train the **"Alpine wet meadow yes or no"** model (choose it '
+                            'above, under "What to map"): the map will then be made in two steps.'))
                     # Con el ambiente por cercanía, el modelo aprende de cada muestra solo la
                     # humedad; pero la persona revisó también su ambiente. Aquí queda lo que
                     # revisó en cada una: el ambiente y la categoría completa («laguna ·
@@ -10538,13 +10693,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'candidatas**, que tienes que subir; el resto queda sin dato. El '
                             'mapa dirá de qué tipo sería cada sitio, no que allí haya '
                             'borreguil.',
-                            'This model **has no "not a borreguil" class**: it tells '
-                            'borreguil types apart, but it cannot say that something is not '
-                            'one, so it would give a type to any pixel (rock, pine forest, '
+                            'This model **has no "not an alpine wet meadow" class**: it tells '
+                            'alpine wet meadow types apart, but it cannot say that something '
+                            'is not one, so it would give a type to any pixel (rock, pine forest, '
                             'water…). That is why it only classifies **inside a mask of '
                             'candidate zones**, which you have to upload; the rest is left '
                             'without data. The map will say which type each place would be, '
-                            'not that there is a borreguil there.'))
+                            'not that there is an alpine wet meadow there.'))
                         _caja_masc = st.container()
                     _masc, _mc = None, None
                     with _caja_masc:
@@ -10560,11 +10715,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'GeoJSON o GeoPackage, o un shapefile (.shp + .shx + .dbf + '
                                 '.prj juntos, o un .zip). Solo se clasifican los píxeles '
                                 'cuyo centro cae dentro.',
-                                'Polygons of the zones where there may be borreguil (for '
-                                'example, a habitat map). A single KML, GeoJSON or '
-                                'GeoPackage, or a shapefile (.shp + .shx + .dbf + .prj '
-                                'together, or a .zip). Only pixels whose centre falls inside '
-                                'are classified.'))
+                                'Polygons of the areas where alpine wet meadows may occur (for '
+                                'example, from a habitat map). Upload a single KML, GeoJSON or '
+                                'GeoPackage file, or a shapefile (.shp + .shx + .dbf + .prj '
+                                'together, or in one .zip). Only pixels whose centre falls inside '
+                                'a polygon are classified.'))
                         if _f_masc:
                             _clave_masc = tuple(sorted((f.name, f.size) for f in _f_masc))
                             _mc = st.session_state.get('mrf_mascara')
@@ -10610,16 +10765,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     with st.container(key='mapa_pureza', gap='small'):
                         _pur_si = st.checkbox(
                             i18n.pick('Calcular la pureza de cada píxel de borreguil',
-                                      'Compute the purity of each borreguil pixel'),
+                                      'Compute the purity of each alpine wet meadow pixel'),
                             value=True, key='mrf_pureza_si',
                             help=i18n.pick(
                                 'Añade al mapa una capa y dos ficheros más: la pureza de cada '
                                 'píxel de borreguil y el verde estimado de cada píxel. Solo '
                                 'usa Sentinel-2 y no alarga el mapa.\n\n'
                                 'Recomendado: marcado.',
-                                'Adds one layer and two more files to the map: the purity of '
-                                'each borreguil pixel and the estimated green of each pixel. '
-                                'It only uses Sentinel-2 and does not lengthen the map.\n\n'
+                                'Adds a layer and two extra files to the map: the purity of each '
+                                'alpine wet meadow pixel and the estimated green cover of every '
+                                'pixel. It only uses Sentinel-2, so the map does not take any '
+                                'longer.\n\n'
                                 'Recommended: ticked.'))
                         if _pur_si:
                             _q1, _q2, _q3 = st.columns(3)
@@ -10632,10 +10788,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'de este valor se cuenta un 0 % de verde.\n\n'
                                     'Recomendado: 0,080, lo habitual en roca y suelo de alta '
                                     'montaña.',
-                                    'The NDVI of rock or bare ground. Below this value the '
-                                    'pixel counts as 0 % green.\n\n'
-                                    'Recommended: 0.080, the usual value for high-mountain '
-                                    'rock and ground.'))
+                                    'The NDVI of rock or bare ground. Pixels below this value '
+                                    'count as 0 % green.\n\n'
+                                    'Recommended: 0.080, typical of high-mountain rock and bare '
+                                    'ground.'))
                             _pur_todo = _q2.number_input(
                                 i18n.pick('NDVI todo verde', 'NDVI all green'),
                                 0.2, 1.0, min(1.0, max(0.2, round(_tv_prop, 3))), 0.01,
@@ -10647,12 +10803,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'Recomendado: el de tus muestras de borreguil puro (su '
                                     'mediana), que es el que viene puesto si hay al menos 5; '
                                     'si no, 0,600.',
-                                    'The NDVI of a pixel entirely covered by borreguil. From '
-                                    'this value on the pixel counts as 100 % green; between '
-                                    'the two, in proportion.\n\n'
-                                    'Recommended: that of your pure borreguil samples (their '
-                                    'median), which is the preset value if there are at least '
-                                    '5; otherwise 0.600.'))
+                                    'The NDVI of a pixel fully covered by alpine wet meadow. '
+                                    'Pixels at or above this value count as 100 % green; between '
+                                    'the two values, green cover rises in proportion.\n\n'
+                                    'Recommended: the median NDVI of your pure alpine wet meadow '
+                                    'samples. This is the preset value if you have at least 5 of '
+                                    'them; otherwise it is 0.600.'))
                             _pur_corte = _q3.number_input(
                                 i18n.pick('Puro desde (%)', 'Pure from (%)'),
                                 50, 95, int(round(100 * mr.PUREZA_DEFECTO['puro_desde'])), 5,
@@ -10662,10 +10818,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'Recomendado: 75 %. El verde se estima con un error de '
                                     'unos 10 puntos, así que un corte muy alto dejaría casi '
                                     'todo como mixto.',
-                                    'With less green than this, the pixel is mixed.\n\n'
-                                    'Recommended: 75 %. The green is estimated with an error '
-                                    'of about 10 points, so a very high cut-off would leave '
-                                    'almost everything as mixed.'))
+                                    'Pixels with less green cover than this are classed as '
+                                    'mixed.\n\n'
+                                    'Recommended: 75 %. Green cover is estimated with an error of '
+                                    'about 10 percentage points, so a very high threshold would '
+                                    'make almost every pixel mixed.'))
                             _pur_mal = bool(_pur_todo <= _pur_sin)
                             if not _pur_mal:
                                 _par_pur = {'sin_verde': float(_pur_sin),
@@ -10692,10 +10849,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         f'Hay {_n_puras} muestras de borreguil puro: con menos '
                                         f'de {mr.MIN_PUROS} no se propone su NDVI, sino '
                                         f'{_num(_tv_prop)}.',
-                                        f'Your {_n_puras} pure borreguil samples have a median '
+                                        f'Your {_n_puras} pure alpine wet meadow samples have '
+                                        'a median '
                                         'early-summer NDVI (15 Jun – 24 Jul) of '
                                         f'{_num(_tv_prop)}.' if _tv_muestras else
-                                        f'There are {_n_puras} pure borreguil samples: with '
+                                        f'There are {_n_puras} pure alpine wet meadow samples: '
+                                        'with '
                                         f'fewer than {mr.MIN_PUROS} their NDVI is not '
                                         f'proposed, but {_num(_tv_prop)}.'))
                                     if _par_pur and _m_pur:
@@ -10705,7 +10864,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                             f"{_cmp['n']} muestras** de borreguil quedan como "
                                             'las revisaste (puro frente a mixto):',
                                             f"With these values, **{_cmp['coinciden']} of your "
-                                            f"{_cmp['n']} borreguil samples** come out as you "
+                                            f"{_cmp['n']} alpine wet meadow samples** come out as you "
                                             'reviewed them (pure versus mixed):'))
                                         st.dataframe(pd.DataFrame([{
                                             i18n.pick('Pureza revisada', 'Reviewed purity'):
@@ -10737,12 +10896,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'borreguil sale como «arroyo», «laguna» o «ladera». Los cauces son los '
                         'ríos y arroyos de OpenStreetMap, los mismos que en los puntos.\n\n'
                         'Recomendado: marcado.',
-                        'The model decides whether there is borreguil; the environment is set '
-                        'by the map from how close each borreguil pixel is to lakes and '
-                        'watercourses, so no point with a reviewed type is needed. On the map, '
-                        'each borreguil pixel comes out as "stream", "lake" or "slope". The '
-                        'watercourses are the OpenStreetMap rivers and streams, the same as for '
-                        'the points.\n\nRecommended: ticked.')
+                        'The model decides where there are alpine wet meadows. The map then '
+                        'assigns their environment from how close each alpine wet meadow pixel is '
+                        'to lakes and watercourses, so you do not need any points with a reviewed '
+                        'type. On the map, each alpine wet meadow pixel is labelled "stream", '
+                        '"lake" or "slope". Watercourses are the OpenStreetMap rivers and streams, '
+                        'the same ones used for the points.\n\n'
+                        'Recommended: ticked.')
                     if _cercania or (_nivel == mr.NIVEL_SI_NO and _con_aus):
                         with st.container(key='mapa_ambiente', gap='small'):
                             if _nivel == mr.NIVEL_SI_NO:
@@ -10776,7 +10936,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     # La capa de lagunas solo es de Sierra Nevada (la autora,
                                     # 27-11-2026: «ponlo de alguna manera»).
                                     i18n.pick('Laguna de la capa · solo Sierra Nevada (m)',
-                                              'Lake of the layer · Sierra Nevada only (m)'),
+                                              'Lake in the layer · Sierra Nevada only (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_capa_m'], 10.0,
                                     format='%.0f', key='mrf_amb_capa',
                                     help=i18n.pick(
@@ -10789,15 +10949,15 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'tipo de cada punto.\n\n'
                                         'Solo sirve en Sierra Nevada: fuera de allí la capa no '
                                         'tiene lagunas y el agua sale solo de Sentinel-2.',
-                                        'A pixel is a lake one if it is within this distance '
-                                        'of a point of the lake layer of the app (65 lakes of '
-                                        'Sierra Nevada). The point is the centre of the lake, '
-                                        'not its shore: it mostly helps with small lakes, which '
-                                        'Sentinel-2 does not see.\n\n'
-                                        'Recommended: 120 m, what the app uses when it proposes '
-                                        'the type of each point.\n\n'
+                                        'A pixel is labelled "lake" if it lies within this '
+                                        'distance of a point in the app\'s lake layer (65 lakes in '
+                                        'Sierra Nevada). Each point marks the centre of a lake, '
+                                        'not its shore, so this mainly helps with small lakes that '
+                                        'Sentinel-2 cannot see.\n\n'
+                                        'Recommended: 120 m, the value the app uses when it '
+                                        'proposes a type for each point.\n\n'
                                         'It only works in Sierra Nevada: elsewhere the layer has '
-                                        'no lakes and water comes from Sentinel-2 only.'))
+                                        'no lakes, and water is detected from Sentinel-2 alone.'))
                                 _d_agua = _a2.number_input(
                                     i18n.pick('Agua de Sentinel-2 (m)', 'Sentinel-2 water (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_agua_m'], 10.0,
@@ -10810,15 +10970,15 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'Vale en cualquier sitio, aunque no haya capa de '
                                         'lagunas.\n\n'
                                         'Recomendado: 100 m.',
-                                        'A pixel is a lake one if it is within this distance '
-                                        'of the shore of a lake that shows in Sentinel-2: '
-                                        'pixels with a mean summer (1 Jun – 29 Sep) NDWI above 0.05, on nearly '
-                                        'flat ground and in patches of 3 or more. It works '
-                                        'anywhere, even with no lake layer.\n\n'
+                                        'A pixel is labelled "lake" if it lies within this '
+                                        'distance of the shore of a lake visible in Sentinel-2. A '
+                                        'lake here is a patch of 3 or more pixels on nearly flat '
+                                        'ground with a mean summer (1 Jun – 29 Sep) NDWI above '
+                                        '0.05. This works anywhere, even without a lake layer.\n\n'
                                         'Recommended: 100 m.'))
                                 _d_arroyo = _a3.number_input(
                                     i18n.pick('Arroyo: a un cauce (m)',
-                                              'Stream: to a watercourse (m)'),
+                                              'Stream: distance to a watercourse (m)'),
                                     0.0, 500.0, mam.DEFECTO['arroyo_m'], 10.0, format='%.0f',
                                     key='mrf_amb_arroyo',
                                     help=i18n.pick(
@@ -10828,12 +10988,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'subes).\n\n'
                                         'Recomendado: 30 m, lo que usa la app al proponer el '
                                         'tipo de cada punto.',
-                                        'A pixel that is not a lake one is a stream one if it '
-                                        'is within this distance of an OpenStreetMap river or '
-                                        'stream (or of your watercourse layer, if you upload '
+                                        'A pixel not labelled "lake" is labelled "stream" if it '
+                                        'lies within this distance of an OpenStreetMap river or '
+                                        'stream (or of your own watercourse layer, if you upload '
                                         'one).\n\n'
-                                        'Recommended: 30 m, what the app uses when it proposes '
-                                        'the type of each point.'))
+                                        'Recommended: 30 m, the value the app uses when it '
+                                        'proposes a type for each point.'))
                                 # Los cauces son los ríos y arroyos de OpenStreetMap, como en
                                 # los puntos (24-11-2026, la autora). Los del relieve quedan
                                 # solo de reserva, si OpenStreetMap no responde fuera de
@@ -10854,15 +11014,14 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'Recomendado: no subir nada, salvo que tengas una red '
                                         'de cauces de la zona más completa que la de '
                                         'OpenStreetMap.',
-                                        'The lines of the watercourses (for example, the '
-                                        'official hydrographic network). A single KML, GeoJSON '
-                                        'or GeoPackage, or a shapefile (.shp + .shx + .dbf + '
-                                        '.prj together, or a .zip). If you upload it, it is '
-                                        'used instead of the OpenStreetMap rivers and '
-                                        'streams.\n\n'
-                                        'Recommended: upload nothing, unless you have a '
-                                        'watercourse network of the zone more complete than '
-                                        'OpenStreetMap.'))
+                                        'Watercourse lines (for example, the official river '
+                                        'network). Upload a single KML, GeoJSON or GeoPackage '
+                                        'file, or a shapefile (.shp + .shx + .dbf + .prj together, '
+                                        'or in one .zip). If you upload one, it replaces the '
+                                        'OpenStreetMap rivers and streams.\n\n'
+                                        'Recommended: leave this empty unless you have a '
+                                        'watercourse network for your area that is more complete '
+                                        'than OpenStreetMap\'s.'))
                                 if _f_cauces:
                                     _clave_cau = tuple(sorted((f.name, f.size)
                                                               for f in _f_cauces))
@@ -10895,7 +11054,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     st.error(i18n.pick(
                                         f'**Ambiente por cercanía:** {_amb_mal}. Quita ese '
                                         'fichero o sube otro para poder hacer el mapa.',
-                                        f'**Environment by closeness:** {_amb_mal}. Remove '
+                                        f'**Environment by proximity:** {_amb_mal}. Remove '
                                         'that file or upload another one to be able to make '
                                         'the map.'))
                     # ---- el agua de laguna, que no es borreguil
@@ -10904,7 +11063,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         with st.container(key='mapa_agua'):
                             _agua_si = st.checkbox(
                                 i18n.pick('Quitar el agua de laguna (no es borreguil)',
-                                          'Remove lake water (it is not borreguil)'),
+                                          'Remove lake water (it is not an alpine wet meadow)'),
                                 value=True, key='mrf_quitar_agua',
                                 help=i18n.pick(
                                     'El agua abierta de una laguna se parece a un borreguil '
@@ -10915,12 +11074,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'agua se guarda además en su propio fichero. Las '
                                     'probabilidades no cambian.\n\n'
                                     'Recomendado: marcado.',
-                                    'The open water of a lake looks like a very wet borreguil, '
-                                    'and the model may call it one. With this, the water '
-                                    'pixels that show in Sentinel-2 (mean summer (1 Jun – 29 Sep) NDWI above '
-                                    '0.05, on nearly flat ground and in patches of 3 or more '
-                                    'pixels) become "not a borreguil". The water is also saved '
-                                    'in its own file. The probabilities do not change.\n\n'
+                                    'Open lake water looks like a very wet alpine wet meadow, so '
+                                    'the model may classify it as one. With this ticked, water '
+                                    'pixels visible in Sentinel-2 (mean summer (1 Jun – 29 Sep) '
+                                    'NDWI above 0.05, on nearly flat ground, in patches of 3 or '
+                                    'more pixels) are changed to "not an alpine wet meadow". The '
+                                    'water is also saved to its own file. The probabilities do not '
+                                    'change.\n\n'
                                     'Recommended: ticked.'))
                     # Lo que hay que leer de cada bloque: las variables del modelo y, detrás,
                     # las que solo hacen falta para la pureza, el ambiente o el agua, si el
@@ -10959,10 +11119,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'Debajo se indica lo que tardará lo que elijas.\n\n'
                                 'Recomendado para empezar: un rectángulo de 2 × 2 km (un '
                                 'minuto).',
-                                'Earth Engine serves about 6 km² per minute. It is best to '
-                                'start with a small rectangle, see how it turns out and '
-                                'enlarge it afterwards. What you choose shows below how long '
-                                'it will take.\n\n'
+                                'Earth Engine processes about 6 km² per minute. Start with a small '
+                                'rectangle, check the result, then make it bigger. The time your '
+                                'choice will take is shown below.\n\n'
                                 'Recommended to start: a 2 × 2 km rectangle (one minute).'))
                         _lim_z, _pol_z = None, None
                         if _zona == 'rect':
@@ -11004,13 +11163,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 key='mrf_rect_ancho',
                                 help=i18n.pick(
                                     'De oeste a este. Recomendado para empezar: 2 km.',
-                                    'From west to east. Recommended to start: 2 km.'))
+                                    'From west to east. Recommended starting value: 2 km.'))
                             _r_h = _r2.number_input(
                                 i18n.pick('Alto (km)', 'Height (km)'), 0.1, 200.0, step=0.5,
                                 key='mrf_rect_alto',
                                 help=i18n.pick(
                                     'De sur a norte. Recomendado para empezar: 2 km.',
-                                    'From south to north. Recommended to start: 2 km.'))
+                                    'From south to north. Recommended starting value: 2 km.'))
                             st.session_state['_mrf_rect'] = (_r_lon, _r_lat, _r_w, _r_h)
                             _lim_z = mra.rect_centrado(_r_lon, _r_lat, _r_w, _r_h, _m_epsg)
                             _clave_z = ('rect', _r_lon, _r_lat, _r_w, _r_h)
@@ -11096,7 +11255,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'This will take a while. While the map is being made **do '
                                     'not use the app**: any click interrupts it. If it is '
                                     'interrupted, what has been read is not lost: press the '
-                                    'button again and it carries on where it was. Large maps '
+                                    'button again and it carries on where it left off. Large maps '
                                     'also use more Earth Engine compute hours (those of the '
                                     'shared account or the quota of your project).'))
 
@@ -11211,7 +11370,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     _carp = _carp.with_name(_carp.name + 'b')
                                 _barra = barra_progreso(i18n.pick(
                                     'Preparando la lectura en Earth Engine…',
-                                    'Preparing the Earth Engine reading…'))
+                                    'Preparing to read from Earth Engine…'))
 
                                 def _avance(hechos, total):
                                     _barra.progress(hechos / total, text=i18n.pick(
@@ -11326,7 +11485,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'pulsar el botón, sigue donde iba.',
                                         f'The map could not be finished: {_e}\n\nThe blocks '
                                         'already read are saved: if you press the button '
-                                        'again, it carries on where it was.'))
+                                        'again, it carries on where it left off.'))
                                 else:
                                     _viejo = st.session_state.setdefault('mrf_mapas', {}).get(_nivel)
                                     st.session_state['mrf_mapas'][_nivel] = {
@@ -11365,7 +11524,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             with _col_vi:
                 if not _mapa:
                     st.html('<div class="mapa-vacio">' + i18n.pick(
-                        'Aquí sale el mapa al hacerlo', 'The map shows here once it is made')
+                        'Aquí sale el mapa al hacerlo', 'The map will appear here once it is made')
                         + '</div>')
                     st.markdown(f'<span style="color:#AEB6BE">{_txt_pincha}</span>',
                                 unsafe_allow_html=True)
@@ -11413,7 +11572,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             + ('ninguno' if _u_ahora is None else f'{_num(_u_ahora)}')
                             + '. Vuelve a hacerlo para aplicarlo: lo ya leído se aprovecha, '
                             'así que tarda poco.',
-                            'This map was made with another "borreguil or not?" threshold ('
+                            'This map was made with another "alpine wet meadow or not?" threshold ('
                             + ('none' if _u_mapa is None else f'{_num(_u_mapa)}')
                             + '); the one under "3 · Model" is now '
                             + ('none' if _u_ahora is None else f'{_num(_u_ahora)}')
@@ -11424,9 +11583,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'El modelo de este mapa no tiene la clase «no borreguil»: el mapa '
                             'dice de qué tipo sería cada píxel de la máscara, pero no '
                             'demuestra que allí haya borreguil.',
-                            'The model of this map has no "not a borreguil" class: the map '
-                            'says which type each pixel of the mask would be, but it does '
-                            'not prove that there is a borreguil there.'))
+                            'The model of this map has no "not an alpine wet meadow" class: '
+                            'the map says which type each pixel of the mask would be, but it '
+                            'does not prove that there is an alpine wet meadow there.'))
 
                 import html as _html
 
@@ -11483,7 +11642,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _fijas = {
                         'clase': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
-                            name=i18n.pick('El mapa de borreguil', 'The borreguil map'),
+                            name=i18n.pick('El mapa de borreguil', 'The alpine wet meadow map'),
                             show=True, pixelated=True),
                         'pmax': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
@@ -11493,7 +11652,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         **({'pborr': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
                             name=i18n.pick('Probabilidad de borreguil',
-                                           'Probability of borreguil'),
+                                           'Probability of alpine wet meadow'),
                             show=False, pixelated=True)} if _con_pb else {}),
                         # la pureza dentro del píxel, si el mapa la tiene
                         **({'pureza': folium.raster_layers.ImageOverlay(
@@ -11526,12 +11685,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     if _meta_si_no:
                         _ley_html = ('<div style="margin:2px 0;">'
                                      + _marca.format(mra.COLORES_VISOR['borreguil'])
-                                     + 'Borreguil</div>')
+                                     + i18n.pick('Borreguil', 'Alpine wet meadow') + '</div>')
                     elif all(c['categoria'] in mra.COLORES_VISOR for c in _cats_ley):
                         _ley_html = ''.join(
                             '<div style="margin:2px 0;">' + _marca.format(c['color'])
                             + _html.escape(i18n.pick(f"Borreguil {i18n.tv(c['categoria'])}",
-                                                     f"{_cat(c['categoria'])} borreguil"))
+                                                     f"{_cat(c['categoria'])} alpine wet meadow"))
                             + '</div>' for c in _cats_ley)
                     else:
                         _ley_html = _leyenda_cats(_cats_ley, lambda col: _marca.format(col))
@@ -11650,19 +11809,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'elija o no. Sirve para ver dónde ve ese tipo de borreguil y las '
                             'zonas de transición. La categoría, la probabilidad máxima y la '
                             'probabilidad de borreguil están siempre en ese recuadro.',
-                            'Adds one more layer to the layer box of the map, with the '
-                            'probability the model gives to that category at each pixel, '
-                            'whether it chooses it or not. Useful to see where it sees that '
-                            'type of borreguil and the transition zones. The category, the '
-                            'maximum probability and the probability of borreguil are always '
-                            'in that box.'))
+                            'Adds a layer to the map\'s layer panel showing the probability the '
+                            'model gives this category at each pixel, whether or not the model '
+                            'picks that category there. Use it to see where the model finds this '
+                            'type of alpine wet meadow, and the transition zones. The category, '
+                            'maximum probability and alpine wet meadow probability layers are '
+                            'always in that panel.'))
                     _v2.slider(
                         i18n.pick('Opacidad de las capas', 'Layer opacity'), 0.2, 1.0, 0.7, 0.1,
                         key='mrf_opacidad',
                         help=i18n.pick(
                             'Con menos opacidad se ve la ortofoto por debajo.\n\n'
                             'Recomendado: 0,7.',
-                            'With less opacity the orthophoto shows through.\n\n'
+                            'Lower opacity lets you see the orthophoto underneath.\n\n'
                             'Recommended: 0.7.'))
                     st.markdown(f'<span style="color:#AEB6BE">{_txt_pincha}</span>',
                                 unsafe_allow_html=True)
@@ -11682,18 +11841,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             _lin.append(i18n.pick(
                                 'Sin dato: está fuera de la zona o de la máscara, o le falta '
                                 'alguna variable.',
-                                'No data: it is outside the zone or the mask, or it lacks '
-                                'some variable.'))
+                                'No data: it is outside the zone or the mask, or a variable '
+                                'is missing.'))
                         else:
                             # (en el de sí o no, «Borreguil»; su ambiente va más abajo)
-                            _cat_q = ('Borreguil' if _meta_si_no
+                            _cat_q = (i18n.pick('Borreguil', 'Alpine wet meadow') if _meta_si_no
                                       and _q['categoria'] != mr.AUSENCIA
                                       else _cat(_q['categoria']))
                             _lin.append(i18n.pick('Categoría: ', 'Category: ')
                                         + f"<b>{_html.escape(_cat_q)}</b>")
                             if _q.get('p_borreguil') is not None and _u_mapa is not None:
                                 _lin.append(i18n.pick('Probabilidad de borreguil: ',
-                                                      'Probability of borreguil: ')
+                                                      'Probability of alpine wet meadow: ')
                                             + _num(_q['p_borreguil']))
                             else:
                                 _lin.append(i18n.pick('Probabilidad: ', 'Probability: ')
@@ -11727,7 +11886,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         f', {_v:.0f} m from lake water') if _k == 'agua'
                                         else i18n.pick(f', a {_v:.0f} m de una laguna de la '
                                                        'capa',
-                                                       f', {_v:.0f} m from a lake of the '
+                                                       f', {_v:.0f} m from a lake in the '
                                                        'layer'))
                                 else:
                                     # ladera: lejos de todo; se dice a cuánto está de cada cosa
@@ -11740,9 +11899,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                              'from lake water', 'sin agua de laguna a la vista',
                                              'no lake water in sight'),
                                         _una(_d.get('capa'), 'de una laguna de la capa',
-                                             'from a lake of the layer',
+                                             'from a lake in the layer',
                                              'a más de 1 km de las lagunas de la capa',
-                                             'more than 1 km from the lakes of the layer'),
+                                             'more than 1 km from the lakes in the layer'),
                                         _una(_d.get('cauce'), 'de un cauce', 'from a watercourse',
                                              'sin cauces cerca', 'no watercourse nearby'))) + ')'
                                 _lin.append(i18n.pick('Ambiente: ', 'Environment: ')
@@ -11757,20 +11916,23 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         _lineas_c = [i18n.pick(
                             '**El mapa de borreguil**: la categoría de cada píxel («no '
                             'borreguil» no se pinta, para ver el terreno).',
-                            '**The borreguil map**: the category of each pixel ("not a '
-                            'borreguil" is not painted, so the ground shows).'),
+                            '**The alpine wet meadow map**: the category of each pixel '
+                            '("not an alpine wet meadow" is not painted, so the terrain '
+                            'shows).'),
                             i18n.pick(
                             '**Probabilidad máxima**: lo seguro que está el modelo de la '
                             'categoría que ha puesto, sea la que sea; cuanto más clara, más '
                             'seguro.',
                             '**Maximum probability**: how sure the model is of the category '
-                            'it has assigned, whichever it is; the lighter, the surer.')]
+                            'it has assigned, whichever it is; the lighter the colour, '
+                            'the more certain.')]
                         if _u_mapa is not None and _con_pb:
                             _lineas_c.append(i18n.pick(
                                 '**Probabilidad de borreguil**: la suma de la de sus tipos; '
                                 f'desde {_num(_u_mapa)}, el mapa pone borreguil.',
-                                '**Probability of borreguil**: the sum of those of its types; '
-                                f'from {_num(_u_mapa)}, the map says borreguil.'))
+                                '**Probability of alpine wet meadow**: the sum of the '
+                                'probabilities of its types; '
+                                f'from {_num(_u_mapa)} upwards, the map shows alpine wet meadow.'))
                         if _con_am:
                             _lineas_c.append(i18n.pick(
                                 '**Lagunas y cauces**: lo que se ha tomado por agua para poner '
@@ -11778,13 +11940,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'cauces; rosa, las lagunas de la capa).',
                                 '**Lakes and watercourses**: what was taken as water to set '
                                 'the environment (turquoise, the water Sentinel-2 sees; blue, '
-                                'watercourses; pink, the lakes of the layer).'))
+                                'watercourses; pink, the lakes in the layer).'))
                         if _con_pz:
                             _lineas_c.append(i18n.pick(
                                 '**Pureza dentro del píxel**: si el borreguil es puro o está '
                                 'mezclado con agua o con roca.',
-                                '**Purity within the pixel**: whether the borreguil is pure or '
-                                'mixed with water or rock.'))
+                                '**Purity within the pixel**: whether the alpine wet meadow '
+                                'is pure or mixed with water or rock.'))
                         st.markdown('\n'.join('- ' + x for x in _lineas_c))
                         st.caption(i18n.pick(
                             'Se encienden en el recuadro «Capas» del mapa. Cada cuadrado es un '
@@ -11823,9 +11985,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                'las imágenes).' if _sin > 0 else ''),
                             f'Zone of {_num(_n_zo / 100)} ha.'
                             + (f" The lake water ({_num(_ag.get('pixeles_agua', 0) / 100)} ha) "
-                               'has already been removed from the borreguil.' if _ag else '')
-                            + (f' {_num(_sin / 100)} ha of the zone are left without data: they '
-                               'lack some variable (cloud or snow every year, edge of the '
+                               'has already been removed from the alpine wet '
+                               'meadow.' if _ag else '')
+                            + (f' {_num(_sin / 100)} ha of the zone are left without data: a '
+                               'variable is missing (cloud or snow every year, edge of the '
                                'images).' if _sin > 0 else '')))
                         # (en el de sí o no, la tabla de arriba ya va por ambiente)
                         if _meta.get('ramas') and _meta.get('nivel') != mr.NIVEL_SI_NO:
@@ -11839,7 +12002,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             with st.expander(i18n.pick('Pureza dentro del píxel',
                                                        'Purity within the pixel')):
                                 _n_bo = sum(c['pixeles'] for c in _pz['categorias'])
-                                _k_pb = i18n.pick('% del borreguil', '% of the borreguil')
+                                _k_pb = i18n.pick('% del borreguil', '% of the alpine wet meadow')
                                 st.dataframe(_con_coma(pd.DataFrame([{
                                     i18n.pick('Pureza', 'Purity'): _cat(c['categoria']),
                                     _k_ha: float(c['hectareas']),
@@ -11859,7 +12022,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'the pixel is water or touches a water pixel.'))
                         if _con_am:
                             with st.expander(i18n.pick('Ambiente por cercanía',
-                                                       'Environment by closeness')):
+                                                       'Environment by proximity')):
                                 # los cauces de OpenStreetMap, o los de una capa subida
                                 _am_osm = str((_am.get('fuentes') or {}).get(
                                     'cauces', '')).startswith('OpenStreetMap')
@@ -11900,8 +12063,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'caen en este mapa, el ambiente por cercanía coincide '
                                         'con el que revisaste en '
                                         f'**{sum(a == b for a, b in _cmp_a)}**:',
-                                        f'Of the **{len(_cmp_a)} borreguil samples** that fall '
-                                        'on this map, the environment by closeness matches the '
+                                        f'Of the **{len(_cmp_a)} alpine wet meadow samples** '
+                                        'that fall on this map, the environment by proximity '
+                                        'matches the '
                                         'one you reviewed in '
                                         f'**{sum(a == b for a, b in _cmp_a)}**:'))
                                     st.dataframe(pd.DataFrame([{
@@ -11972,35 +12136,36 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             ('prob', f'mapa_{_nivel}_probabilidad_por_categoria.tif', i18n.pick(
                                 'Una banda por categoría, con su nombre: la probabilidad de '
                                 'cada una en cada píxel.',
-                                'One band per category, with its name: the probability of '
-                                'each one at each pixel.')),
+                                'One band per category, named after it, with that category\'s '
+                                'probability at each pixel.')),
                             *([('verde', f'mapa_{_nivel}_verde_estimado.tif', i18n.pick(
                                 'Cuánto verde hay dentro de cada píxel, de 0 a 1, estimado con '
                                 'su NDVI de inicio de verano (15 jun – 24 jul). De todos los '
                                 'píxeles, sean o no borreguil.',
-                                'How much green there is within each pixel, from 0 to 1, '
-                                'estimated from its early-summer NDVI (15 Jun – 24 Jul). For '
-                                'every pixel, borreguil or not.'))] if _con_pz else []),
+                                'Estimated green cover within each pixel, from 0 to 1, based on '
+                                'its early-summer NDVI (15 Jun – 24 Jul). Includes every pixel, '
+                                'alpine wet meadow or not.'))] if _con_pz else []),
                             *([('ambiente', f'mapa_{_nivel}_ambiente.tif', i18n.pick(
                                 'El ambiente de cada píxel por cercanía a lagunas y cauces, '
                                 'como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). '
                                 'De todos los píxeles, sean o no borreguil.',
-                                'The environment of each pixel by closeness to lakes and '
-                                'watercourses, as a code: 1 stream, 2 lake, 3 slope (255 = no '
-                                'data). For every pixel, borreguil or not.')),
+                                'The environment of each pixel, based on how close it is to lakes '
+                                'and watercourses, as a code: 1 stream, 2 lake, 3 slope (255 = no '
+                                'data). Includes every pixel, alpine wet meadow or not.')),
                                ('distancias', f'mapa_{_nivel}_distancias_ambiente.tif',
                                 i18n.pick('Tres bandas, en metros: la distancia de cada píxel '
                                           'al agua de una laguna, a una laguna de la capa y a '
                                           'un cauce. De ellas sale el ambiente.',
-                                          'Three bands, in metres: the distance from each '
-                                          'pixel to lake water, to a lake of the layer and to '
-                                          'a watercourse. The environment comes from them.')),
+                                          'Three bands, in metres: the distance from each pixel to '
+                                          'lake water, to a lake in the lake layer and to a '
+                                          'watercourse. The environment is worked out from '
+                                          'these.')),
                                ('referencias', f'mapa_{_nivel}_lagunas_y_cauces.tif',
                                 i18n.pick('Lo que se ha tomado por laguna y por cauce: 1 agua '
                                           'de laguna (Sentinel-2), 2 cauce, 3 laguna de la '
                                           'capa.',
-                                          'What was taken as lake and as watercourse: 1 lake '
-                                          'water (Sentinel-2), 2 watercourse, 3 lake of the '
+                                          'What was treated as lake or watercourse: 1 lake water '
+                                          '(Sentinel-2), 2 watercourse, 3 lake from the lake '
                                           'layer.'))] if _con_am else []))
                         with st.expander(i18n.pick('Más ficheros', 'More files')):
                             # Uno debajo de otro: los nombres son largos.
@@ -12040,13 +12205,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'también a las que no le ayudan a acertar fuera.\n\n'
                             'Recomendado: la primera para decidir qué variables importan. La '
                             'segunda es la que suele darse en los artículos.',
-                            'What the model loses without it is measured with samples the '
-                            'model has not seen (those of the validation): it tells which '
-                            'variables it needs to get new places right.\n\n'
-                            'Internal use is measured with the same samples used for '
-                            'training: it gives some weight to every variable the model uses, '
-                            'including those that do not help it elsewhere.\n\n'
-                            'Recommended: the first one to decide which variables matter. The '
+                            '"What the model loses without it" is measured on samples the model '
+                            'has not seen (the validation samples). It shows which variables the '
+                            'model needs to predict well in new places.\n\n'
+                            '"Internal use" is measured on the same samples used for training. It '
+                            'gives some weight to every variable the model uses, even those that '
+                            'do not help it predict well elsewhere.\n\n'
+                            'Recommended: use the first to decide which variables matter. The '
                             'second is the one usually reported in papers.'))
             if not _mod:
                 st.info(i18n.pick(
@@ -12080,7 +12245,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 # Mirar por variable o por grupo de EBVs (la autora lo confirmó el
                 # 26-11-2026; sustituye a «Familias» y «Grupos de variables parecidas»).
                 _por = st.radio(
-                    i18n.pick('Mirar por', 'Look by'), ['variable', 'ebv'],
+                    i18n.pick('Mirar por', 'View by'), ['variable', 'ebv'],
                     horizontal=True, key='mrf_peso_por',
                     format_func=lambda k: (i18n.pick('Variable', 'Variable')
                                            if k == 'variable' else
@@ -12101,19 +12266,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'reparten el peso, así que cada una parece pesar poco; juntas dicen '
                         'cuánto importa esa característica del borreguil.\n\n'
                         'Recomendado: mirar los dos.',
-                        'Variable: each variable of the model on its own (for instance, '
-                        'early-summer NDVI (15 Jun – 24 Jul) or elevation), with its weight.\n\n'
-                        'EBV group: the variables together according to the essential '
-                        'biodiversity variable (EBV, from GEO BON) they measure of the '
-                        'vegetation or the water: productivity and vigour (NDVI, EVI, WAVI), '
-                        'vegetation water content (NDMI), chlorophyll (red edge), phenology '
-                        '(the NDVI drop from early summer, 15 Jun – 24 Jul, to late summer, 1 Aug – 29 Sep), surface water (NDWI), ground cover '
-                        'and brightness (albedo) and disturbance (NBR). Terrain goes apart: it '
-                        'is not an EBV, it is the physical context. The weight of a group is '
-                        'the sum of its variables.\n\n'
-                        'What for: the variables of the same group say almost the same and '
-                        'share the weight, so each one seems to weigh little; together they '
-                        'say how much that feature of the borreguil matters.\n\n'
+                        'Variable: each model variable separately (for example, early-summer NDVI '
+                        '(15 Jun – 24 Jul) or elevation), with its weight.\n\n'
+                        'EBV group: variables grouped by the Essential Biodiversity Variable (EBV, '
+                        'from GEO BON) they measure in the vegetation or water: productivity and '
+                        'vigour (NDVI, EVI, WAVI), vegetation water content (NDMI), chlorophyll '
+                        '(red edge), phenology (the drop in NDVI from early summer, 15 Jun – 24 '
+                        'Jul, to late summer, 1 Aug – 29 Sep), surface water (NDWI), ground cover '
+                        'and brightness (albedo), and disturbance (NBR). Terrain is shown on its '
+                        'own: it is not an EBV but the physical setting. A group\'s weight is the '
+                        'sum of its variables\' weights.\n\n'
+                        'Why: variables in the same group carry almost the same information and '
+                        'share the weight, so each one seems to carry little weight. Together, '
+                        'they show how much that feature of alpine wet meadows matters.\n\n'
                         'Recommended: look at both.'))
 
                 def _barras(df, campo, titulo):
@@ -12206,7 +12371,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'cajas': i18n.pick('Cajas', 'Boxes'),
                             'curvas': i18n.pick('Curvas de distribución', 'Distribution curves'),
                             'diferencias': i18n.pick('Diferencia estandarizada de medianas',
-                                                     'Standardized median difference'),
+                                                     'Standardised median difference'),
                             'dos': i18n.pick('Dos variables a la vez', 'Two variables at once')}
                         _filas_m = _tab['filas']
                         if _cercania:
@@ -12338,7 +12503,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 '1 (o de −1) es una diferencia clara. Pasa el ratón por un '
                                 'punto para ver su valor.',
                                 'Each dot says how far the median of the group is from that of '
-                                '"not a borreguil", in standard deviations of all the samples: '
+                                '"not an alpine wet meadow", in standard deviations of all the '
+                                'samples: '
                                 'to the right, more; to the left, less. Beyond 1 (or −1) is a '
                                 'clear difference. Hover over a dot to see its value.')
                         elif len(_orden_m) >= 2:
@@ -12369,7 +12535,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 'muestras de «no borreguil» en este nivel no hay con qué '
                                 'comparar las diferencias).',
                                 'There is not enough data for this chart (for instance, '
-                                'without "not a borreguil" samples at this level the '
+                                'without "not an alpine wet meadow" samples at this level the '
                                 'differences have nothing to be compared with).'))
 
                 with st.expander(i18n.pick('Cómo leerlo', 'How to read it')):
@@ -12384,7 +12550,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'cambiar la semilla en «3 · Modelo» cambia mucho, no te fíes del orden '
                         'fino, solo de las que van siempre arriba.',
                         'A variable with a lot of weight is the one that most helps the model '
-                        'to be right, not the cause of there being borreguil.\n\n'
+                        'to be right, not the cause of there being an alpine wet meadow.\n\n'
                         'If two variables say almost the same (the greenness indices, for '
                         'instance), they share the weight, and each one seems to weigh less '
                         'than its information does. That is why it can also be looked at by '
@@ -12434,7 +12600,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
         # Un rótulo por paso, con icono y texto además del color.
         _hecho, _ojo, _falta = 'green', 'orange', 'gray'
         if not _predictores:
-            _e1 = (_ojo, i18n.pick('elige alguna variable', 'choose some variable'))
+            _e1 = (_ojo, i18n.pick('elige alguna variable', 'choose a variable'))
         elif not _res['listo']:
             _e1 = (_ojo, i18n.pick('faltan muestras', 'not enough samples'))
         else:

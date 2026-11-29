@@ -231,14 +231,14 @@ MOTIVOS = {
     'sin_coordenadas': 'sin coordenadas válidas',
 }
 MOTIVOS_EN = {
-    'tipo_sin_revisar': 'borreguil whose type has not been reviewed at this level',
-    'sin_etiqueta': 'neither a reviewed borreguil nor a field absence',
-    'sin_si_no': 'nobody has said whether it is a borreguil (neither in the field nor '
+    'tipo_sin_revisar': 'alpine wet meadow whose type has not been reviewed at this level',
+    'sin_etiqueta': 'neither a reviewed alpine wet meadow nor a field absence',
+    'sin_si_no': 'nobody has said whether it is an alpine wet meadow (neither in the field nor '
                  'by reviewing its type)',
     'dudoso': 'flagged as doubtful in the field',
     'incoherente': 'field absence that also has a reviewed type',
     'categoria_no_valida': 'category that does not exist at this level',
-    'ausencia_no_incluida': 'field absence (the "not a borreguil" class is not included)',
+    'ausencia_no_incluida': 'field absence (the "not an alpine wet meadow" class is not included)',
     'duplicado': 'same 10 m pixel as another sample of its own category',
     'conflicto': 'same 10 m pixel as another sample of a different category',
     'sin_coordenadas': 'no valid coordinates',
@@ -430,14 +430,15 @@ def mensaje(item, en=False, traduce=None, nivel=None):
         item = (clave, traduce(item[1])) + tuple(item[2:])
     if clave == 'pocas_categorias':
         if item[1] == 0 and nivel == NIVEL_SI_NO:
-            return ('There are no samples yet. Mark some points as verified borreguil and '
-                    'others as verified not-borreguil in the Review points tab, or add them by '
+            return ('There are no samples yet. Mark some points as verified alpine wet '
+                    'meadows and others as verified "not an alpine wet meadow" in the Review '
+                    'points tab, or add them by '
                     'clicking on the map (Points map tab).' if en else
                     'Todavía no hay ninguna muestra. Marca algunos puntos como borreguil '
                     'verificado y otros como no borreguil verificado en la pestaña Revisar puntos, o '
                     'añádelos pinchando en el mapa (pestaña Mapa de los puntos).')
         if item[1] == 0:
-            return ('There are no samples yet. Review the type of some borreguiles in the '
+            return ('There are no samples yet. Review the type of some alpine wet meadows in the '
                     'Review points tab: only reviewed points count.' if en else
                     'Todavía no hay ninguna muestra. Revisa el tipo de algunos borreguiles '
                     'en la pestaña Revisar puntos: solo cuentan los puntos revisados.')
@@ -456,9 +457,11 @@ def mensaje(item, en=False, traduce=None, nivel=None):
         return (f'No samples of "{item[1]}": it will not appear on the map.' if en else
                 f'Ninguna muestra de «{item[1]}»: no aparecerá en el mapa.')
     if clave == 'sin_ausencia':
-        return ('There is no "not a borreguil" class: the model will only tell types apart. '
+        return ('There is no "not an alpine wet meadow" class: the model only tells '
+                'types apart. '
                 'Every pixel it is given will receive one of them, so the map must be '
-                'limited to areas already known to be borreguil. On its own it does not '
+                'limited to areas already known to have alpine wet meadows. On its own it '
+                'does not '
                 'show presence versus absence.' if en else
                 'No hay clase «no borreguil»: el modelo solo distinguirá tipos. Cualquier '
                 'píxel que se le dé recibirá uno de ellos, así que el mapa habrá que '
@@ -1051,13 +1054,13 @@ def texto_por_que(fila, metodo, en=False, nombre=str, num=None, umbral=None, car
                         f'{nombre(fila["parecida"])} (r {num(fila["r"])}).')
         if q == 'fija':
             return t('Se queda siempre (la elegiste así). ',
-                     'Always stays (you chose so). ') + cuanto + '.' + par
+                     'Always stays (you chose it that way). ') + cuanto + '.' + par
         return cuanto + frente + '.' + par
     # PCA
     sep = '—' if fila['separa'] is None else num(fila['separa'])
     if q == 'fija':
         return t('Se queda siempre (la elegiste así): no entra en el PCA.',
-                 'Always stays (you chose so): it is left out of the PCA.')
+                 'Always stays (you chose it that way): it is left out of the PCA.')
     if q == 'elegida':
         return t(f'De las ligadas al eje {fila["eje"]}, es la que mejor separa las '
                  f'categorías por sí sola ({sep}). Su correlación con el eje: '
@@ -2146,7 +2149,7 @@ NO_DISPONIBLES = (
     ('Sentinel-1, radar (5 variables)',
      'se descarga punto a punto; traerlo como mapa desde Earth Engine es código nuevo',
      'Sentinel-1, radar (5 variables)',
-     'it is downloaded point by point; bringing it as a map from Earth Engine is new code'),
+     'it is downloaded point by point; getting it as a map from Earth Engine needs new code'),
     ('GNDVI (2 variables)',
      'es el NDWI con el signo cambiado; tener las dos sería repetir la misma variable',
      'GNDVI (2 variables)',
