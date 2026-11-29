@@ -299,14 +299,14 @@ def clases_del_mapeo(at):
             et = _h.unescape(et)
             if et in ('Total de muestras', 'Total samples'):
                 continue
-            if et in ('Presencias (borreguil)', 'Presences (borreguil)'):
+            if et in ('Presencias (borreguil)', 'Presences (alpine wet meadow)'):
                 out['borreguil'] = int(n)
             elif et == 'Ausencias (no borreguil)':
                 out['no borreguil'] = int(n)
-            elif et == 'Absences (not a borreguil)':
-                out['not a borreguil'] = int(n)
+            elif et == 'Absences (not an alpine wet meadow)':
+                out['not an alpine wet meadow'] = int(n)
             else:
-                k = et.replace(' (borreguil)', '')
+                k = et.replace(' (borreguil)', '').replace(' (alpine wet meadow)', '')
                 out[k[:1].lower() + k[1:]] = int(n)
         return out
     return None
@@ -489,7 +489,7 @@ def guion(lang):
     # Desde el 25-11-2026, «Probabilidades», «Peso de las variables» y «Tipos y
     # distribuciones» son dos: «Resumen de los puntos» y «Variables del modelo».
     # Desde el 27-11-2026 (la demo), cinco: con «Tabla», solo para mirar.
-    _res = [T('Mapa', 'Map'), T('Tabla', 'Table'), T('Tipos de borreguil', 'Borreguil types'),
+    _res = [T('Mapa', 'Map'), T('Tabla', 'Table'), T('Tipos de borreguil', 'Alpine wet meadow types'),
             T('En qué se fija el modelo', 'What the model looks at'),
             T('Descargas', 'Downloads')]
     _i = etiq.index(_res[0]) if _res[0] in etiq else -1
@@ -508,7 +508,7 @@ def guion(lang):
     _pos = [next((k for k, x in enumerate(_md) if s in x), -1) for s in (
         T('>Reparto de las probabilidades<', '>How the probabilities are spread<'),
         T('>Puntos por resultado<', '>Points by result<'),
-        T('>Tipos de borreguil<', '>Borreguil types<'),
+        T('>Tipos de borreguil<', '>Alpine wet meadow types<'),
         T('>En qué se fija el modelo: lo que más pesa<',
           '>What the model looks at: what weighs most<'),
         T('>Las que más pesan, grupo a grupo<',
@@ -594,13 +594,13 @@ def guion(lang):
     comprobar(_ayuda_dec.startswith(T('Si el punto está revisado (en la app o ya en tu '
                                       'fichero), manda lo revisado: «sí» → «Borreguil '
                                       'verificado»',
-                                      'If the point is reviewed (in the app or already in your '
-                                      'file), the review decides: "yes" → "Verified '
-                                      'borreguil"'))
+                                      'If the point has been reviewed (in the app or already in '
+                                      'your file), the result follows the review: "yes" → '
+                                      '"Verified alpine wet meadow"'))
               and T(f'desde {N(0.5, en)} (el umbral), «Posible borreguil»',
-                    f'from {N(0.5, en)} (the threshold), "Possible borreguil"') in _ayuda_dec
+                    f'"Possible alpine wet meadow" from {N(0.5, en)} (the threshold)') in _ayuda_dec
               and T(f'hasta {N(0.2, en)}, «No borreguil»',
-                    f'up to {N(0.2, en)}, "Not a borreguil"') in _ayuda_dec,
+                    f'"Not an alpine wet meadow" up to {N(0.2, en)}') in _ayuda_dec,
               'al pasar el ratón por «Decisión» se explica que la etiqueta manda y, sin ella, '
               'la probabilidad', _ayuda_dec[:120] or 'sin ayuda')
     # Y cada columna de la tabla se explica al pasar el ratón (25-11-2026, la autora:
@@ -635,14 +635,15 @@ def guion(lang):
     comprobar(vista is not None and comp is not None
               and list(vista.options) == [T('Cajas', 'Boxes'),
                                           T('Curvas de distribución', 'Distribution curves'),
-                                          T('Diferencia estandarizada de medianas', 'Standardized median difference'),
+                                          T('Diferencia estandarizada de medianas',
+                                    'Standardised median difference'),
                                           T('Dos variables a la vez', 'Two variables at once')]
               and len(comp.options) == 3,
               'en «Variables del modelo» se elige cómo verlo y qué comparar')
     # El grupo con el que se compara se llama «No borreguil», no «Resto» (25-11-2026)
     comprobar(comp is not None
-              and all(T('no borreguil', 'not a borreguil') in o for o in comp.options)
-              and hay(at, T('No borreguil: ', 'Not a borreguil: '))
+              and all(T('no borreguil', 'not an alpine wet meadow') in o for o in comp.options)
+              and hay(at, T('No borreguil: ', 'Not an alpine wet meadow: '))
               and not hay(at, T('Resto: ', 'Rest: ')),
               'los puntos que no son borreguil se llaman «No borreguil», no «Resto»',
               str(list(comp.options)) if comp is not None else 'no está')
@@ -686,23 +687,23 @@ def guion(lang):
         'la línea de estado dice por dónde va cada paso')
     # Sin nada marcado como borreguil en campo solo cuenta la ausencia de campo, y con
     # eso no se puede entrenar. (Viene elegido el primer paso, «borreguil sí o no».)
-    comprobar(clases_del_mapeo(at) == {T('no borreguil', 'not a borreguil'): 1,
+    comprobar(clases_del_mapeo(at) == {T('no borreguil', 'not an alpine wet meadow'): 1,
                                        'borreguil': 0},
               'mapeo: recuento por categoría antes de revisar nada',
               str(clases_del_mapeo(at)))
     # ¿Son bastantes puntos? (curva de Sierra Nevada, 24-11): con 1 muestra no hay
     # referencia, y dice cuánto falta para el mínimo; la Documentación explica la curva.
-    comprobar(hay(at, T('##### ¿Son bastantes puntos?', '##### Are they enough points?'))
+    comprobar(hay(at, T('##### ¿Son bastantes puntos?', '##### Are there enough points?'))
               and hay(at, T('Con menos de 20 no hay referencia',
                             'Below 20 there is no reference'))
-              and hay(at, T('(0 borreguiles y 1 ausencia)', '(0 borreguiles and 1 absence)'))
+              and hay(at, T('(0 borreguiles y 1 ausencia)', '(0 alpine wet meadows and 1 absence)'))
               and hay(at, T('Para el mínimo (100 puntos: 33 borreguiles y 67 ausencias), '
                             'te faltan 33 borreguiles y 66 ausencias.',
-                            'For the minimum (100 points: 33 borreguiles and 67 absences), '
-                            'you need 33 borreguiles and 66 absences more.'))
+                            'For the minimum (100 points: 33 alpine wet meadows and 67 absences), '
+                            'you need 33 alpine wet meadows and 66 absences more.'))
               and hay(at, T('Las ausencias son los sitios que has comprobado que no son '
-                            'borreguil', 'Absences are the places you have checked are '
-                            'not a borreguil')),
+                            'borreguil', 'Absences are places you have checked are '
+                            'not alpine wet meadows')),
               'mapeo: dice si son bastantes puntos y cuántos borreguiles y cuántas ausencias '
               'faltan para el mínimo, y cómo se ponen las ausencias (25-11)')
     cuentas = tabla_con_columna(at, 'Tienes', 'You have')
@@ -712,12 +713,12 @@ def guion(lang):
                                                T('33 (faltan 33)', '33 (33 to go)'),
                                                T('67 (faltan 66)', '67 (66 to go)')]
               and list(cuentas.iloc[:, 3])[0] == T('250 (faltan 249)', '250 (249 to go)')
-              and T('· ausencias (no borreguil)', '· absences (not a borreguil)')
+              and T('· ausencias (no borreguil)', '· absences (not an alpine wet meadow)')
               in list(cuentas.iloc[:, 0])
               and hay(at, T('El mínimo de la gráfica, 100 puntos, es la suma de 33 '
                             'borreguiles y 67 ausencias',
                             'The minimum in the chart, 100 points, is the sum of 33 '
-                            'borreguiles and 67 absences')),
+                            'alpine wet meadows and 67 absences')),
               'tabla siempre a la vista: el total de la gráfica y, debajo, borreguiles y '
               'ausencias, con el mínimo, lo recomendado y lo que falta; la frase dice que '
               '100 = 33 + 67', str(cuentas.values.tolist())
@@ -727,7 +728,7 @@ def guion(lang):
               and hay(at, T('Mínimo: unos 100 puntos revisados, con unos 33 borreguiles y '
                             '67 ausencias',
                             'Minimum: about 100 reviewed points, with about 33 '
-                            'borreguiles and 67 absences')),
+                            'alpine wet meadows and 67 absences')),
               'la Documentación explica cuántos puntos hacen falta')
     comprobar(hay(at, T('Sugerir un cambio o informar de un error',
                         'Suggest a change or report an error'))
@@ -742,7 +743,7 @@ def guion(lang):
               'y el formulario anónimo de la app, con la versión ya puesta')
     comprobar(hay(at, T('1 muestra: 0 borreguiles y 1 sin borreguil (de campo, revisados en '
                         'la app o añadidos en el mapa).',
-                        '1 sample: 0 borreguiles and 1 without borreguil (from the field, '
+                        '1 sample: 0 alpine wet meadows and 1 without alpine wet meadow (from the field, '
                         'reviewed in the app or added on the map).')),
               'y dice cuántas muestras hay y de dónde salen (la demo, 27-11-2026)')
     comprobar(hay(at, T('Los 41 puntos de la sesión. Se usa 1', 'The 41 points in the session. '
@@ -764,14 +765,14 @@ def guion(lang):
               'cada parámetro del modelo explica qué es y qué valor se recomienda',
               str({k: a[:30] for k, a in ayudas.items()}))
     comprobar(T('Con «todas», los árboles se parecen mucho entre sí',
-                'With "all", the trees look very much alike') in ayudas['mrf_p_maxfeat'],
+                'With "All", the trees end up very similar') in ayudas['mrf_p_maxfeat'],
               'la ayuda de «variables por división» es la de la demo',
               ayudas['mrf_p_maxfeat'][-200:])
     # (27-11-2026, la demo: cuatro tarjetas de resumen, la última, «Modelo usado», se
     # pulsa; el recuento por resultado, en «Tipos de borreguil», en texto normal)
     _tm = boton(at, 'res_modelo')
     comprobar(_tm is not None and _tm.label.startswith(T('Modelo usado', 'Model used'))
-              and hay(at, T('Borreguil probable<strong>', 'Likely borreguil<strong>'))
+              and hay(at, T('Borreguil probable<strong>', 'Likely alpine wet meadow<strong>'))
               and not hay(at, 'BORREGUIL PROBABLE<strong>'),
               'las tarjetas y el recuento van en el idioma elegido y como texto normal, no '
               'en mayúsculas', _tm.label if _tm is not None else 'sin tarjeta')
@@ -804,14 +805,14 @@ def guion(lang):
     r1 = dict(filas(at)[i1])
     # La probabilidad, en grande (25-11-2026, la autora), como en la demo: el % a 68 px
     comprobar(hay(at, 'font-size:68px')
-              and hay(at, T('Probabilidad de borreguil', 'Probability of borreguil')),
+              and hay(at, T('Probabilidad de borreguil', 'Probability of alpine wet meadow')),
               'junto al mapa, la probabilidad del modelo sale en grande')
     # Debajo de los botones, cuándo cuenta lo revisado y cuándo se reentrena (la demo)
     comprobar(hay(at, T('Lo que revises cuenta para medir el acierto y, si lo pides, para '
                         'reentrenar el modelo. Solo se reentrena si cambia el sí o el no.',
-                        'What you review counts to measure the accuracy and, if you ask for '
-                        'it, to retrain the model. It is only retrained if the yes or no '
-                        'changes.')),
+                        'What you review is used to measure the accuracy and, if you ask '
+                        'for it, to retrain the model. The model is only retrained if the '
+                        'yes or no changes.')),
               'debajo de los botones se dice cuándo se reentrena')
     es = es_borreguil(at)
     comprobar(es is not None and es.value == 'si'
@@ -826,14 +827,14 @@ def guion(lang):
     comprobar(hay(at, T('Decide por lo que hay <b>dentro del recuadro amarillo</b>',
                         'Decide by what is <b>inside the yellow square</b>'))
               and hay(at, T('en todo el recuadro amarillo y no solo en el punto',
-                            'in the whole yellow square and not only at the point')),
+                            'at the whole yellow square, not just the point')),
               'la revisión dice que se mire todo el píxel, no solo el punto (y su «?»)')
     _ley = (at.session_state['_rev_leyenda_mapa']
             if '_rev_leyenda_mapa' in at.session_state else '')
     comprobar(T('Recuadro amarillo: el píxel Sentinel-2 de 10 m · punto: dónde está el punto, '
                 'verde si es borreguil y rojo si no',
                 'Yellow square: the 10 m Sentinel-2 pixel · dot: where the point is, green if '
-                'it is a borreguil and red if not') in _ley
+                'it is an alpine wet meadow and red if not') in _ley
               and (T('el más cercano, a ', 'the nearest, ') in _ley
                    or T('no hay ningún río ni arroyo de OpenStreetMap',
                         'there is no OpenStreetMap river or stream') in _ley),
@@ -845,7 +846,7 @@ def guion(lang):
         # «No lo he podido ver»
         comprobar(d is not None and d.value == r1[niv] and not d.disabled
                   and sum(T('(propuesta)', '(proposal)') in o for o in d.options) == 1
-                  and d.options[-1] == T('No lo he podido ver', "I couldn't see it"),
+                  and d.options[-1] == T('No lo he podido ver', "I could not see it"),
                   f'el tipo ({niv}) trae la propuesta de la app, marcada «(propuesta)»',
                   f'{d.value!r} · {list(d.options)}' if d is not None else 'no existe')
     comprobar(hay(at, T('Tipo <span>(lo propone la app; cámbialo si no lo ves así)</span>',
@@ -865,11 +866,13 @@ def guion(lang):
               'los números de la ficha van con 3 decimales', _alt)
     comprobar(hay(at, T('Lo que más pesa en el modelo (las 3 que más pesan, una por cada grupo '
                         'de variables que dicen casi lo mismo)',
-                        'What weighs most in the model (the 3 that weigh most'))
-              and hay(at, T(' · pesa ', ' · weighs ')) and hay(at, 'borreguiles: '),
+                        'What weighs most in the model (the 3 that weigh most, one for '
+                        'each group of variables that say almost the same thing)'))
+              and hay(at, T(' · pesa ', ' · weighs ')) and hay(at, T('borreguiles: ', 'alpine wet meadows: ')),
               'la ficha dice el valor de las variables que más pesan, en tarjetas')
     comprobar(hay(at, T('Este punto: dentro de lo habitual en los borreguiles',
-                        'This point: within the usual for borreguiles'))
+                        'This point: within the usual range for alpine wet '
+                        'meadows'))
               and hay(at, T('Cada punto de color es <span style="font-weight:700">el punto que '
                             'estás mirando</span>',
                             'Each coloured dot is <span style="font-weight:700">the point you '
@@ -878,7 +881,7 @@ def guion(lang):
                             'How to read this chart and what it is for')),
               'la gráfica de la ficha lleva su leyenda de colores y «Cómo se lee»')
     opciones = list(desplegable(at, 'ambiente').options)
-    comprobar(len(opciones) == 4 and opciones[-1] == T('No lo he podido ver', "I couldn't see it")
+    comprobar(len(opciones) == 4 and opciones[-1] == T('No lo he podido ver', "I could not see it")
               and opciones[0].startswith(T('Laguna', 'Lake')),
               'opciones de ambiente en el idioma elegido, con «No lo he podido ver» al final',
               str(opciones))
@@ -894,7 +897,7 @@ def guion(lang):
     boton(at, 'rev_guardar').click()      # sin st.rerun(): el aviso se queda en pantalla
     at.run()
     sin_error(at, 'B (guardar sin elegir)')
-    comprobar(hay(at, T('Elige primero si es borreguil', 'First choose whether it is a borreguil'))
+    comprobar(hay(at, T('Elige primero si es borreguil', 'First choose whether it is an alpine wet meadow'))
               and bp._txt(filas(at)[i1].get('Borreguil')) == ''
               and bp._txt(filas(at)[NOB[0]].get('Borreguil')) == ''
               and not bp.tipo_revisado(filas(at)[i1]),
@@ -923,7 +926,7 @@ def guion(lang):
               f"{r.get('humedad')} / {r.get('humedad_regla')}")
     comprobar(bool(r.get('tipo_revisado_fecha')) and r.get('method') == 'orthophoto',
               'queda la fecha de la revisión, y que se hizo con la ortofoto')
-    comprobar(any(T('marcado como borreguil verificado', 'marked as verified borreguil') in m
+    comprobar(any(T('marcado como borreguil verificado', 'marked as a verified alpine wet meadow') in m
                   and T('Tipo revisado: ambiente, humedad, pureza.',
                         'Type reviewed: environment, moisture, purity.') in m for m in msgs),
               'un solo aviso con las dos cosas: verificado y tipo revisado',
@@ -995,7 +998,7 @@ def guion(lang):
     desplegable(at, 'pureza').select('mixto-roca')
     msgs = pulsar(at, boton(at, 'rev_guardar'), 'E (guardar)')
     comprobar(any(T('3 puntos marcados como borreguil verificado',
-                    '3 points marked as verified borreguil') in m for m in msgs),
+                    '3 points marked as verified alpine wet meadows') in m for m in msgs),
               'aviso con los tres puntos')
     for i in (i1, i2, j):
         r = filas(at)[i]
@@ -1096,7 +1099,7 @@ def guion(lang):
     n_us = esperado['n_usadas']
     comprobar(clases_del_mapeo(at) == {T(c['categoria'], i18n_valor(c['categoria'], True)): c['n']
                                        for c in esperado['clases']}
-              and T('no borreguil', 'not a borreguil') in clases_del_mapeo(at) and n_us >= 3,
+              and T('no borreguil', 'not an alpine wet meadow') in clases_del_mapeo(at) and n_us >= 3,
               'el recuento sigue a lo que se ha revisado en la tabla',
               str(clases_del_mapeo(at)))
     comprobar(hay(at, T(f'Los 41 puntos de la sesión. Se usan {n_us}',
@@ -1107,7 +1110,8 @@ def guion(lang):
     pxp = tabla_con_columna(at, '¿Se usa?', 'Used?')
     usa = [] if pxp is None else [str(x) for x in pxp.iloc[:, 3]]
     comprobar(pxp is not None and list(pxp.columns) == [
-                  T('Punto', 'Point'), T('De dónde viene', 'Where it comes from'), 'Borreguil',
+                  T('Punto', 'Point'), T('De dónde viene', 'Where it comes from'),
+                  T('Borreguil', 'Alpine wet meadow'),
                   T('¿Se usa?', 'Used?')]
               and sum(x.startswith('No') for x in usa) == sum(esperado['excluidos'].values())
               and usa.count(T('No: dudoso', 'No: doubtful')) == 2,
@@ -1124,13 +1128,13 @@ def guion(lang):
     comprobar(vistas == {T(c['categoria'], i18n_valor(c['categoria'], True)): c['n']
                          for c in esperado['clases']}
               and list(vistas) == [T('húmedo', 'wet'), T('seco', 'dry'),
-                                   T('no borreguil', 'not a borreguil')]
+                                   T('no borreguil', 'not an alpine wet meadow')]
               and sum(vistas.values()) == 5,
               'ambiente y humedad: se cuentan húmedo, seco y la ausencia, como en «Humedad»',
               str(vistas))
     comprobar(hay(at, T('La humedad, de los borreguiles con la humedad revisada; el ambiente '
                         'lo pone el mapa por cercanía a lagunas y cauces.',
-                        'The moisture, from the borreguiles whose moisture has been reviewed; '
+                        'The moisture, from the alpine wet meadows whose moisture has been reviewed; '
                         'the environment is set by the map from closeness to lakes and '
                         'watercourses.')),
               'y se explica que el ambiente no sale del modelo')
@@ -1143,7 +1147,7 @@ def guion(lang):
     control(at, 'radio', 'mrf_quien_decide').set_value('si_no')
     at.run()
     sin_error(at, 'G2 (sin ausencias)')
-    comprobar(T('no borreguil', 'not a borreguil') not in clases_del_mapeo(at)
+    comprobar(T('no borreguil', 'not an alpine wet meadow') not in clases_del_mapeo(at)
               and any(T('aprende **solo el tipo**', 'learns **only the type**') in str(i.value)
                       and T('entrénalo también', 'train it too') in str(i.value)
                       for i in at.info),
@@ -1194,7 +1198,7 @@ def guion(lang):
               in [e.label for e in at.expander],
               'el acierto se separa según la certidumbre y el perfil de quien revisa')
     comprobar(any(T('3 puntos marcados como borreguil verificado',
-                    '3 points marked as verified borreguil') in m for m in msgs_h)
+                    '3 points marked as verified alpine wet meadows') in m for m in msgs_h)
               and not any(T('Modelo reentrenado', 'Model retrained') in m for m in msgs_h),
               'al verificar se ve un aviso con los puntos, sin decir que ha reentrenado '
               '(sin la casilla no reentrena)',
@@ -1213,13 +1217,13 @@ def guion(lang):
               'la tabla tiene cabeceras legibles y las variables que más pesan en el '
               'modelo (no las 4 de fin de verano, el TWI ni el patrón)', str(cab))
     # (25-11-2026, la autora: «no entiendo borreguil (tu etiqueta)» → «mejor revisado»)
-    _col_b = T('¿Borreguil? (revisado)', 'Borreguil? (reviewed)')
+    _col_b = T('¿Borreguil? (revisado)', 'Alpine wet meadow? (reviewed)')
     comprobar(_col_b in cab and set(df[_col_b]) <= {T('sí', 'yes'), 'no', ''}
               and '' in set(df[_col_b]),
               'la columna de la etiqueta dice sí, no o nada (no «None»)',
               str(sorted(set(map(str, df[_col_b])))) if _col_b in cab else str(cab))
     comprobar(hay(at, T('El de partida (', 'The starting one ('))
-              and hay(at, T('| Borreguiles acertados |', '| Borreguiles right |')),
+              and hay(at, T('| Borreguiles acertados |', '| Alpine wet meadows right |')),
               'tras verificar sigue el modelo de partida, y mide su acierto con lo verificado')
     r = filas(at)[D2]
     comprobar(r['Duda'] == '' and r['decision'] == 'BORREGUIL VERIFICADO',
@@ -1255,7 +1259,7 @@ def guion(lang):
     _descargas = {d.proto.label: d.proto.help for d in at.get('download_button')}
     comprobar(_descargas.get(T('Excel con todos los puntos y sus variables',
                                'Excel with all the points and their variables'), '')
-              .startswith(T('Para mirar los resultados', 'To look at the results')),
+              .startswith(T('Para mirar los resultados', 'For browsing the results')),
               'la pestaña Descargas dice qué es cada fichero (y al pasar el ratón, para qué '
               'sirve)', str(list(_descargas)))
     # se marca la casilla: aparece sin volver a ejecutar
@@ -1375,7 +1379,7 @@ def guion(lang):
     at.run()
     msgs_m = pulsar(at, boton(at, 'rev_guardar'), 'M')
     comprobar(any(T('2 puntos marcados como no borreguil verificado',
-                    '2 points marked as verified non-borreguil') in m
+                    '2 points marked as verified: not an alpine wet meadow') in m
                   and T('Modelo reentrenado sumando tus puntos',
                         'Model retrained adding your points') in m for m in msgs_m),
               'al marcar como no borreguil con la casilla, el aviso dice que ha reentrenado',
@@ -1521,7 +1525,7 @@ def guion_tabla(lang):
     control(at, 'selectbox', 'mrf_nivel').select('humedad')
     at.run()
     sin_error(at, 'T1')
-    comprobar(clases_del_mapeo(at) == {T('no borreguil', 'not a borreguil'): 8,
+    comprobar(clases_del_mapeo(at) == {T('no borreguil', 'not an alpine wet meadow'): 8,
                                        T('húmedo', 'wet'): 7, T('seco', 'dry'): 7},
               'hay tres categorías: 8 ausencias, 7 húmedos y 7 secos', str(clases_del_mapeo(at)))
     b = control(at, 'button', 'mrf_leer')
@@ -1728,7 +1732,9 @@ def guion_tabla(lang):
     peso_en_pantalla(at, mod, en, 'V1')
     r = control(at, 'radio', 'mrf_peso_medida')
     comprobar(r is not None and r.value == 'permutacion' and len(r.options) == 2
-              and T('Recomendado: la primera', 'Recommended: the first one') in (r.help or ''),
+              and T('Recomendado: la primera',
+                    'Recommended: use the first to decide which variables matter')
+              in (r.help or ''),
               'se puede elegir la medida que se dibuja; la ayuda dice cuál conviene',
               str(r.options) if r else 'no está')
     comprobar(hay(at, T('Si dos variables dicen casi lo mismo (los índices de verdor, por '
@@ -1773,7 +1779,7 @@ def guion_tabla(lang):
     comprobar(vm is not None and len(vm.options) == 4
               and hay(at, T('##### Las que más pesan, grupo a grupo',
                             '##### The ones that weigh most, group by group'))
-              and all(hay(at, f'{_may(T(c, bp.TIPO_EN.get(c, "not a borreguil")))}: ')
+              and all(hay(at, f'{_may(T(c, bp.TIPO_EN.get(c, "not an alpine wet meadow")))}: ')
                       for c in _cats3),
               'en «5 · Peso», debajo del peso, las variables que más pesan por categoría '
               'del modelo, con cuántas muestras hay de cada una', str(_cats3))
@@ -1804,7 +1810,7 @@ def guion_tabla(lang):
     modo = control(at, 'radio', 'mrf_umbral_modo')
     comprobar(modo is not None and modo.value == 'f1' and len(modo.options) == 3
               and T('Recomendado: el de mayor F1',
-                    'Recommended: the one with the highest F1') in (modo.help or ''),
+                    'Recommended: Highest F1') in (modo.help or ''),
               'se elige cómo fijar el umbral; de entrada, el de mayor F1 en la validación, '
               'y la ayuda lo explica', str(modo.options) if modo else 'no está')
     comprobar(regla['criterio'] == 'f1' and regla['umbral'] in mr.UMBRALES
@@ -2006,7 +2012,7 @@ def guion_tabla(lang):
     comprobar(hay(at, T('Salen las **20 variables que tienes marcadas** en «1 · Datos», de '
                         'las 34 que hay. No las ha elegido el VIF ni el PCA.',
                         'These are the **20 variables you have selected** under "1 · Data", '
-                        'out of the 34 there are. Neither the VIF nor the PCA chose them.')),
+                        'out of the 34 available. Neither the VIF nor the PCA chose them.')),
               'la tabla de entrenamiento dice que salen las 20 marcadas a mano')
     # Lo elegido en otros pasos no se pierde al aplicar (25-11-2026: con st.rerun() en
     # el botón, Streamlit olvidaba los controles que esa pasada no llegaba a dibujar)
@@ -2486,7 +2492,7 @@ def _pasos_del_mapa(at, T, en):
               'las muestras, solo en verde (borreguil) y rojo (no), y debajo qué es cada cosa')
     b = control(at, 'button', 'mrf_hacer_mapa')
     comprobar(b is not None and not b.disabled, 'con modelo, zona y proyecto se puede hacer')
-    comprobar(not hay(at, T('no tiene la clase «no borreguil»', 'has no "not a borreguil" class')),
+    comprobar(not hay(at, T('no tiene la clase «no borreguil»', 'has no "not an alpine wet meadow" class')),
               'con ausencias de campo no se exige máscara')
     agua = control(at, 'checkbox', 'mrf_quitar_agua')
     comprobar(agua is not None and agua.value is True
@@ -2535,7 +2541,7 @@ def _pasos_del_mapa(at, T, en):
     propuesto, de_muestras = mr.todo_verde_de(puras)
     comprobar(len(de_borr) == 14 and abs(todo_v.value - round(propuesto, 3)) < 1e-9
               and any(T(f'{len(puras)} muestras de borreguil puro',
-                        f'{len(puras)} pure borreguil samples') in str(c.value)
+                        f'{len(puras)} pure alpine wet meadow samples') in str(c.value)
                       for c in at.caption),
               'el «todo verde» que viene puesto es el de las muestras de borreguil puro, y '
               'se dice de cuántas sale', f'{todo_v.value} · {propuesto:.3f} · {len(puras)} puras')
@@ -2545,7 +2551,7 @@ def _pasos_del_mapa(at, T, en):
     comprobar(rev is not None and len(rev) == 3
               and int(rev.iloc[:, 1].sum() + rev.iloc[:, 2].sum()) == cmp_['n'] == 14
               and hay(at, T(f"**{cmp_['coinciden']} de tus 14 muestras**",
-                            f"**{cmp_['coinciden']} of your 14 borreguil samples**")),
+                            f"**{cmp_['coinciden']} of your 14 alpine wet meadow samples**")),
               'y se ve cómo quedan con esos valores las muestras cuya pureza se revisó',
               str(rev.values.tolist()) if rev is not None else 'no está')
 
@@ -2665,11 +2671,11 @@ def _pasos_del_mapa(at, T, en):
     comprobar(sup is not None and len(sup) == 3
               and list(sup.columns) == [T('Categoría', 'Category'), T('Superficie (ha)', 'Area (ha)'),
                                         T('De la zona', 'Of the zone')]
-              and list(sup.iloc[:, 0])[-1] == T('No borreguil', 'Not a borreguil')
+              and list(sup.iloc[:, 0])[-1] == T('No borreguil', 'Not an alpine wet meadow')
               and abs(float(sup.iloc[:, 1].sum()) - ha) < 0.02
               and all(str(x).endswith(' %') for x in sup.iloc[:, 2]),
               '«Superficie de cada categoría»: las hectáreas y qué parte de la zona es cada una')
-    tp = tabla_con_columna(at, '% del borreguil', '% of the borreguil')
+    tp = tabla_con_columna(at, '% del borreguil', '% of the alpine wet meadow')
     comprobar(tp is not None and len(tp) == 3
               and list(tp.iloc[:, 0]) == [T('Puro', 'Pure'), T('Mixto-agua', 'Mixed-water'),
                                           T('Mixto-roca', 'Mixed-rock')]
@@ -2687,10 +2693,10 @@ def _pasos_del_mapa(at, T, en):
     h = v['html'] if v else ''
     # Lo fijo: las capas, vacías, en el recuadro del mapa, y su leyenda. Las muestras
     # ya no van en este visor (pidió quitarlas).
-    comprobar(all(_capa(x) in h for x in (T('El mapa de borreguil', 'The borreguil map'),
+    comprobar(all(_capa(x) in h for x in (T('El mapa de borreguil', 'The alpine wet meadow map'),
                                           T('Probabilidad máxima', 'Maximum probability'),
                                           T('Probabilidad de borreguil',
-                                            'Probability of borreguil'),
+                                            'Probability of alpine wet meadow'),
                                           T('Pureza dentro del píxel',
                                             'Purity within the pixel')))
               and '"' + _capa(T('Muestras', 'Samples')) + '"' not in h,
@@ -2699,9 +2705,9 @@ def _pasos_del_mapa(at, T, en):
     # (entre comillas: así es como van escritos los nombres en el recuadro de capas, y
     # no se confunden con los rótulos de la leyenda)
     orden = [h.index('"' + _capa(x) + '"') for x in (
-        T('El mapa de borreguil', 'The borreguil map'),
+        T('El mapa de borreguil', 'The alpine wet meadow map'),
         T('Probabilidad máxima', 'Maximum probability'),
-        T('Probabilidad de borreguil', 'Probability of borreguil'),
+        T('Probabilidad de borreguil', 'Probability of alpine wet meadow'),
         T('Pureza dentro del píxel', 'Purity within the pixel'))]
     comprobar(orden == sorted(orden),
               'las capas nuevas van detrás de las que ya había, que siguen donde estaban',
@@ -2713,7 +2719,7 @@ def _pasos_del_mapa(at, T, en):
               f"{h.count('data:image/png')} imágenes en lo fijo")
     comprobar(all(x in h for x in (
         mra.COLORES_VISOR['húmedo'], mra.COLORES_VISOR['seco'],
-        T('Borreguil húmedo', 'Wet borreguil'), T('Borreguil seco', 'Dry borreguil'),
+        T('Borreguil húmedo', 'Wet alpine wet meadow'), T('Borreguil seco', 'Dry alpine wet meadow'),
         T('>Probabilidad<', '>Probability<'), 'linear-gradient(to right,#440154')),
         'con su leyenda: los colores de la demo y la escala de probabilidad')
     comprobar(all(x in h for x in (
@@ -2751,9 +2757,9 @@ def _pasos_del_mapa(at, T, en):
               str([o_i - o_m, s_i - s_m, e_i - e_m, n_i - n_m]))
     capa = control(at, 'selectbox', 'mrf_ver_prob')
     comprobar(capa is not None and capa.value == '' and list(capa.options) == [
-        T('Ninguna', 'None'), T('No borreguil', 'Not a borreguil'),
+        T('Ninguna', 'None'), T('No borreguil', 'Not an alpine wet meadow'),
         T('Húmedo', 'Wet'), T('Seco', 'Dry')]
-        and T('recuadro de capas del mapa', 'layer box of the map') in (capa.help or ''),
+        and T('recuadro de capas del mapa', "the map's layer panel") in (capa.help or ''),
         'además se puede pedir la probabilidad de una categoría concreta',
         str(capa.options) if capa else 'no está')
     comprobar(any(all(x in str(c.value) for x in (
@@ -2764,11 +2770,12 @@ def _pasos_del_mapa(at, T, en):
         'en «Qué es cada capa», una línea para la probabilidad máxima')
     comprobar(any(all(x in str(c.value) for x in (
         T('- **Probabilidad de borreguil**: la suma de la de sus tipos',
-          '- **Probability of borreguil**: the sum of those of its types'),
+          '- **Probability of alpine wet meadow**: the sum of the '
+          'probabilities of its types'),
         N(u_mod, en))) for c in at.markdown),
         'otra para la probabilidad de borreguil: la suma de los tipos, con su umbral')
     comprobar(any(T('- **Pureza dentro del píxel**: si el borreguil es puro',
-                    '- **Purity within the pixel**: whether the borreguil is pure')
+                    '- **Purity within the pixel**: whether the alpine wet meadow is pure')
                   in str(c.value) for c in at.markdown),
               'y otra para la pureza: si cada píxel de borreguil es puro o está mezclado')
     comprobar(hay(at, T('Pincha en el mapa para ver la categoría, la probabilidad, la pureza y '
@@ -2808,7 +2815,7 @@ def _pasos_del_mapa(at, T, en):
               'dice la categoría de ese píxel y su probabilidad (el recuadro de la demo)')
     q0 = mra.consultar(carpeta, m0['lon'], m0['lat'])
     comprobar(q0['p_borreguil'] is not None
-              and hay(at, T('Probabilidad de borreguil: ', 'Probability of borreguil: ')
+              and hay(at, T('Probabilidad de borreguil: ', 'Probability of alpine wet meadow: ')
                       + N(q0['p_borreguil'], en))
               and (q0['codigo'] != 0) == (np.float32(q0['p_borreguil']) >= np.float32(u_mod)),
               'y su probabilidad de borreguil, junto al umbral', str(q0.get('p_borreguil')))
@@ -2977,7 +2984,7 @@ def _pasos_del_mapa(at, T, en):
               and _capa(T('Pureza dentro del píxel', 'Purity within the pixel')) not in v['html']
               and sorted(v['cambia']['datos']) == ['clase', 'pborr', 'pmax']
               and not any('pureza' in x or 'verde_estimado' in x for x in desc)
-              and tabla_con_columna(at, '% del borreguil', '% of the borreguil') is None,
+              and tabla_con_columna(at, '% del borreguil', '% of the alpine wet meadow') is None,
               'ese mapa no tiene ni la capa, ni la tabla, ni los ficheros de la pureza; y lo '
               'demás, igual')
     comprobar(np.array_equal(leer_tif(Path(m_sp['carpeta']) / 'clase.tif', 1), r_clase),
@@ -3081,10 +3088,10 @@ def _pasos_del_mapa(at, T, en):
     comprobar(mod2['regla']['umbral'] is None
               and control(at, 'radio', 'mrf_umbral_modo') is None
               and any(T('no tiene la categoría «no borreguil»',
-                        'has no "not a borreguil" category') in str(c.value)
+                        'has no "not an alpine wet meadow" category') in str(c.value)
                       for c in at.caption),
               'sin «no borreguil» no hay umbral que elegir, y se dice por qué')
-    comprobar(hay(at, T('no tiene la clase «no borreguil»', 'has no "not a borreguil" class'))
+    comprobar(hay(at, T('no tiene la clase «no borreguil»', 'has no "not an alpine wet meadow" class'))
               and any(T('Falta la máscara de zonas candidatas',
                         'The mask of candidate zones is missing') in str(e.value)
                       for e in at.error)
@@ -3142,7 +3149,7 @@ def _pasos_del_mapa(at, T, en):
               and [c['categoria'] for c in m3['meta']['categorias']] == ['húmedo', 'seco'],
               'el mapa clasifica las 4 ha de la máscara, solo entre húmedo y seco',
               str({k: m3['meta'].get(k) for k in ('pixeles_clasificados', 'mascara')}))
-    comprobar(any(T('no tiene la clase «no borreguil»', 'has no "not a borreguil" class')
+    comprobar(any(T('no tiene la clase «no borreguil»', 'has no "not an alpine wet meadow" class')
                   in str(i.value) for i in at.info)
               and hay(at, T('4 · Mapa · 4,000 ha clasificadas', '4 · Map · 4.000 ha classified')),
               'y recuerda que ese mapa no demuestra que haya borreguil')
@@ -3151,10 +3158,10 @@ def _pasos_del_mapa(at, T, en):
     comprobar(m3['meta']['regla'] == {'criterio': None, 'umbral': None}
               and not (Path(m3['carpeta']) / 'probabilidad_borreguil.tif').exists()
               and v['html'].count(mra.PNG_VACIO) == 4
-              and _capa(T('Probabilidad de borreguil', 'Probability of borreguil')) not in v['html']
+              and _capa(T('Probabilidad de borreguil', 'Probability of alpine wet meadow')) not in v['html']
               and sorted(v['cambia']['datos']) == ['clase', 'pmax', 'pureza']
               and not any('probabilidad_borreguil' in x for x in desc)
-              and not any(T('**Probabilidad de borreguil**', '**Probability of borreguil**')
+              and not any(T('**Probabilidad de borreguil**', '**Probability of alpine wet meadow**')
                           in str(c.value) for c in at.caption),
               'ese mapa no tiene probabilidad de borreguil: ni capa, ni fichero, ni umbral')
     comprobar(sum(c['pixeles'] for c in m3['meta']['pureza']['categorias']) == 400
@@ -3233,7 +3240,7 @@ def _pasos_del_mapa(at, T, en):
                   'el ambiente tiene su apartado: tres distancias y una capa de cauces '
                   'opcional, cada cosa con su recomendación (ya sin la superficie de los '
                   'cauces del relieve)', str([getattr(d, 'value', None) for d in dist]))
-        comprobar(T('65 lagunas de Sierra Nevada', '65 lakes of Sierra Nevada')
+        comprobar(T('65 lagunas de Sierra Nevada', '65 lakes in Sierra Nevada')
                   in (dist[0].help or '')
                   and 'OpenStreetMap' in (dist[2].help or ''),
                   'y dice de dónde salen las lagunas y los cauces (OpenStreetMap)')
@@ -3303,7 +3310,7 @@ def _pasos_del_mapa(at, T, en):
         comprobar(dentro_c and rev is not None and len(rev) == 3
                   and int(rev.iloc[:, 1:].to_numpy().sum()) == len(dentro_c)
                   and hay(at, T(f'De las **{len(dentro_c)} muestras** de borreguil',
-                                f'Of the **{len(dentro_c)} borreguil samples**')),
+                                f'Of the **{len(dentro_c)} alpine wet meadow samples**')),
                   'compara el ambiente por cercanía con el que se revisó en las muestras del mapa',
                   str(len(dentro_c)))
         v = _visor('mrf_visor_')
@@ -3592,86 +3599,91 @@ def guion_sin_puntos(lang):
               '«Mapa Modelo RF» no queda en blanco: remite al aviso',
               str([str(i.value)[:60] for i in at.info]))
 
-    print('  Z3 · lanzar los puntos por cuartiles de una capa')
-    est = at.selectbox(key='estrategia')
-    comprobar(list(est.options) == [
-        T('Puntos al azar', 'Random points'),
-        T('Al azar, separados una distancia mínima', 'Random but separated by a minimum distance'),
-        T('Al azar, estratificados por altitud', 'Random but stratified by altitude'),
-        T('Al azar, por clase de probabilidad', 'Random by probability class')],
-              'las formas de repartir, en su orden (la de la capa: «por clase de '
-              'probabilidad»)', str(est.options))
-    est.set_value('cuartiles')
-    at.run()
-    sin_error(at, 'Z3')
-    comprobar(hay(at, T('Sube la capa para elegir la columna y el reparto',
-                        'Upload the layer to choose the column and the split'))
-              and not [t_ for t_ in at.text_input
-                       if t_.label == T('Altitud mínima (m)', 'Minimum elevation (m)')],
-              'pide la capa y no pide altitud (solo en «estratificados por altitud»)')
-    # AppTest no sabe subir ficheros: el selector de la capa devuelve un GeoPackage de
-    # prueba (8 cuadrados, con su columna «cuartil» y otra numérica, «valor»).
+    print('  Z3 · puntos por clase de probabilidad (deciles), solo en los 13 espacios')
+    import json as _json
     import streamlit as _st
-    import test_puntos_cuartiles as tpc
-    datos = tpc.gpkg('pantalla.gpkg', tpc.CUADRADOS,
-                     {'cuartil': tpc.CUARTIL, 'valor': tpc.VALORES}).read_bytes()
+    import random_points as _rp
 
-    class _Capa:
-        name = 'areas_probables.gpkg'
+    def _geojson(caja):
+        x0, y0, x1, y1 = caja
+        return _json.dumps({'type': 'FeatureCollection', 'features': [{
+            'type': 'Feature', 'properties': {}, 'geometry': {'type': 'Polygon', 'coordinates': [
+                [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]}}]}).encode()
+
+    class _Zona:
+        def __init__(self, datos, name):
+            self.name, self._d = name, datos
 
         def getvalue(self):
-            return datos
+            return self._d
+    zona = {'f': None}
     subir = _st.file_uploader
-    _st.file_uploader = (lambda *a, **k: _Capa() if k.get('key') == 'subir_capa_cuartiles'
-                         else subir(*a, **k))
+    _st.file_uploader = (lambda *a, **k: ([zona['f']] if zona['f'] else [])
+                         if k.get('key') == 'area_file' else subir(*a, **k))
+    nombre_dec = T('Al azar, por clase de probabilidad', 'Random by probability class')
     try:
+        # sin zona resuelta (el nombre no se encuentra): cuatro formas, sin «deciles»
+        est = at.selectbox(key='estrategia')
+        comprobar(list(est.options) == [
+            T('Puntos al azar', 'Random points'),
+            T('Al azar, separados una distancia mínima',
+              'Random but separated by a minimum distance'),
+            T('Al azar, estratificados por altitud', 'Random but stratified by altitude')],
+                  'sin una zona en uno de los 13 espacios, no se ofrece «por clase de '
+                  'probabilidad»', str(est.options))
+        modo = [r for r in at.radio if r.key == 'zona_modo'][0]
+        modo.set_value('🗺  Vector (subir KML/Shp/GeoJSON)')
+        zona['f'] = _Zona(_geojson((-3.6, 36.9, -2.8, 37.2)), 'sierra_nevada.geojson')
         at.run()
-        sin_error(at, 'Z3 · capa')
-        campo = [s for s in at.selectbox if s.key == 'capa_cuartiles_campo']
-        otro = [c for c in at.checkbox if c.key == 'capa_cuartiles_otro']
-        comprobar(not campo and otro and not otro[0].value
-                  and hay(at, T('«area_probable»: 8 polígonos. Se usan los cuartiles que '
-                                'trae la capa (columna «cuartil»).',
-                                '"area_probable": 8 polygons. The quartiles that the layer '
-                                'holds are used ("cuartil" column).'))
-                  and hay(at, T('150 puntos en el cuartil 1 y 50 en los cuartiles 2 a 4',
-                                '150 points in quartile 1 and 50 in quartiles 2 to 4')),
-                  'con la capa subida: usa su columna «cuartil» sin preguntar, y el 75 % de '
-                  '200 puntos')
-        otro[0].check()
-        [s for s in at.slider if s.key == 'capa_cuartiles_pct'][0].set_value(60)
+        sin_error(at, 'Z3 · fuera')
+        est = at.selectbox(key='estrategia')
+        comprobar(nombre_dec not in est.options and len(est.options) == 3,
+                  'con un polígono en Sierra Nevada (fuera de los 13 espacios) la opción '
+                  'no aparece', str(est.options))
+        # un polígono alrededor de Ordesa, resuelto en local (sin red)
+        zona['f'] = _Zona(_geojson((-0.15, 42.5, 0.2, 42.72)), 'ordesa.geojson')
         at.run()
-        sin_error(at, 'Z3 · otro campo')
-        campo = [s for s in at.selectbox if s.key == 'capa_cuartiles_campo']
-        comprobar(campo and list(campo[0].options) == ['valor']
-                  and campo[0].label == T('Campo para calcular los cuartiles',
-                                          'Field to compute the quartiles from')
-                  and hay(at, T('Los cuartiles se calculan con «valor» y los polígonos que '
-                                'caen en el área de estudio',
-                                'The quartiles are computed from "valor" and the polygons '
-                                'that fall in the study area'))
-                  and hay(at, T('120 puntos en el cuartil 1 y 80 en los cuartiles 2 a 4',
-                                '120 points in quartile 1 and 80 in quartiles 2 to 4')),
-                  'con la casilla, se elige el campo con el que calcularlos (solo los '
-                  'numéricos); el reparto se puede cambiar',
-                  str(campo[0].options if campo else None))
-        # una capa sin columna «cuartil»: pide el campo directamente, sin casilla
-        datos_sin = tpc.gpkg('pantalla_sin.gpkg', tpc.CUADRADOS,
-                             {'valor': tpc.VALORES}).read_bytes()
-
-        class _CapaSin(_Capa):
-            name = 'sin_cuartil.gpkg'
-
-            def getvalue(self):
-                return datos_sin
-        _st.file_uploader = (lambda *a, **k: _CapaSin()
-                             if k.get('key') == 'subir_capa_cuartiles' else subir(*a, **k))
+        sin_error(at, 'Z3 · Ordesa')
+        est = at.selectbox(key='estrategia')
+        comprobar(list(est.options)[-1] == nombre_dec and len(est.options) == 4,
+                  'con un polígono en Ordesa aparece «Al azar, por clase de probabilidad»',
+                  str(est.options))
+        est.set_value('deciles')
         at.run()
-        sin_error(at, 'Z3 · sin columna cuartil')
-        comprobar(not [c for c in at.checkbox if c.key == 'capa_cuartiles_otro']
-                  and [s.options for s in at.selectbox
-                       if s.key == 'capa_cuartiles_campo'] == [['valor']],
-                  'una capa sin columna «cuartil» pide el campo, sin casilla')
+        sin_error(at, 'Z3 · deciles')
+        comprobar(hay(at, T('La regla es fija: el 75 % de los puntos va a los 2,5 primeros '
+                            'deciles', 'The rule is fixed: 75 % of the points go to the first '
+                            '2.5 deciles'))
+                  and hay(at, '**Ordesa**'),
+                  'al elegirla se explica la regla fija (75 % en los 2,5 primeros deciles) '
+                  'y el espacio')
+        tablas = [d.value for d in at.dataframe]
+        col = [T('Decil', 'Decile'), T('% de los puntos', '% of points'),
+               T('Puntos', 'Points')]
+        tab = next((t_ for t_ in tablas if list(t_.columns) == col), None)
+        esperado = _rp.reparto_deciles(
+            int(tab[col[2]].sum()) if tab is not None else 0,
+            sorted(_rp.cargar_deciles()['Ordesa']))
+        comprobar(tab is not None and list(tab[col[0]]) == sorted(_rp.cargar_deciles()['Ordesa'])
+                  and {int(d): int(p) for d, p in zip(tab[col[0]], tab[col[2]])} == esperado
+                  and abs(float(tab[col[1]].astype(str).str.replace(',', '.').astype(float).sum())
+                          - 100) < 0.5,
+                  'y una tabla con el decil, el % de los puntos y los puntos de cada uno, '
+                  'que suman 100 % y el total', str(tab))
+        # la regla no se puede cambiar: sin deslizadores de reparto
+        comprobar(not [s for s in at.slider if 'cuartil' in str(s.key) or 'decil' in str(s.key)]
+                  and not [s for s in at.selectbox if 'cuartil' in str(s.key)]
+                  and not hay(at, T('Sube la capa para elegir la columna',
+                                    'Upload the layer to choose the column')),
+                  'la regla es fija: ni deslizador de reparto ni capa de cuartiles que subir')
+        # de vuelta a una zona fuera de los 13: la opción desaparece y se vuelve a «al azar»
+        zona['f'] = _Zona(_geojson((-3.6, 36.9, -2.8, 37.2)), 'sierra_nevada.geojson')
+        at.run()
+        sin_error(at, 'Z3 · vuelta')
+        est = at.selectbox(key='estrategia')
+        comprobar(nombre_dec not in est.options and est.value == 'uniform',
+                  'si la zona sale de los 13 espacios, la opción se retira y se vuelve a '
+                  '«Puntos al azar»', f'{est.options} / {est.value}')
     finally:
         _st.file_uploader = subir
 
@@ -3763,7 +3775,7 @@ def guion_anadir(lang):
                   and (pp.etiqueta('elev_dem_m') + ': ') in html,
                   'el globo de cada punto da las variables que más pesan en el modelo')
         comprobar(hay(at, T('Pincha donde sepas si hay borreguil. La app lee solo ese '
-                            'punto', 'Click where you know whether there is a borreguil. '
+                            'punto', 'Click where you know whether there is an alpine wet meadow. '
                             'The app reads only that point')),
                   'dice qué hacer (el texto de la demo)')
         comprobar(control(at, 'text_input', 'mapa_observador') is None
@@ -3799,8 +3811,8 @@ def guion_anadir(lang):
                   and abs(p - r1.get('rf_proba', -1)) < 1e-9 and p >= 0.5,
                   'guarda lo que opinaba el modelo antes de saber la respuesta (el de '
                   'partida da lo mismo después)', f'{p} / {r1.get("rf_proba")}')
-        comprobar(any(T('**mapa_1** añadido: hay borreguil', '**mapa_1** added: there is a '
-                        'borreguil') in m and T('**coincide** ✓', '**it agrees** ✓') in m
+        comprobar(any(T('**mapa_1** añadido: hay borreguil', '**mapa_1** added: there is an '
+                        'alpine wet meadow') in m and T('**coincide** ✓', '**it agrees** ✓') in m
                       for m in msgs),
                   'dice qué opinaba el modelo y que coincide', str([m[:90] for m in msgs
                                                                      if 'mapa_1' in m]))
@@ -3876,8 +3888,9 @@ def guion_anadir(lang):
         # (27-11-2026, la demo: la leyenda dice solo «Borreguil» y «No borreguil», los
         # dos colores de los puntos; el aro blanco es del punto elegido)
         html = VISORES['mainmap']['html']
-        comprobar('></span>Borreguil</span>' in html
-                  and T('></span>No borreguil</span>', '></span>Not a borreguil</span>') in html
+        comprobar(T('></span>Borreguil</span>', '></span>Alpine wet meadow</span>') in html
+                  and T('></span>No borreguil</span>',
+                        '></span>Not an alpine wet meadow</span>') in html
                   and T('Añadido en el mapa', 'Added on the map') not in html
                   and 'Clasificación' not in html,
                   'la leyenda del mapa: «Borreguil» y «No borreguil», como los puntos')
