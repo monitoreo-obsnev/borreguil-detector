@@ -323,8 +323,8 @@ def test_excel_tres_decimales_y_columnas_a_lo_ancho_del_nombre():
         ancho_id = ws.column_dimensions[get_column_letter(cab['ID'])].width
         assert ancho_id >= len(ID_LARGO), ancho_id
         ancho_cab = ws.column_dimensions[
-            get_column_letter(cab['Ambiente (propuesta app)'])].width
-        assert ancho_cab >= len('Ambiente (propuesta app)')
+            get_column_letter(cab['Topografía (propuesta app)'])].width
+        assert ancho_cab >= len('Topografía (propuesta app)')
 
 
 # ---- Ficha del punto: este punto frente a borreguiles y no borreguiles -------------

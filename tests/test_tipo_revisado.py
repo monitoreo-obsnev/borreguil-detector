@@ -219,7 +219,7 @@ def test_geojson_no_arrastra_variables_ni_marcas_de_sesion():
     internas = set(bp.CAMPOS_REVISION) | {'Borreguil', 'Duda'}
     assert not any(set(p) & internas for p in props)
     # la propuesta de la app no sale como si fuera un tipo revisado
-    assert all(p['environment'] is None and p['moisture'] is None for p in props)
+    assert all(p['topography'] is None and p['moisture'] is None for p in props)
 
 
 def test_decidir_no_falla_con_etiquetas_vacias_de_un_fichero():
@@ -376,7 +376,7 @@ def test_guardar_y_volver_a_cargar_un_nivel_suelto():
         with open(ruta, encoding='utf-8') as f:
             p0 = json.load(f)['features'][0]['properties']
         otra = bp.read_points(ruta)
-    assert (p0['purity'], p0['environment'], p0['moisture']) == ('mixed-water', None, None)
+    assert (p0['purity'], p0['topography'], p0['moisture']) == ('mixed-water', None, None)
     assert (p0['method'], p0['date']) == ('orthophoto', '2026-11-18')
     bp.leer_etiquetas(otra)
     assert bp.niveles_revisados(otra[0]) == ['pureza'] and otra[0]['pureza'] == 'mixto-agua'

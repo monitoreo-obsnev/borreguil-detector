@@ -236,7 +236,7 @@ modelo y reentrenarlo», para reentrenarlo, pero **no se muestran** en mapa, tab
 descargas. Tus puntos que coinciden (a menos de 20 m) con uno de campo sí quedan como
 verificados. Útil cuando aportas muchos y no quieres que tapen a tus puntos.
 
-**Lagunas** — para el ambiente «laguna», la app usa siempre la capa de lagunas de
+**Lagunas** — para la topografía «laguna», la app usa siempre la capa de lagunas de
 Sierra Nevada que trae (65 lagunas); no se puede subir otra. Fuera de Sierra Nevada, un
 punto es de laguna solo si se ve agua cerca (ver la sección 10).
 
@@ -244,10 +244,11 @@ punto es de laguna solo si se ve agua cerca (ver la sección 10).
 
 | Modo | Uso |
 |---|---|
-| 🗺 **Vector** | Sube tu polígono (KML/GeoJSON/GeoPackage/shapefile). |
-| 🆔 **WDPA ID** | Identificador de protectedplanet.net; la app lo busca en Earth Engine con la cuenta compartida de MonitorEO, sin clave. Ej.: `389011` Parque Nacional de Sierra Nevada, `71213` Picos de Europa, `893` Ordesa y Monte Perdido. |
-| 🔤 **Nombre** | Búsqueda por nombre (Nominatim/OSM). Cuanto más específico, mejor. |
-| ⨯ **Sin área** | Usa el rectángulo que engloba tus puntos. |
+| **Áreas protegidas** | Un desplegable para elegir cómo buscarla (desde el 30-11-2026): |
+| · **Por nombre (OpenStreetMap)** | Mientras escribes (desde la tercera letra) sale una lista con las áreas protegidas de OpenStreetMap que encajan (parques nacionales, reservas naturales y espacios protegidos), con su región y su país; las sugerencias las da Photon (photon.komoot.io). Al elegir una, la app busca ese polígono por su número de OpenStreetMap. Si escribes un nombre y pulsas Intro sin elegir, lo busca tal cual en Nominatim. |
+| · **Por código WDPA** | Identificador de protectedplanet.net; la app lo busca en Earth Engine con la cuenta compartida de MonitorEO, sin clave. Ej.: `389011` Parque Nacional de Sierra Nevada, `71213` Picos de Europa, `893` Ordesa y Monte Perdido. |
+| **Subir o dibujar un polígono** | Sube tu polígono (KML/GeoJSON/GeoPackage/shapefile) o dibújalo en el mapa. |
+| **Alrededor de los puntos** | Usa el rectángulo que engloba tus puntos. |
 
 ### Fuente de datos satelitales (backend)
 
@@ -317,7 +318,9 @@ y encima de las cinco pestañas).
   rápido va siempre marcada.
 - **Saltar Sentinel-2** — mucho más rápido pero sin índices de vegetación.
   Prácticamente inutiliza el modelo.
-- **PlanetScope 3 m** — requiere clave de pago `PL_API_KEY`.
+- **PlanetScope 3 m** — desde el 30-11-2026 ya no se ofrece en «Imágenes aéreas». Solo se
+  descarga si el modelo elegido usa sus variables y hay clave de pago `PL_API_KEY` (ninguno
+  de los modelos publicados las usa).
 
 ---
 
@@ -462,7 +465,7 @@ El modelo aprendió en Sierra Nevada. Funciona en macizos comparables, pero:
   - **Humedad**: el umbral de NDMI (0,100) es fijo. En una zona más lluviosa o más
     seca puede llamar húmedo, o seco, a casi todo. Revisa la humedad de algunos
     puntos de los dos tipos: el mapa de tipos aprende la humedad de lo que revises.
-  - **Ambiente**: la capa de lagunas (65) y la de ríos y arroyos solo cubren Sierra
+  - **Topografía**: la capa de lagunas (65) y la de ríos y arroyos solo cubren Sierra
     Nevada. Fuera, un punto es de laguna solo si se ve agua cerca, y los ríos se
     descargan de OpenStreetMap al analizar; si no se pueden descargar, «arroyo» se
     decide solo por la pendiente.
@@ -667,7 +670,7 @@ en amarillo) y, a su lado, el formulario de revisión:
 1. **¿Es borreguil?** — **Sí**, **No** o **No estoy seguro**, y la **certidumbre**
    (alta, media o baja), que se guarda con quién revisa y su perfil (ver el principio
    de esta sección).
-2. **Tipo** — solo si dices **Sí**: ambiente, humedad y pureza, con la propuesta de la
+2. **Tipo** — solo si dices **Sí**: topografía, humedad y pureza, con la propuesta de la
    app ya puesta para aceptarla o corregirla. Lo que dejes en **No lo he podido ver**
    no cuenta como revisado. Con **No** o **No estoy seguro** el tipo se apaga.
 
@@ -715,14 +718,15 @@ tener ausencias repartidas por toda la zona:
 Son ausencias revisadas por ti, no inventadas: la app no da ningún punto por
 ausencia sin que una persona lo haya mirado.
 
-El tipo (ambiente, humedad y pureza) se revisa en el mismo formulario, después de
+El tipo (topografía, humedad y pureza) se revisa en el mismo formulario, después de
 decir que sí (ver [sección 10](#10-clasificación-jerárquica-del-tipo)). Encima de la
 tabla, un contador dice cuántos tipos llevas revisados: son las muestras del mapa de
 tipos, que se hace en la pestaña **🌿 Mapa Modelo RF**.
 
-El mapa del punto seleccionado usa la **ortofoto** de fondo, dibuja el punto sin
-relleno y marca en amarillo su **píxel Sentinel-2 de 10 m**. Con el control de capas
-puedes cambiar a Google Satélite, que admite más zoom.
+El mapa del punto seleccionado usa de fondo **ESRI World Imagery** (como todos los mapas
+de la app, desde el 30-11-2026), dibuja el punto sin relleno y marca en amarillo su
+**píxel Sentinel-2 de 10 m**. Con el control de capas puedes cambiar a la ortofoto PNOA o
+a Google Satélite, que admite más zoom.
 
 **Mira el píxel, no solo el punto.** El mapa del Random Forest aprende del píxel de
 10 m (el recuadro amarillo), y el detector de puntos promedia unos 50 m alrededor (5 ×
@@ -733,7 +737,7 @@ enseña al modelo una roca con la etiqueta «borreguil».
 
 En azul van los **ríos y arroyos de OpenStreetMap**, los mismos con los que se propone
 «arroyo» (a 30 m o menos), y debajo del mapa se dice a cuántos metros está el más
-cercano. Si ves un cauce que OpenStreetMap no tiene, corrige el ambiente.
+cercano. Si ves un cauce que OpenStreetMap no tiene, corrige la topografía.
 
 Al **quitar puntos del análisis** la selección se vacía: así ninguna acción
 posterior recae sobre un punto que no has elegido.
@@ -785,7 +789,7 @@ Forest a cada punto, en tramos de 0,050. Debajo, la pestaña explica cómo leerl
   saldría con puntos nuevos.
 
 **Los tipos.** Primero, tres gráficas de barras: cuántos borreguiles hay de cada
-**ambiente**, de cada **humedad** y de cada **pureza**, con el número al final de cada
+**topografía**, de cada **humedad** y de cada **pureza**, con el número al final de cada
 barra y las tres en la misma escala. Cada categoría lleva **su color, el mismo en toda
 la app** (gráficas y mapa): arroyo verde, laguna azul, ladera amarillo verdoso; húmedo
 verde azulado y seco naranja; puro verde azulado, mixto-agua azul y mixto-roca marrón;
@@ -810,7 +814,7 @@ Encima del gráfico se elige:
 | Control | Opciones |
 |---|---|
 | **Cómo verlo** | **Cajas** (mediana, cuartiles p25–p75, bigotes y atípicos) · **Curvas de distribución** (cómo se reparten los valores de cada grupo: si apenas se tocan, la variable separa bien) · **Diferencia estandarizada de medianas** (cuánto se aparta la mediana de cada grupo de la de los no borreguiles, en desviaciones típicas: a la derecha, más; a la izquierda, menos) · **Dos variables a la vez** (cada punto en el plano de dos variables) |
-| **Comparar** | **Borreguil frente a no borreguil** · **Por humedad** (húmedo, seco y no borreguil) · **Por ambiente** (arroyo, laguna, ladera y no borreguil) |
+| **Comparar** | **Borreguil frente a no borreguil** · **Por humedad** (húmedo, seco y no borreguil) · **Por topografía** (arroyo, laguna, ladera y no borreguil) |
 | **Cuántas variables** | 4, 8 (de entrada) o 12 |
 
 En **Dos variables a la vez** se eligen los dos ejes entre **todas** las variables de los
@@ -842,13 +846,13 @@ dudosos no se dibujan, y debajo del selector se dice cuántos son.
 Cada borreguil detectado se etiqueta en **tres niveles anidados**:
 
 ```
-AMBIENTE (dónde está)          HUMEDAD           PUREZA (qué hay en el píxel)
+TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el píxel)
 ├── arroyo   (junto a río)       ├── húmedo        ├── puro
 ├── laguna   (< 120 m de laguna) └── seco          ├── mixto-agua
 └── ladera   (resto)                               └── mixto-roca
 ```
 
-- **Ambiente** — **laguna** si está a menos de 120 m de una laguna conocida o se
+- **Topografía** — **laguna** si está a menos de 120 m de una laguna conocida o se
   ve agua cerca; si no, **arroyo** si está a 30 m o menos de un **río o arroyo de
   OpenStreetMap** (`waterway` = `river` o `stream`; no cuentan las acequias, los
   canales ni las fuentes); si no, **ladera**. Los ríos y arroyos de Sierra Nevada van
@@ -881,7 +885,7 @@ AMBIENTE (dónde está)          HUMEDAD           PUREZA (qué hay en el píxel
 > mixto-agua. Sigue siendo una propuesta: la que cuenta para el modelo es la que
 > revisas tú.
 
-Los umbrales del ambiente y la humedad se ajustan en `borreguil_pipeline.py` →
+Los umbrales de la topografía y la humedad se ajustan en `borreguil_pipeline.py` →
 `HIER_THRESH`; los de la pureza son los del mapa por defecto.
 
 ### Revisar el tipo: de propuesta de la app a dato revisado
@@ -906,7 +910,7 @@ revisarlo mirando el terreno.
 
 **Cada nivel cuenta por separado.** Lo que dejes en **No lo he podido ver** no se da
 por revisado: si solo sabes la humedad de un punto, deja los otros dos así; ese punto
-ya sirve para el modelo de humedad, aunque no para el de ambiente ni el de pureza. Un
+ya sirve para el modelo de humedad, aunque no para el de topografía ni el de pureza. Un
 nivel ya revisado aparece elegido al volver al punto, y otro nivel se suma a los que
 había. Ojo: con un solo punto, la propuesta viene puesta; si guardas sin mirarla, se
 da por revisada.
@@ -920,7 +924,7 @@ Con **varios puntos** seleccionados, lo que elijas se guarda en todos; lo que de
 
 | Nivel | Categorías | Cómo decidir |
 |---|---|---|
-| Ambiente | arroyo · laguna · ladera | Dónde está el prado: junto a un cauce, junto a una laguna o en ladera |
+| Topografía | arroyo · laguna · ladera | Dónde está el prado: junto a un cauce, junto a una laguna o en ladera |
 | Humedad | húmedo · seco | Un único criterio para toda la campaña (anótalo) |
 | Pureza | puro · mixto-agua · mixto-roca | Qué hay **dentro del píxel de 10 m**: solo prado, agua, o roca/suelo desnudo |
 
@@ -946,7 +950,7 @@ clasificar el punto como borreguil.
 la casilla **Sumar mis puntos a los del modelo y reentrenarlo** marcada
 ([§11](#11-sumar-tus-puntos-al-modelo)). El modelo que decide si hay borreguil aprende
 únicamente eso, si es borreguil o no; el tipo no lo aprende, lo proponen las reglas de
-arriba. Si al guardar solo cambias el ambiente, la humedad o la pureza, ese modelo no
+arriba. Si al guardar solo cambias la topografía, la humedad o la pureza, ese modelo no
 tiene nada nuevo que aprender y no se reentrena. Lo que revisas del tipo se queda en
 el punto, en lugar de la propuesta, y además se aprovecha en dos sitios:
 
@@ -964,7 +968,7 @@ ninguno, la app lo avisa: un tipo aceptado sin mirar sigue siendo la regla de la
 **Conservar la revisión entre sesiones** — descarga `puntos.geojson` y, la próxima
 vez, cárgalo en *Tus puntos* o en *puntos de campo para comprobar el modelo*. Va con las columnas de
 la [plantilla de datos de puntos](#plantilla-de-datos-de-puntos): `presence`,
-`doubtful` y, de cada nivel **revisado**, `environment`, `moisture` y `purity` (la
+`doubtful` y, de cada nivel **revisado**, `topography`, `moisture` y `purity` (la
 propuesta de la app no se guarda: se recalcula), más `method`, `date` y, si se
 indicaron, `observer`, `expertise` y `certainty`. Al volver a
 cargarlo, cada nivel revisado vuelve como tal. Los ficheros guardados con versiones
@@ -991,7 +995,7 @@ si se sabe:
 | `presence` | `1` borreguil · `0` no borreguil | sí |
 | `id` | cualquiera (si falta, la app pone uno) | no |
 | `doubtful` | `1` si es dudoso | no |
-| `environment` | `stream` · `lake` · `slope` | no (solo si `presence` = 1) |
+| `topography` | `stream` · `lake` · `slope` | no (solo si `presence` = 1) |
 | `moisture` | `wet` · `dry` | no (solo si `presence` = 1) |
 | `purity` | `pure` · `mixed-water` · `mixed-rock` | no (solo si `presence` = 1) |
 | `method` | `field` · `orthophoto` | recomendada |
@@ -1021,11 +1025,11 @@ terreno**, y lleva de tus puntos al mapa de borreguiles y, si quieres, de su tip
 Antes de ejecutar un análisis solo explica qué hace falta. Después enseña, de arriba
 abajo:
 
-- **Qué quieres cartografiar**: viene elegido **borreguil sí o no**, el primer
-  paso. Para el tipo, después, **ambiente y humedad**, que es el tipo completo
-  (arroyo, laguna o ladera y, dentro de cada uno, húmedo o seco), o solo la
-  **humedad**. Lo que elijas vale para todos los pasos; hay un modelo para cada
-  opción.
+- **Qué quieres cartografiar:** viene elegido **Borreguil sí o no**, el primer
+  paso. Para el tipo, después, **Por topografía y humedad**, que es el tipo completo
+  (arroyo, laguna o ladera y, dentro de cada una, húmedo o seco), **Por topografía**
+  (arroyo, laguna o ladera, con el modelo de sí o no) o **Por humedad**. Lo que elijas
+  vale para todos los pasos.
 - **Una línea de estado**, con un rótulo por paso: hecho (verde), pendiente (gris)
   o algo que atender (naranja), siempre con su texto.
 - **Los pasos, cada uno en su pestaña**, en orden: **1 · Datos**, que responde a
@@ -1033,18 +1037,21 @@ abajo:
   **3 · Modelo**, **4 · Mapa** y **5 · Peso**, que dice cuánto pesa cada variable en
   el modelo. Queda por llegar la exportación completa de cada ejecución.
 
-**¿Qué se puede cartografiar?** Tres cosas, cada una con su modelo:
+**¿Qué se puede cartografiar?** Cuatro cosas (desde el 30-11-2026; en inglés, *What
+to map:* · *Alpine wet meadow yes or no* · *By topography* · *By moisture* · *By
+topography and moisture*):
 
 | Opción | Categorías |
 |---|---|
 | **Borreguil sí o no** *(la que viene elegida)* | borreguil · no borreguil |
-| Humedad | húmedo · seco |
-| **Ambiente y humedad** | arroyo, laguna o ladera y, dentro de cada uno, húmedo o seco: `arroyo · húmedo`, `arroyo · seco`, `laguna · húmedo`, `laguna · seco`, `ladera · húmedo`, `ladera · seco` |
+| **Por topografía** | no borreguil · arroyo · laguna · ladera. Usa el modelo de sí o no, sin otro modelo: la topografía de cada píxel de borreguil sale de su cercanía a lagunas y cauces |
+| **Por humedad** | húmedo · seco |
+| **Por topografía y humedad** | arroyo, laguna o ladera y, dentro de cada una, húmedo o seco: `arroyo · húmedo`, `arroyo · seco`, `laguna · húmedo`, `laguna · seco`, `ladera · húmedo`, `ladera · seco` |
 
-Desde el 24-11-2026 no se ofrecen el **ambiente** ni la **pureza** solos. En el
-ambiente solo, el modelo no ve dónde están las lagunas ni los cauces y podía poner
-«laguna» lejos de cualquier laguna; en «Ambiente y humedad» el ambiente sale de la
-cercanía a lagunas y cauces. La pureza sola repetía la **pureza dentro del píxel**
+Desde el 24-11-2026 no hay un modelo que aprenda la **topografía** ni la **pureza**
+solas. Un modelo de topografía no ve dónde están las lagunas ni los cauces y podía poner
+«laguna» lejos de cualquier laguna; en «Por topografía» y en «Por topografía y humedad»
+la topografía sale siempre de la cercanía a lagunas y cauces. La pureza sola repetía la **pureza dentro del píxel**
 que se añade al mapa en **4 · Mapa**, y en un mismo mapa salían dos purezas
 distintas.
 
@@ -1065,25 +1072,25 @@ todavía no se haya revisado su tipo. Las probabilidades del mapa en dos pasos s
 `1 − p` para `no borreguil` y `p ×` la del tipo para cada tipo, con `p` la
 probabilidad de borreguil del modelo de sí o no.
 
-**Ambiente y humedad** da el tipo completo, y en él cada cosa sale de donde puede
+**Por topografía y humedad** da el tipo completo, y en él cada cosa sale de donde puede
 salir:
 
 - **El modelo** decide si cada píxel es borreguil y si es **húmedo o seco**. Por eso
   en **1 · Datos**, **2 · Tabla** y **3 · Modelo** se cuentan y se validan esas
   categorías (`no borreguil`, `húmedo`, `seco`), y solo hacen falta muestras de
   húmedo y de seco, no de las seis combinaciones.
-- **El ambiente** (arroyo, laguna o ladera) **no lo decide el modelo**: lo pone el
-  mapa por **cercanía de cada píxel a lagunas y cauces** (ver «El ambiente, por
-  cercanía», en el apartado del mapa). El ambiente dice *dónde está* el borreguil, y
+- **La topografía** (arroyo, laguna o ladera) **no la decide el modelo**: la pone el
+  mapa por **cercanía de cada píxel a lagunas y cauces** (ver «La topografía, por
+  cercanía», en el apartado del mapa). La topografía dice *dónde está* el borreguil, y
   eso no se ve dentro del píxel: un modelo que solo conoce las variables de cada
   píxel daba por «laguna» borreguiles que estaban a cientos de metros de cualquier
   laguna.
 
 La categoría del mapa es la compuesta («laguna · húmedo»). Las leyendas van por
-ambientes, cada uno con sus dos colores, **lo húmedo en un tono frío** (verde azulado
+topografías, cada una con sus dos colores, **lo húmedo en un tono frío** (verde azulado
 en el arroyo, azul en la laguna, verde oliva en la ladera) **y lo seco en uno cálido**
 (mostaza, naranja y teja); y debajo de la tabla de hectáreas va la suma de cada
-ambiente.
+topografía.
 
 **¿Qué puntos sirven como muestra?** Para lo que se haya elegido, la app cuenta:
 
@@ -1102,7 +1109,7 @@ puede descargar (`muestras_<nivel>.csv`).
 
 Cada categoría tiene un **código fijo**, el que llevará el mapa: 0 es siempre
 `no borreguil` y el resto sigue el orden de la app (por ejemplo, en borreguil sí o
-no con el ambiente: 1 arroyo, 2 laguna, 3 ladera; en ambiente y humedad: 1 y 2 el arroyo húmedo y el
+no con la topografía: 1 arroyo, 2 laguna, 3 ladera; en «Por topografía y humedad»: 1 y 2 el arroyo húmedo y el
 seco, 3 y 4 la laguna, 5 y 6 la ladera). No depende de qué categorías haya en cada
 ejecución.
 
@@ -1342,10 +1349,10 @@ probabilidad se reparte entre los tipos y `no borreguil` conserva la suya entera
 píxel con 0,400 de `no borreguil`, 0,350 de `húmedo` y 0,250 de `seco` saldría
 `no borreguil` teniendo 0,600 de serlo; y con seis tipos, peor.
 
-En **ambiente y humedad** estos dos pasos son los del modelo (borreguil o no, y
-húmedo o seco); el ambiente se añade después, en el mapa, por cercanía a lagunas y
+En **Por topografía y humedad** estos dos pasos son los del modelo (borreguil o no, y
+húmedo o seco); la topografía se añade después, en el mapa, por cercanía a lagunas y
 cauces. Las cifras de la validación y el peso de las variables son, por tanto, los
-de la humedad: el ambiente no entra en ellos.
+de la humedad: la topografía no entra en ellos.
 
 El umbral se elige encima de las cifras de la validación, porque de él salen esas
 cifras, el mapa y el peso de las variables. Cambiarlo no vuelve a entrenar nada:
@@ -1395,7 +1402,7 @@ con la semilla), las dos cosas, o no compensar. **No se generan muestras
 artificiales.** Con cualquiera de ellas se valida con todas las muestras.
 
 Hay un modelo por cada opción: puedes tener entrenados a la vez el de borreguil sí o
-no, el de humedad y el de ambiente y humedad. Si después cambias las
+no, el de humedad y el de «Por topografía y humedad». Si después cambias las
 muestras o las variables, la app avisa de que el modelo es de la tabla anterior
 hasta que vuelvas a entrenar.
 
@@ -1419,7 +1426,7 @@ los puntos a todos**, es decir, con el doble:
 
 | Si de la mitad a todos el acierto… | La app dice | Qué hacer |
 |---|---|---|
-| sube **0,010 o más** | **Todavía sube** | Con el doble de puntos que ahora, cabe esperar que suba algo parecido, o algo menos. Busca sobre todo en las zonas y los ambientes con pocos puntos, borreguiles y ausencias |
+| sube **0,010 o más** | **Todavía sube** | Con el doble de puntos que ahora, cabe esperar que suba algo parecido, o algo menos. Busca sobre todo en las zonas y las topografías con pocos puntos, borreguiles y ausencias |
 | sube menos de 0,010 | **Ya casi no sube** | Más puntos parecidos apenas cambiarán el mapa. Si el acierto es bajo, lo que falta no es cantidad: revisa las muestras mal clasificadas, busca puntos de sitios distintos o prueba otras variables |
 
 Con los 948 puntos del mapa de Sierra Nevada, el AUC pasa de 0,959 (un cuarto de los
@@ -1495,7 +1502,7 @@ clasifican los píxeles cuyo centro cae dentro.
 borreguil muy húmedo, y el modelo la puede dar por borreguil. Con **Quitar el agua de
 laguna** (viene marcado; solo si el mapa tiene `no borreguil`), los píxeles de agua que
 se ven en Sentinel-2 (NDWI medio de verano mayor de 0,05, pendiente menor de 15° y
-manchas de 3 píxeles o más: la misma agua que usa el ambiente por cercanía) pasan a
+manchas de 3 píxeles o más: la misma agua que usa la topografía por cercanía) pasan a
 `no borreguil`. El agua se guarda en `agua_de_laguna.tif` y la ficha del mapa dice
 cuántas hectáreas se han quitado. Las probabilidades del modelo no cambian; la de la
 categoría elegida pasa a ser la de `no borreguil`.
@@ -1536,14 +1543,14 @@ los píxeles vecinos. Tampoco distingue poco verde muy vivo de mucho verde apaga
 > ocupa una cuarta parte de sus píxeles. Su verde sí se puede ver, pinchando el píxel
 > o en el fichero del verde estimado.
 
-*El ambiente, por cercanía a lagunas y cauces.* En **ambiente y humedad** y en
-**borreguil sí o no**. En el de sí o no lo da la casilla **Decir el ambiente de cada
-píxel de borreguil (arroyo, laguna o ladera)**, marcada de entrada: el modelo decide
+*La topografía, por cercanía a lagunas y cauces.* En **Por topografía y humedad** y en
+**Por topografía** (desde el 30-11-2026; antes era una casilla de «Borreguil sí o no»).
+En «Por topografía», el modelo de sí o no decide
 si hay borreguil y cada píxel de borreguil sale en el mapa como **arroyo**,
 **laguna** o **ladera** (códigos 1, 2 y 3; 0 sigue siendo «no borreguil»). No hace falta ningún punto con el tipo revisado, y la
-superficie de borreguil es la misma que sin la casilla: solo se reparte por ambiente.
+superficie de borreguil es la misma que en «Borreguil sí o no»: solo se reparte por topografía.
 Las probabilidades siguen siendo las del modelo (no borreguil, borreguil). En el
-desplegable **Ambiente (arroyo, laguna o ladera): por cercanía a lagunas y cauces**,
+desplegable **Topografía (arroyo, laguna o ladera): por cercanía a lagunas y cauces**,
 antes de hacer el mapa, están las distancias de la regla:
 
 1. **laguna**, si el píxel está cerca de una laguna;
@@ -1570,11 +1577,11 @@ Qué fiabilidad tiene. La laguna es lo más seguro: sale solo junto a una laguna
 capa o al agua que se ve. Los cauces son los que hay dibujados en OpenStreetMap: en
 Sierra Nevada están bien, pero un arroyo que no esté dibujado no cuenta. Por eso el mapa lleva una capa, **Lagunas y cauces**, con
 lo que se ha tomado por laguna y por cauce: si ahí falta una laguna o sobra un cauce,
-el ambiente de alrededor saldrá mal. Todo lo que no queda cerca de una laguna ni de un
+la topografía de alrededor saldrá mal. Todo lo que no queda cerca de una laguna ni de un
 cauce es **ladera**, también lo que el modelo dé por borreguil sin serlo.
 
 Debajo del mapa, una tabla compara, en las muestras de borreguil que caen dentro, el
-ambiente por cercanía con el que revisaste: sirve para ajustar las distancias. Si las
+topografía por cercanía con la que revisaste: sirve para ajustar las distancias. Si las
 cambias, el mapa avisa de que es de otras; rehacerlo no vuelve a leer nada.
 
 > ℹ️ Una laguna que quede justo fuera del rectángulo del mapa solo cuenta si está en
@@ -1585,21 +1592,21 @@ directamente en QGIS:
 
 | Fichero | Contenido |
 |---|---|
-| `mapa_<nivel>_categoria.tif` | El **código** de la categoría de cada píxel (255 = sin dato), decidida con la regla y el umbral de **3 · Modelo**. Lleva dentro los colores, la lista de códigos y el umbral. En ambiente y humedad es la categoría compuesta (el ambiente por cercanía con la humedad del modelo) y lleva también la regla del ambiente; en borreguil sí o no con el ambiente, 0 no borreguil, 1 arroyo, 2 laguna, 3 ladera |
+| `mapa_<nivel>_categoria.tif` | El **código** de la categoría de cada píxel (255 = sin dato), decidida con la regla y el umbral de **3 · Modelo**. Lleva dentro los colores, la lista de códigos y el umbral. En «Por topografía y humedad» es la categoría compuesta (la topografía por cercanía con la humedad del modelo) y lleva también la regla de la topografía; en borreguil sí o no con la topografía, 0 no borreguil, 1 arroyo, 2 laguna, 3 ladera |
 | `mapa_<nivel>_probabilidad_maxima.tif` | La **probabilidad**, de 0 a 1, de la categoría elegida. Es la confianza del modelo en ese píxel |
 | `mapa_<nivel>_probabilidad_por_categoria.tif` | Una banda por categoría, con su nombre: la probabilidad de cada una |
 | `mapa_<nivel>_probabilidad_borreguil.tif` | La **probabilidad de ser borreguil**, del tipo que sea: la suma de la de los tipos. Con el umbral, da el mapa de borreguil sí o no. Solo si el modelo tiene la clase `no borreguil` |
 | `mapa_<nivel>_pureza.tif` | La **pureza dentro de cada píxel de borreguil**, como código: 1 puro, 2 mixto-agua, 3 mixto-roca (255 = no es borreguil o no hay dato). Solo si se pidió |
 | `mapa_<nivel>_verde_estimado.tif` | Cuánto **verde** hay dentro de cada píxel, de 0 a 1, estimado con su NDVI. De todos los píxeles, sean o no borreguil. Solo si se pidió la pureza |
-| `mapa_<nivel>_ambiente.tif` | El **ambiente por cercanía** de cada píxel, como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). De todos los píxeles, sean o no borreguil. Solo con el ambiente por cercanía (ambiente y humedad, o borreguil sí o no con su casilla) |
-| `mapa_<nivel>_distancias_ambiente.tif` | Tres bandas, en metros: la distancia de cada píxel al agua de una laguna, a una laguna de la capa (hasta 1 km) y a un cauce. De ellas sale el ambiente. Solo con el ambiente por cercanía (ambiente y humedad, o borreguil sí o no con su casilla) |
-| `mapa_<nivel>_lagunas_y_cauces.tif` | Lo que se ha tomado por laguna y por cauce: 1 agua de laguna (Sentinel-2), 2 cauce, 3 laguna de la capa. Solo con el ambiente por cercanía (ambiente y humedad, o borreguil sí o no con su casilla) |
+| `mapa_<nivel>_topografia.tif` | La **topografía por cercanía** de cada píxel, como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). De todos los píxeles, sean o no borreguil. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
+| `mapa_<nivel>_distancias_topografia.tif` | Tres bandas, en metros: la distancia de cada píxel al agua de una laguna, a una laguna de la capa (hasta 1 km) y a un cauce. De ellas sale la topografía. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
+| `mapa_<nivel>_lagunas_y_cauces.tif` | Lo que se ha tomado por laguna y por cauce: 1 agua de laguna (Sentinel-2), 2 cauce, 3 laguna de la capa. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_codigos.csv` | Qué categoría es cada código, con su color y su superficie |
 
 Los ficheros casan entre sí exactamente: un píxel es borreguil en el mapa de
 categorías si, y solo si, su valor en el de probabilidad de borreguil llega al umbral.
-En ambiente y humedad, además, el ambiente es el que sale de aplicar la regla a las
-distancias guardadas, y la categoría es ese ambiente con la humedad del modelo. Ahí
+En «Por topografía y humedad», además, la topografía es la que sale de aplicar la regla a las
+distancias guardadas, y la categoría es esa topografía con la humedad del modelo. Ahí
 las probabilidades siguen siendo las del modelo: de `no borreguil`, de `húmedo` y de
 `seco`.
 
@@ -1614,8 +1621,8 @@ dentro versiones reducidas, que QGIS y el visor usan para dibujarlos deprisa cua
 se ven de lejos; los datos a tamaño real no cambian.
 
 *Verlo.* Debajo aparecen la superficie clasificada, la probabilidad media, las
-hectáreas de cada categoría (en ambiente y humedad, también la suma de cada
-ambiente; y, si se pidió, las de borreguil puro y mixto) y un visor sobre la
+hectáreas de cada categoría (en «Por topografía y humedad», también la suma de cada
+topografía; y, si se pidió, las de borreguil puro y mixto) y un visor sobre la
 ortofoto. Las capas se encienden y se
 apagan en el **recuadro de arriba a la derecha del mapa**:
 
@@ -1625,14 +1632,14 @@ apagan en el **recuadro de arriba a la derecha del mapa**:
 | **Probabilidad máxima** | La probabilidad de la categoría elegida en cada píxel, **sea la que sea**. De oscuro (el modelo duda) a claro (está seguro) |
 | **Probabilidad de borreguil** | La suma de la probabilidad de los tipos: donde llega al umbral, el mapa pone borreguil. **Es la capa para ver dónde hay borreguil.** Solo si el modelo tiene la clase `no borreguil` |
 | **Pureza dentro del píxel** | De cada píxel de borreguil, si es puro o está mezclado con agua o con roca. Solo si se pidió al hacer el mapa |
-| **Lagunas y cauces** | Lo que se ha tomado por laguna y por cauce para poner el ambiente: en turquesa, el agua de laguna que ve Sentinel-2; en azul, los cauces; en rosa, las lagunas de la capa. No tiene bloque en la leyenda del mapa: sus colores van en el texto de debajo. Solo con el ambiente por cercanía (ambiente y humedad, o borreguil sí o no con su casilla). **Es la capa para comprobar el ambiente** |
+| **Lagunas y cauces** | Lo que se ha tomado por laguna y por cauce para poner la topografía: en turquesa, el agua de laguna que ve Sentinel-2; en azul, los cauces; en rosa, las lagunas de la capa. No tiene bloque en la leyenda del mapa: sus colores van en el texto de debajo. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía»). **Es la capa para comprobar la topografía** |
 | **Probabilidad de «…»** | Aparece al elegir una categoría en **Ver también la probabilidad de una categoría**, encima del mapa: la probabilidad que el modelo le da en cada píxel, la elija o no. Sirve para ver dónde ve ese tipo de borreguil y las zonas de transición |
 
 La leyenda, abajo a la izquierda, lleva los colores de las categorías y la escala de
 la probabilidad (de 0 a 1). Las muestras no se pintan en este visor, para ver solo lo
 que dice el modelo; están en el mapa pequeño de la zona, el de antes de lanzar el mapa,
-que lleva la misma leyenda de colores para los puntos. En ambiente y humedad la leyenda
-va **por ambientes**: una línea para cada uno (arroyo, laguna, ladera) y, al lado, sus
+que lleva la misma leyenda de colores para los puntos. En «Por topografía y humedad» la leyenda
+va **por topografías**: una línea para cada una (arroyo, laguna, ladera) y, al lado, sus
 dos colores, el frío para húmedo y el cálido para seco.
 
 > 💡 La **probabilidad máxima no dice dónde hay borreguil**: dice lo seguro que está
@@ -1652,9 +1659,9 @@ recarga el mapa: conserva el zoom y las capas que tuvieras encendidas.
 **Pinchando en cualquier píxel** del mapa aparece debajo su categoría, su
 probabilidad, la de ser borreguil (junto al umbral), el verde que se estima que tiene
 dentro (y la pureza que sale de ese verde, si es borreguil) y la probabilidad de las
-demás categorías, y el píxel queda marcado en rojo. Con el ambiente por cercanía dice además
-su ambiente y a cuántos metros está del agua de una laguna, de una laguna
-de la capa y de un cauce: así se ve por qué ha salido de ese ambiente.
+demás categorías, y el píxel queda marcado en rojo. Con la topografía por cercanía dice además
+su topografía y a cuántos metros está del agua de una laguna, de una laguna
+de la capa y de un cauce: así se ve por qué ha salido de esa topografía.
 
 > ⚠️ Que el mapa coincida con las muestras **no mide su acierto**: el modelo final
 > se entrenó con ellas. El acierto esperable es el de la validación por zonas del
@@ -1865,7 +1872,7 @@ Para reportar un fallo, incluye tu sistema operativo, la configuración usada y
   8 de cada 10 borreguiles y ve mal el agua ([§10](#10-clasificación-jerárquica-del-tipo)).
 - **La altitud pesa mucho** y su rango absoluto cambia entre cordilleras.
 - **El tipo de los puntos es una propuesta con reglas de Sierra Nevada**: la humedad
-  usa un umbral fijo y, fuera de Sierra Nevada, el ambiente no tiene capa de lagunas
+  usa un umbral fijo y, fuera de Sierra Nevada, la topografía no tiene capa de lagunas
   ni de ríos. Allí conviene revisarlo ([Transferir a otras montañas](#transferir-a-otras-montañas)).
 - **Dependencia de servicios externos**: Earth Engine, Planetary Computer, OSM e
   IGN pueden fallar o cambiar.

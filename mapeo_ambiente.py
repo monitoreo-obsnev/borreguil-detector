@@ -65,7 +65,7 @@ def params(valores=None):
     try:
         q = {k: float(v) for k, v in q.items()}
     except (TypeError, ValueError):
-        raise ValueError('el ambiente por cercanía necesita números: '
+        raise ValueError('la topografía por cercanía necesita números: '
                          + ', '.join(DEFECTO)) from None
     for k, (desde, hasta) in LIMITES.items():
         if not (math.isfinite(q[k]) and desde <= q[k] <= hasta):

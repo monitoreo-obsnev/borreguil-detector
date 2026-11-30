@@ -455,7 +455,7 @@ def guion(lang):
     # «2 · Revisar» como en la demo (27-11-2026): arriba de la lista, cuántos hay
     # revisados aquí (los que llegan con etiqueta de campo siguen «sin revisar» hasta que
     # se miran, como en la demo: «Revisados 3 de 20» con los 20 con etiqueta)
-    comprobar(hay(at, T(f'Revisados 0 de {len(base)}', f'Reviewed 0 of {len(base)}')),
+    comprobar(hay(at, T(f'Puntos revisados: 0 de {len(base)}', f'Points reviewed: 0 of {len(base)}')),
               'la lista dice cuántos puntos hay revisados', str([t[:60] for t in textos(at)
                                                                  if 'evis' in t][:3]))
     # Sin nada marcado en la tabla hay siempre un punto abierto: el primero de la lista
@@ -473,6 +473,16 @@ def guion(lang):
     comprobar(len(control(at, 'radio', 'rev_lista').options) == len(base)
               and control(at, 'radio', 'rev_lista').value == punto_abierto(at),
               'con «Todos» la lista tiene todos los puntos y el abierto sigue marcado')
+    # «Probabilidad, de menos a más» (30-11-2026): todos, del menos probable al más
+    control(at, 'button_group', 'rev_filtro').set_value('prob')
+    at.run()
+    # cada fila de la lista lleva su probabilidad en %, en cursiva: «*52 %*»
+    import re as _re
+    _pcts = [int(m.group(1)) for o in control(at, 'radio', 'rev_lista').options
+             for m in [_re.search(r'\*(\d+) %\*', str(o))] if m]
+    comprobar(len(_pcts) == len(base) and _pcts == sorted(_pcts),
+              'con «Probabilidad, de menos a más» la lista va del menos probable al más',
+              str(_pcts[:6]))
     control(at, 'button_group', 'rev_filtro').set_value('dudosos')
     at.run()
     # Por defecto, el modelo de partida, y la pantalla lo dice
@@ -552,7 +562,7 @@ def guion(lang):
     # su número)
     _cuenta_amb = Counter(bp._txt(r.get('ambiente')) for r in at.session_state['rows']
                           if pp.is_borreguil_decision(r.get('decision', '')))
-    comprobar(all(hay(at, f'>{t}</span>') for t in (T('Ambiente', 'Environment'),
+    comprobar(all(hay(at, f'>{t}</span>') for t in (T('Topografía', 'Topography'),
                                                     T('Humedad', 'Moisture'),
                                                     T('Pureza', 'Purity')))
               and all(hay(at, f'{i18n_valor(v, en)} {n}</span>')
@@ -929,14 +939,14 @@ def guion(lang):
     comprobar(bool(r.get('tipo_revisado_fecha')) and r.get('method') == 'orthophoto',
               'queda la fecha de la revisión, y que se hizo con la ortofoto')
     comprobar(any(T('marcado como borreguil verificado', 'marked as a verified alpine wet meadow') in m
-                  and T('Tipo revisado: ambiente, humedad, pureza.',
-                        'Type reviewed: environment, moisture, purity.') in m for m in msgs),
+                  and T('Tipo revisado: topografía, humedad, pureza.',
+                        'Type reviewed: topography, moisture, purity.') in m for m in msgs),
               'un solo aviso con las dos cosas: verificado y tipo revisado',
               str([m[:120] for m in msgs if 'erifi' in m][:2]))
     # (al guardar se recalculan las decisiones: el punto sin datos ya no cuenta como
     # borreguil, así que el total se cuenta ahora)
     # (desde el 27-11-2026, «Revisados N de M», arriba de la lista)
-    comprobar(hay(at, T(f'Revisados 1 de {len(base)}', f'Reviewed 1 of {len(base)}')),
+    comprobar(hay(at, T(f'Puntos revisados: 1 de {len(base)}', f'Points reviewed: 1 of {len(base)}')),
               'el contador pasa a 1 revisado',
               str([x[:60] for x in textos(at) if 'evisados' in x or 'eviewed' in x][:3]))
     df = tabla_principal(at)
@@ -949,7 +959,7 @@ def guion(lang):
     gj = json.loads((work / 'puntos.geojson').read_text(encoding='utf-8'))
     props = {f['properties']['ID']: f['properties'] for f in gj['features']}
     comprobar(props[r['ID']]['moisture'] == bp.TIPO_EN[nueva_hum]
-              and props[r['ID']]['environment'] == bp.TIPO_EN[r1['ambiente']]
+              and props[r['ID']]['topography'] == bp.TIPO_EN[r1['ambiente']]
               and props[r['ID']]['method'] == 'orthophoto' and props[r['ID']]['presence'] == 1,
               'puntos.geojson lleva la revisión con las columnas de la plantilla')
     # «Guardar y siguiente punto» (la demo, 27-11-2026): se desmarca la tabla y se abre
@@ -1081,11 +1091,16 @@ def guion(lang):
               'sí o no: cuenta los puntos de campo, sin preguntar quién decide',
               str(clases_del_mapeo(at)))
     opciones = list(control(at, 'selectbox', 'mrf_nivel').options)
-    comprobar(len(opciones) == 3
-              and not any(o.startswith(('Ambiente (', 'Pureza (', 'Environment (', 'Purity ('))
-                          for o in opciones),
-              'el desplegable ofrece sí o no, humedad, y ambiente y humedad (sin «Ambiente» '
-              'ni «Pureza» solos)', str(opciones))
+    # (30-11-2026, la autora: «What to map:», con sí o no, por topografía, por humedad
+    # y por topografía y humedad)
+    comprobar(opciones == [T('Borreguil sí o no', 'Alpine wet meadow yes or no'),
+                           T('Por topografía', 'By topography'),
+                           T('Por humedad', 'By moisture'),
+                           T('Por topografía y humedad', 'By topography and moisture')]
+              and control(at, 'selectbox', 'mrf_nivel').label
+              == T('Qué quieres cartografiar:', 'What to map:'),
+              'el desplegable «What to map:» ofrece sí o no, por topografía, por humedad, y '
+              'por topografía y humedad', str(opciones))
     control(at, 'selectbox', 'mrf_nivel').select('humedad')
     at.run()
     sin_error(at, 'G2')
@@ -1134,12 +1149,12 @@ def guion(lang):
               and sum(vistas.values()) == 5,
               'ambiente y humedad: se cuentan húmedo, seco y la ausencia, como en «Humedad»',
               str(vistas))
-    comprobar(hay(at, T('La humedad, de los borreguiles con la humedad revisada; el ambiente '
-                        'lo pone el mapa por cercanía a lagunas y cauces.',
+    comprobar(hay(at, T('La humedad, de los borreguiles con la humedad revisada; la topografía '
+                        'la pone el mapa por cercanía a lagunas y cauces.',
                         'The moisture, from the alpine wet meadows whose moisture has been reviewed; '
-                        'the environment is set by the map from proximity to lakes and '
+                        'the topography is set by the map from proximity to lakes and '
                         'watercourses.')),
-              'y se explica que el ambiente no sale del modelo')
+              'y se explica que la topografía no sale del modelo')
     control(at, 'selectbox', 'mrf_nivel').select('ambiente_humedad')
     at.run()
     comprobar(hay(at, T('1 · Datos · faltan muestras', '1 · Data · not enough samples')),
@@ -1456,7 +1471,7 @@ def guion(lang):
         restos = [t[:70] for t in visibles
                   if any(p in t for p in ('Revisar el tipo', 'Guardar tipo', 'Deshacer',
                                           'a revisar', 'Tipo revisado', 'sin cambio',
-                                          'Ambiente', 'Humedad', 'Pureza'))]
+                                          'Ambiente', 'Topografía', 'Humedad', 'Pureza'))]
         comprobar(not restos, 'sin restos en español en el panel de revisión', str(restos))
 
 
@@ -3310,7 +3325,7 @@ def _pasos_del_mapa(at, T, en):
                   'y se dice con qué regla y con qué cauces se ha puesto: del relieve, porque '
                   'OpenStreetMap no respondió')
         dentro_c = [m for m in m_c['muestras'] if m.get('ambiente') and m.get('ambiente_mapa')]
-        rev = tabla_con_columna(at, 'Ambiente revisado', 'Reviewed environment')
+        rev = tabla_con_columna(at, 'Topografía revisada', 'Reviewed topography')
         comprobar(dentro_c and rev is not None and len(rev) == 3
                   and int(rev.iloc[:, 1:].to_numpy().sum()) == len(dentro_c)
                   and hay(at, T(f'De las **{len(dentro_c)} muestras** de borreguil',
@@ -3340,7 +3355,7 @@ def _pasos_del_mapa(at, T, en):
                   'la probabilidad por categoría es la de las tres del modelo', str(opciones))
         desc = [d.proto.label for d in at.get('download_button')]
         comprobar(all(any(x in d for d in desc) for x in (
-            'mapa_ambiente_humedad_ambiente.tif', 'mapa_ambiente_humedad_distancias_ambiente.tif',
+            'mapa_ambiente_humedad_topografia.tif', 'mapa_ambiente_humedad_distancias_topografia.tif',
             'mapa_ambiente_humedad_lagunas_y_cauces.tif')),
             'se pueden descargar el ambiente, las distancias y lo tomado por laguna y cauce')
         # pinchar el píxel de la muestra: dice su ambiente y a cuánto está de cada cosa
@@ -3350,7 +3365,7 @@ def _pasos_del_mapa(at, T, en):
         at.run()
         sin_error(at, 'P15 · píxel')
         comprobar(q0['ambiente'] in ('arroyo', 'laguna', 'ladera')
-                  and hay(at, T('Ambiente: ', 'Environment: ') + i18n_valor(q0['ambiente'], en))
+                  and hay(at, T('Topografía: ', 'Topography: ') + i18n_valor(q0['ambiente'], en))
                   and hay(at, T(f"a {q0['distancias']['cauce']:.0f} m de un cauce",
                                 f"{q0['distancias']['cauce']:.0f} m from a watercourse"))
                   and 110 <= q0['distancias']['agua'] <= 135
@@ -3579,15 +3594,48 @@ def guion_sin_puntos(lang):
 
     print('  Z2 · una ejecución que se detiene a medias')
     resolver = sa.resolve
-    sa.resolve = lambda *a, **k: (None, None)          # el área no se encuentra
+    buscados = []                                       # los nombres que se buscan
+    sa.resolve = lambda *a, **k: (buscados.append(a), (None, None))[1]  # no se encuentra
     try:
         [r for r in at.radio if str(r.value).startswith('📁')][0].set_value(
             '🎲  Generar aleatoriamente en el área')
-        [r for r in at.radio if str(r.value).startswith('⨯')][0].set_value(
-            '🔤  Nombre del área protegida')
+        # «Áreas protegidas», con un desplegable para buscarla por nombre (OpenStreetMap)
+        # o por código WDPA (la autora, 30-11-2026)
+        zm = [r for r in at.radio if str(r.value).startswith('⨯')][0]
+        comprobar(list(zm.options) == [
+            T('Áreas protegidas', 'Protected areas'),
+            T('Subir o dibujar un polígono', 'Upload or draw a polygon'),
+            T('Alrededor de los puntos', 'Around the points')],
+                  'Tu zona: «Áreas protegidas», subir o dibujar, y alrededor de los puntos',
+                  str(zm.options))
+        zm.set_value('🛡  Área protegida (nombre o código WDPA)')
         at.run()
-        at.text_input(key='nombre_zona').set_value('un sitio que no existe')
+        por = at.selectbox(key='zona_protegida_por')
+        comprobar(list(por.options) == [
+            T('Por nombre (OpenStreetMap)', 'Area by name (OSM)'),
+            T('Por código WDPA', 'Area by code (WDPA)')]
+                  and str(por.value).startswith('🔤'),
+                  'el desplegable: por nombre (de entrada) o por código WDPA',
+                  str(por.options))
+        # elegida en la lista de sugerencias: se busca ESA área por su número de OSM (un
+        # nombre por idioma: la búsqueda de la zona se guarda en caché entre pasadas)
+        _parque = T('Parque Nacional de Sierra Nevada', 'Sierra Nevada National Park')
+        at.session_state['buscar_area_osm'] = {'eleccion': {
+            'texto': _parque, 'osm': 'R4829086', 'lugar': 'Andalucía, España'}}
         at.run()
+        comprobar(any(a[2:3] == (f'osm:R4829086|{_parque}',) for a in buscados),
+                  'el área elegida en la lista se busca por su número de OpenStreetMap',
+                  str(buscados[-3:]))
+        # el nombre escrito sin elegir ninguna sugerencia (Intro). El simulador no guarda
+        # lo del buscador de una ejecución a otra (el navegador sí): se pone en cada una.
+        _no_existe = {'eleccion': {'texto': T('un sitio que no existe',
+                                              'a place that does not exist'),
+                                   'osm': None, 'lugar': ''}}
+        at.session_state['buscar_area_osm'] = _no_existe
+        at.run()
+        comprobar(any(a[2:3] == (_no_existe['eleccion']['texto'],) for a in buscados),
+                  'el nombre escrito sin elegir se busca tal cual', str(buscados[-3:]))
+        at.session_state['buscar_area_osm'] = _no_existe
         b = at.button(key='analizar')
         comprobar(not b.disabled, 'con un nombre de área se puede lanzar la generación')
         b.click()
@@ -3808,9 +3856,10 @@ def guion_anadir(lang):
         sin_error(at, 'M1')
         # (27-11-2026, la demo: una casilla debajo del mapa)
         tg = control(at, 'checkbox', 'modo_anadir')
-        comprobar(tg is not None and tg.value is False and boton(at, 'mapa_si') is None
-                  and 'last_clicked' not in VISORES['mainmap']['devuelve'],
-                  'el modo de añadir viene apagado: el mapa no recoge clics ni hay botones')
+        # (desde el 30-11-2026 el mapa recoge también los clics fuera de los puntos, para
+        # quitar la selección; pero sin el modo de añadir no salen los botones de contestar)
+        comprobar(tg is not None and tg.value is False and boton(at, 'mapa_si') is None,
+                  'el modo de añadir viene apagado: no hay botones para contestar')
 
         # 1 · se enciende y se pincha en un sitio sin puntos: «aquí hay borreguil»
         lon0, lat0 = base[0]['lon'] + 0.004, base[0]['lat'] + 0.003
@@ -3949,11 +3998,12 @@ def guion_anadir(lang):
         control(at, 'checkbox', 'modo_anadir').set_value(False)
         at.run()
         sin_error(at, 'M7')
-        comprobar(boton(at, 'mapa_deshacer') is None
-                  and 'last_clicked' not in VISORES['mainmap']['devuelve']
+        # (el mapa sigue recogiendo clics desde el 30-11-2026, pero solo para quitar la
+        # selección: sin el modo de añadir, pinchar no añade nada)
+        comprobar(boton(at, 'mapa_deshacer') is None and boton(at, 'mapa_si') is None
                   and [r['ID'] for r in filas(at) if str(r.get('ID')).startswith('mapa_')]
                   == ['mapa_1'],
-                  'apagado, el mapa ya no recoge clics y lo añadido sigue')
+                  'apagado, ya no se añaden puntos al pinchar y lo añadido sigue')
         # (27-11-2026, la demo: la leyenda dice solo «Borreguil» y «No borreguil», los
         # dos colores de los puntos; el aro blanco es del punto elegido)
         html = VISORES['mainmap']['html']

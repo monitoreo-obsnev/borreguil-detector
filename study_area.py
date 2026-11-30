@@ -20,7 +20,7 @@ puede fallar con "ufunc 'create_collection' not supported". Las utilidades
 `_shape_safe` y `_merge_polys` degradan a la caja envolvente (bbox) en ese caso en
 lugar de romper. La solución de raíz es `pip install -U "shapely>=2.0.7"`.
 """
-import os, json, requests
+import os, json, re, requests
 from pathlib import Path
 from shapely.geometry import shape as shp_shape, box as shp_box
 
@@ -218,6 +218,57 @@ def fetch_nominatim(name_or_query, limit=8):
     return (geom, best) if geom is not None else (None, None)
 
 
+# El área elegida en la lista de sugerencias de la app (30-11-2026, la autora: «que la
+# opción de OSM te salga con el desplegable de las opciones cuando vas escribiendo»). Las
+# sugerencias las da Photon (photon.komoot.io, hecho para buscar mientras se escribe; el
+# Nominatim público no permite autocompletar). Al elegir una, se busca ESA (su tipo y su
+# número de OpenStreetMap: R relación, W vía) con una sola consulta a Nominatim, y no
+# otra con un nombre parecido. Viaja en el nombre como «osm:R4829086|Parque Nacional…».
+_OSM_REF = re.compile(r'^[RW]\d{1,12}$')
+
+
+def nombre_con_osm(nombre, osm_ref):
+    """El nombre tal como se pasa a resolve(): con el área de OpenStreetMap elegida en la
+    lista («osm:R4829086|nombre») o, si no se eligió ninguna, el nombre sin más."""
+    nombre = (nombre or '').strip()
+    if osm_ref and _OSM_REF.match(str(osm_ref)) and nombre:
+        return f'osm:{osm_ref}|{nombre}'
+    return nombre
+
+
+def separar_osm(name):
+    """(referencia de OpenStreetMap o None, nombre) de un nombre de nombre_con_osm."""
+    name = (name or '').strip()
+    if name.startswith('osm:') and '|' in name:
+        ref, texto = name[4:].split('|', 1)
+        if _OSM_REF.match(ref):
+            return ref, texto.strip()
+    return None, name
+
+
+def fetch_nominatim_osm(osm_ref):
+    """El polígono de un elemento de OpenStreetMap (p. ej. «R4829086») desde Nominatim.
+    Devuelve (geom, info) o (None, None) si no se encuentra o no es un polígono."""
+    if not _OSM_REF.match(str(osm_ref or '')):
+        return None, None
+    try:
+        r = requests.get('https://nominatim.openstreetmap.org/lookup',
+                         params={'osm_ids': osm_ref, 'format': 'json',
+                                 'polygon_geojson': 1, 'extratags': 1},
+                         headers=HEADERS, timeout=30)
+        r.raise_for_status()
+        results = r.json()
+    except Exception:
+        return None, None
+    for res in results or []:
+        gj = res.get('geojson') or {}
+        if gj.get('type') in ('Polygon', 'MultiPolygon'):
+            geom = _shape_safe(gj)
+            if geom is not None:
+                return geom, res
+    return None, None
+
+
 # ======================================================================
 # WDPA: API Protected Planet (con token)
 # ======================================================================
@@ -340,7 +391,15 @@ def resolve(study_area_arg, wdpa_id=None, name=None, wdpa_token=None, use_gee=Fa
                                    wdpa_id=wdpa_id, query=known,
                                    name=(meta or {}).get('display_name', ''))
 
-    # 3) Nombre libre
+    # 3) El área elegida en la lista de sugerencias (por su número de OpenStreetMap) y, si
+    #    no, el nombre libre
+    osm_ref, name = separar_osm(name)
+    if osm_ref:
+        geom, meta = fetch_nominatim_osm(osm_ref)
+        if geom is not None:
+            return geom, _info(geom, source='OpenStreetMap (Nominatim)', query=name,
+                               name=(meta or {}).get('display_name', '') or name,
+                               osm_id=osm_ref)
     if name:
         geom, meta = fetch_nominatim(name)
         if geom is not None:

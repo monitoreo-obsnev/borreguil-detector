@@ -623,7 +623,7 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
         solo_ambiente = nivel_c == mr.NIVEL_SI_NO == mod.get('nivel') and 0 in codigos
         if not solo_ambiente and (mr.nivel_por_cercania(nivel_c) is None
                                   or mr.nivel_del_modelo(nivel_c) != mod.get('nivel')):
-            raise ValueError('el ambiente por cercanía es para un nivel combinado, con el '
+            raise ValueError('la topografía por cercanía es para un nivel combinado, con el '
                              'modelo de su nivel de dentro, o para el de borreguil sí o no')
         par_amb = ma.params(ambiente.get('params'))
         capa_cauces, leer_relieve = ambiente.get('cauces'), ambiente.get('relieve')
@@ -632,7 +632,7 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
             [ma.VARIABLE_RELIEVE] if del_bloque else [])
         faltan = [b for b in hacen_falta if b not in bandas]
         if faltan:
-            raise ValueError('para el ambiente por cercanía hacen falta también las '
+            raise ValueError('para la topografía por cercanía hacen falta también las '
                              'variables: ' + ', '.join(faltan))
         i_ndwi, i_pend = bandas.index(ma.VARIABLE_AGUA), bandas.index(ma.VARIABLE_PENDIENTE)
         if solo_ambiente:
@@ -825,7 +825,7 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
             f_amb.etiquetas(CATEGORIAS='; '.join(f'{c} = {n}' for n, c in cod_amb.items()),
                             SIN_DATO=str(SIN_DATO_CLASE), REGLA=ma.frase(par_amb),
                             **{k.upper(): str(v) for k, v in par_amb.items()})
-            f_amb.nombre_banda(1, 'ambiente por cercania (codigo)')
+            f_amb.nombre_banda(1, 'topografia por cercania (codigo)')
             f_amb.escribir(amb, 1)
             f_dist = nuevo('distancias', bandas=3, sin_dato=float('nan'))
             for i, (d, que) in enumerate(((d_agua, 'al agua de una laguna (Sentinel-2)'),

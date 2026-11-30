@@ -161,13 +161,13 @@ props = {f['properties']['ID']: f['properties'] for f in gj['features']}
 # que ha revisado una persona
 p0, p3 = props['campo_0'], props['campo_3']
 comprobar(p0.get('presence') == 1
-          and (p0.get('environment'), p0.get('moisture'), p0.get('purity'))
+          and (p0.get('topography'), p0.get('moisture'), p0.get('purity'))
           == ('lake', 'dry', 'mixed-rock')
           and props['campo_5'].get('presence') == 0 and props['campo_2'].get('doubtful') == 1
-          and (p3.get('environment'), p3.get('moisture'), p3.get('purity'))
+          and (p3.get('topography'), p3.get('moisture'), p3.get('purity'))
           == (None, 'dry', 'pure'),
           'puntos.geojson lleva las etiquetas tal como quedaron (columnas de la plantilla)',
-          str({k: {c: props[k].get(c) for c in ('presence', 'doubtful', 'environment',
+          str({k: {c: props[k].get(c) for c in ('presence', 'doubtful', 'topography',
                                                  'moisture', 'purity')}
                for k in ('campo_0', 'campo_2', 'campo_3', 'campo_5')}))
 comprobar(not any(set(p) & set(bp.FEATURES_RF_COMBO) for p in props.values()),

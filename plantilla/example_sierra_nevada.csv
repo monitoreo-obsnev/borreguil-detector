@@ -1,4 +1,4 @@
-id,lon,lat,presence,doubtful,environment,moisture,purity,method,date,observer,notes
+id,lon,lat,presence,doubtful,topography,moisture,purity,method,date,observer,notes
 SN_001,-3.331035,36.99812,1,,,,,orthophoto,,,
 SN_002,-3.363655,37.051119,1,,,,,,,,
 SN_003,-3.408421,37.031051,1,,,,,,,,

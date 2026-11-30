@@ -41,7 +41,7 @@ def test_cuenta_cada_nivel_en_su_orden_y_los_sin_propuesta_aparte():
 def test_graficas_de_barras_con_su_numero():
     graficas, n = pp.chart_type_counts(_puntos())
     assert n == 9
-    assert [t for t, _ in graficas] == ['Ambiente', 'Humedad', 'Pureza']
+    assert [t for t, _ in graficas] == ['Topografía', 'Humedad', 'Pureza']
     d = graficas[1][1].to_dict()
     marcas = [c['mark']['type'] for c in d['layer']]
     assert marcas == ['bar', 'text']                      # barras y el número
@@ -57,7 +57,7 @@ def test_en_ingles():
     i18n.set_lang('en')
     try:
         graficas, _ = pp.chart_type_counts(_puntos())
-        assert [t for t, _ in graficas] == ['Environment', 'Moisture', 'Purity']
+        assert [t for t, _ in graficas] == ['Topography', 'Moisture', 'Purity']
         datos = [x for ds in graficas[2][1].to_dict()['datasets'].values() for x in ds]
         assert datos[0]['tipo'] == 'no proposal (—)'
     finally:

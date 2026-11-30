@@ -511,69 +511,166 @@ def tabla_punto_vs_borreguiles(recs):
     } for r in recs])
 
 
+def auc_en_curva(curva, n):
+    """El AUC de la curva con `n` puntos, interpolado en escala logarítmica (como
+    mapeo_rf.auc_esperado): None por debajo del primer punto medido; por encima del
+    último, el del último."""
+    import math
+    if n is None or n < curva[0][0]:
+        return None
+    if n >= curva[-1][0]:
+        return curva[-1][2]
+    for (n0, _b0, a0, *_r0), (n1, _b1, a1, *_r1) in zip(curva, curva[1:]):
+        if n0 <= n <= n1:
+            f = (math.log(n) - math.log(n0)) / (math.log(n1) - math.log(n0))
+            return a0 + f * (a1 - a0)
+    return None
+
+
+# El título del eje y de la curva de Sierra Nevada (30-11-2026, la autora: «en vez de que
+# ponga AUC in new areas, poner AUC in set of training points», con un aviso de cómo se
+# midió, que pone la app junto a la gráfica).
+TITULO_AUC_SN = ('AUC en el conjunto de puntos de entrenamiento', 'AUC in set of training points')
+
+
 def chart_curva_puntos(curva, n=None, marcas=(), en=None):
     """La curva de cuántos puntos hacen falta (mapeo_rf.CURVA_PUNTOS_SN): AUC en zonas
     que el modelo no ha visto frente al número de puntos revisados, en escala
-    logarítmica, con la franja de 8 de cada 10 repeticiones. `marcas`: [(n, texto)]
-    que se señalan (mínimo, recomendado). Con `n`, una línea vertical con «tus
-    puntos» (fuera de la escala, en su borde). Devuelve el gráfico de Altair."""
+    logarítmica, con la franja de 8 de cada 10 repeticiones y una leyenda que dice que
+    todo eso sale de los puntos de Sierra Nevada. `marcas`: [(n, texto)] que se
+    señalan (mínimo, recomendado). Con `n`, «tus puntos»: un punto naranja sobre la
+    curva con una flecha y, hasta el eje y, una línea de puntos con su AUC (30-11-2026,
+    la autora: «en vez de línea vertical naranja, que ponga una flechita y/o un punto;
+    que se me actualice el eje y»). Por debajo de lo medido no hay AUC: el punto va
+    en el borde de abajo. El eje y se ajusta a la curva, su franja y tus puntos.
+    Devuelve el gráfico de Altair."""
+    import math
     en = i18n.get_lang() == 'en' if en is None else en
     df = pd.DataFrame([{'n': c[0], 'borr': c[1], 'auc': c[2], 'p10': c[3], 'p90': c[4]}
                        for c in curva])
     df['auc_txt'] = df['auc'].map(_fmt)
     df['franja'] = df['p10'].map(_fmt) + ' – ' + df['p90'].map(_fmt)
+    n_todos = int(df['n'].iloc[-1])
     xmin, xmax = 15, int(df['n'].max() * 1.15)
-    x = alt.X('n:Q', scale=alt.Scale(type='log', domain=[xmin, xmax], nice=False),
-              axis=alt.Axis(values=[20, 30, 50, 100, 250, 500, int(df['n'].max())],
-                            format='d', grid=False),
-              title=('Reviewed points the model learns from (log scale)' if en else
-                     'Puntos revisados con los que aprende el modelo (escala logarítmica)'))
+    escala_x = alt.Scale(type='log', domain=[xmin, xmax], nice=False)
+    titulo_x = ('Reviewed points the model learns from (log scale)' if en else
+                'Puntos revisados con los que aprende el modelo (escala logarítmica)')
+    eje_x = alt.Axis(values=[20, 30, 50, 100, 250, 500, n_todos], format='d', grid=False)
+    n_tu = int(n) if n else None
+    auc_tu = auc_en_curva(curva, n_tu) if n_tu else None
+    # El eje y, a la medida de lo que se dibuja (antes, fijo de 0,86 a 0,98)
+    bajo = min([float(df['p10'].min())] + ([auc_tu] if auc_tu is not None else []))
+    alto = max([float(df['p90'].max())] + ([auc_tu] if auc_tu is not None else []))
+    lo = math.floor((bajo - 0.01) * 100) / 100
+    hi = min(1.0, math.ceil((alto + 0.01) * 100) / 100)
     # La misma escala en todas las capas (la franja también): si no, empieza en 0 y la
     # curva queda aplastada arriba.
-    escala = alt.Scale(domain=[0.86, 0.98], zero=False, clamp=True)
-    y = alt.Y('auc:Q', scale=escala,
-              axis=alt.Axis(labelExpr="format(datum.value, '.2f')" if en else
-                            "replace(format(datum.value, '.2f'), '.', ',')", tickCount=6),
-              title='AUC in new areas' if en else 'AUC en zonas nuevas')
+    escala = alt.Scale(domain=[lo, hi], zero=False, clamp=True)
+    titulo_y = TITULO_AUC_SN[1 if en else 0]
+    eje_y = alt.Axis(labelExpr="format(datum.value, '.2f')" if en else
+                     "replace(format(datum.value, '.2f'), '.', ',')", tickCount=6)
+
+    def _x(campo):
+        return alt.X(f'{campo}:Q', scale=escala_x, axis=eje_x, title=titulo_x)
+
+    def _y(campo):
+        return alt.Y(f'{campo}:Q', scale=escala, axis=eje_y, title=titulo_y)
+
+    # La leyenda: una entrada por cosa, cada una con su símbolo (30-11-2026, la autora:
+    # «que en la leyenda de la gráfica ponga que el intervalo verde y tal son de mis
+    # puntos de Sierra Nevada»)
+    l_linea = ('Sierra Nevada training points: mean of 10 repetitions' if en else
+               'Puntos de entrenamiento de Sierra Nevada: media de 10 repeticiones')
+    l_franja = ('Sierra Nevada: 8 out of 10 repetitions' if en else
+                'Sierra Nevada: 8 de cada 10 repeticiones')
+    l_todos = (f'Sierra Nevada: with all {n_todos} points' if en else
+               f'Sierra Nevada: con los {n_todos} puntos')
+    l_tu = 'Your points' if en else 'Tus puntos'
+
+    def _leyenda(**kw):
+        return alt.Legend(title=None, orient='bottom', direction='horizontal',
+                          labelLimit=420, labelFontSize=11.5, **kw)
+
+    def _una(campo, texto, rango):
+        return alt.Scale(domain=[texto], range=[rango])
+
     pts = 'Points' if en else 'Puntos'
     tip = [alt.Tooltip('n:Q', title=pts),
            alt.Tooltip('borr:Q', title='Alpine wet meadows' if en else 'Borreguiles'),
            alt.Tooltip('auc_txt:N', title='AUC'),
            alt.Tooltip('franja:N', title='8 of 10 repetitions' if en else
                        '8 de cada 10 repeticiones')]
+    df['l_linea'], df['l_franja'] = l_linea, l_franja
     base = alt.Chart(df)
-    capas = [base.mark_area(color=COL_PT, opacity=0.15).encode(
-                 x=x, y=alt.Y('p10:Q', scale=escala), y2='p90:Q'),
-             base.mark_line(color=COL_PT, strokeWidth=2).encode(x=x, y=y),
+    capas = [base.mark_area(opacity=0.15).encode(
+                 x=_x('n'), y=_y('p10'), y2='p90:Q',
+                 fill=alt.Fill('l_franja:N', scale=_una('f', l_franja, COL_PT),
+                               legend=_leyenda(symbolType='square', symbolOpacity=0.35,
+                                               symbolStrokeWidth=0))),
+             base.mark_line(strokeWidth=2).encode(
+                 x=_x('n'), y=_y('auc'),
+                 stroke=alt.Stroke('l_linea:N', scale=_una('l', l_linea, COL_PT),
+                                   legend=_leyenda(symbolType='stroke'))),
              base.mark_point(color=COL_PT, filled=True, size=40, opacity=1).encode(
-                 x=x, y=y, tooltip=tip)]
-    tope = df['auc'].iloc[-1]
-    capas.append(alt.Chart(pd.DataFrame({'auc': [tope]})).mark_rule(
-        color=COL_GRIS, strokeDash=[4, 3]).encode(y='auc:Q'))
+                 x=_x('n'), y=_y('auc'), tooltip=tip)]
+    capas.append(alt.Chart(pd.DataFrame({'auc': [df['auc'].iloc[-1]], 'l_todos': [l_todos]}))
+                 .mark_rule(color=COL_GRIS).encode(
+                     y=_y('auc'),
+                     strokeDash=alt.StrokeDash('l_todos:N', scale=_una('t', l_todos, [4, 3]),
+                                               legend=_leyenda(symbolType='stroke',
+                                                               symbolStrokeColor=COL_GRIS))))
     if marcas:
         dm = df[df['n'].isin([m for m, _ in marcas])].copy()
         dm['txt'] = dm['n'].map(dict(marcas)) + ': ' + dm['n'].astype(str) + (
             ' points' if en else ' puntos')
         capas.append(alt.Chart(dm).mark_point(color=COL_PT, filled=True, size=130,
                                               opacity=1, stroke='white', strokeWidth=2)
-                     .encode(x=x, y=y, tooltip=tip))
+                     .encode(x=_x('n'), y=_y('auc'), tooltip=tip))
         # La primera etiqueta, debajo y a la derecha; la segunda, encima y a la
         # izquierda: la curva sube hacia la derecha y así no se pisan.
         for k, (m, _) in enumerate(marcas):
             capas.append(alt.Chart(dm[dm['n'] == m]).mark_text(
                 align='left' if k == 0 else 'right', dx=8 if k == 0 else -8,
                 dy=18 if k == 0 else -14, fontSize=11, color='#AEB6BE')
-                .encode(x=x, y=y, text='txt:N'))
-    if n:
-        nv = min(max(int(n), xmin), xmax)
-        dn = pd.DataFrame({'n': [nv], 'txt': [(f'Your points: {int(n)}' if en
-                                               else f'Tus puntos: {int(n)}')]})
-        capas.append(alt.Chart(dn).mark_rule(color=COL_OUT, strokeWidth=2).encode(x=x))
+                .encode(x=_x('n'), y=_y('auc'), text='txt:N'))
+    if n_tu:
+        nv = min(max(n_tu, xmin), xmax)
+        yv = lo if auc_tu is None else auc_tu
+        txt = f'Your points: {n_tu}' if en else f'Tus puntos: {n_tu}'
+        if auc_tu is None:
+            txt += (f' (the curve starts at {int(df["n"].iloc[0])})' if en else
+                    f' (la curva empieza en {int(df["n"].iloc[0])})')
+        dn = pd.DataFrame({'n': [nv], 'x0': [xmin], 'auc': [yv], 'txt': [txt],
+                           'auc_txt': [_fmt(auc_tu) if auc_tu is not None else '—'],
+                           'l_tu': [l_tu]})
+        tip_tu = [alt.Tooltip('txt:N', title=l_tu),
+                  alt.Tooltip('auc_txt:N', title=(
+                      'AUC in Sierra Nevada with that many points' if en else
+                      'AUC en Sierra Nevada con esos puntos'))]
+        if auc_tu is not None:
+            # De tu punto al eje y, con su AUC junto al eje
+            capas.append(alt.Chart(dn).mark_rule(color=COL_OUT, strokeDash=[2, 3],
+                                                 strokeWidth=1.5)
+                         .encode(x=_x('x0'), x2='n:Q', y=_y('auc')))
+            capas.append(alt.Chart(dn).mark_text(
+                align='left', dx=4, dy=-7, fontSize=11, fontWeight='bold', color=COL_OUT)
+                .encode(x=_x('x0'), y=_y('auc'), text='auc_txt:N'))
+        capas.append(alt.Chart(dn).mark_point(filled=True, size=170, opacity=1,
+                                              stroke='white', strokeWidth=2).encode(
+            x=_x('n'), y=_y('auc'), tooltip=tip_tu,
+            color=alt.Color('l_tu:N', scale=_una('u', l_tu, COL_OUT),
+                            legend=_leyenda(symbolType='circle'))))
+        # La flecha y el rótulo, encima del punto (o debajo, si está muy arriba)
+        arriba = (yv - lo) / max(hi - lo, 1e-9) < 0.62
+        alinea = 'left' if nv < 25 else 'right' if nv > 420 else 'center'
+        dx = -10 if alinea == 'left' else 10 if alinea == 'right' else 0
         capas.append(alt.Chart(dn).mark_text(
-            align='left' if nv < 300 else 'right', dx=6 if nv < 300 else -6, dy=-6,
-            fontSize=11, fontWeight='bold', color=COL_OUT)
-            .encode(x=x, y=alt.value(12), text='txt:N'))
-    return alt.layer(*capas).properties(height=280)
+            text='▼' if arriba else '▲', fontSize=15, color=COL_OUT,
+            dy=-17 if arriba else 17).encode(x=_x('n'), y=_y('auc')))
+        capas.append(alt.Chart(dn).mark_text(
+            align=alinea, dx=dx, dy=-33 if arriba else 33, fontSize=12,
+            fontWeight='bold', color=COL_OUT).encode(x=_x('n'), y=_y('auc'), text='txt:N'))
+    return alt.layer(*capas).properties(height=300)
 
 
 def chart_curva_propia(cifras, en=None):
@@ -1180,13 +1277,15 @@ def chart_hierarchy(rows):
                         legend=alt.Legend(orient='bottom',
                                           title='Purity' if en else 'Pureza')),
         column=alt.Column('humedad:N', sort=hum, title=None),
-        tooltip=['ambiente:N', 'humedad:N', 'pureza:N',
+        tooltip=[alt.Tooltip('ambiente:N', title='Topography' if en else 'Topografía'),
+                 alt.Tooltip('humedad:N', title='Moisture' if en else 'Humedad'),
+                 alt.Tooltip('pureza:N', title='Purity' if en else 'Pureza'),
                  alt.Tooltip('count():Q', title='nº')],
     ).properties(width=240, height=180)
     return chart, len(sub)
 
 
-_NIVELES_TIPO = (('ambiente', _AMB_ORDER, 'Ambiente', 'Environment'),
+_NIVELES_TIPO = (('ambiente', _AMB_ORDER, 'Topografía', 'Topography'),
                  ('humedad', _HUM_ORDER, 'Humedad', 'Moisture'),
                  ('pureza', _PUR_ORDER, 'Pureza', 'Purity'))
 

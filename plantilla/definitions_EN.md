@@ -30,7 +30,7 @@ than guessing.
 - Leave empty if you did not look at presence: the app then only classifies the
   point; it is not used to check or train the model.
 
-## environment (only if presence = 1)
+## topography (only if presence = 1)
 
 | Value | Definition |
 |---|---|

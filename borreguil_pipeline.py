@@ -124,7 +124,7 @@ def _imports():
 NS = {'kml': 'http://www.opengis.net/kml/2.2'}
 
 # Las columnas de la plantilla de datos de puntos (plantilla/point_data_template.xlsx).
-COLUMNAS_PLANTILLA = ('presence', 'doubtful', 'environment', 'moisture', 'purity', 'method',
+COLUMNAS_PLANTILLA = ('presence', 'doubtful', 'topography', 'moisture', 'purity', 'method',
                       'date', 'observer', 'expertise', 'certainty', 'notes')
 
 
@@ -651,7 +651,9 @@ def leer_etiquetas(rows):
 # vacía en parte de los puntos. Lo que trae un punto cuenta como revisado en ESE
 # nivel (lo ha visto una persona). Valores en inglés o en español.
 CLAVES_TIPO = {
-    'ambiente': ('environment', 'ambiente', 'env', 'setting'),
+    # «topography» desde el 30-11-2026 (antes «environment», que se sigue leyendo)
+    'ambiente': ('topography', 'topografia', 'topografía', 'environment', 'ambiente',
+                 'env', 'setting'),
     'humedad':  ('moisture', 'humedad', 'wetness', 'humidity'),
     'pureza':   ('purity', 'pureza'),
 }
@@ -671,7 +673,10 @@ _SINONIMOS_TIPO = {
 TIPO_EN = {'arroyo': 'stream', 'laguna': 'lake', 'ladera': 'slope', 'húmedo': 'wet',
            'seco': 'dry', 'puro': 'pure', 'mixto-agua': 'mixed-water',
            'mixto-roca': 'mixed-rock'}
-COLUMNA_TIPO_EN = {'ambiente': 'environment', 'humedad': 'moisture', 'pureza': 'purity'}
+COLUMNA_TIPO_EN = {'ambiente': 'topography', 'humedad': 'moisture', 'pureza': 'purity'}
+# El nombre de cada nivel en español (la clave interna «ambiente» se ve como
+# «topografía» desde el 30-11-2026, la autora).
+NIVEL_TIPO_ES = {'ambiente': 'topografía', 'humedad': 'humedad', 'pureza': 'pureza'}
 
 
 def valor_tipo(nivel, v):
@@ -1164,6 +1169,70 @@ _PNOA_CCAA_WMS = [
 _PNOA_NACION_URL   = 'https://www.ign.es/wms-inspire/pnoa-ma'
 _PNOA_NACION_LAYER = 'OI.OrthoimageCoverage'
 
+# De cuándo es cada ortofoto (30-11-2026, lo pidieron los jefes de Bea: «poner el año de
+# PNOA en aerial images»). Las autonómicas, su año; la de Cataluña («vigent») y la de
+# Canarias (OrtoExpress) son las más recientes de cada sitio, sin un año único. El PNOA
+# nacional cambia de año según la zona: lo dice el IGN (capa OI.MosaicElement).
+ANIO_PNOA_CCAA = {'andalucia': '2022', 'aragon': '2024', 'cantabria': '2023',
+                  'castilla_leon': '2020'}
+
+
+def _hay_imagen_wms(url, layer, lon, lat, timeout=15):
+    """¿Da imagen el servicio en el punto? (fuera de su zona, la devuelve en blanco)."""
+    import io as _io
+    import numpy as _np
+    import requests as _rq
+    from PIL import Image as _Im
+    d_lat, d_lon = 0.0025, 0.0031
+    for version, crs in (('1.3.0', 'CRS'), ('1.1.1', 'SRS')):
+        params = {'SERVICE': 'WMS', 'VERSION': version, 'REQUEST': 'GetMap', 'LAYERS': layer,
+                  'STYLES': '', crs: 'CRS:84' if crs == 'CRS' else 'EPSG:4326',
+                  'BBOX': f'{lon - d_lon},{lat - d_lat},{lon + d_lon},{lat + d_lat}',
+                  'WIDTH': '48', 'HEIGHT': '48', 'FORMAT': 'image/jpeg'}
+        try:
+            r = _rq.get(url, params=params, timeout=timeout)
+            im = _np.asarray(_Im.open(_io.BytesIO(r.content)).convert('L'), dtype=float)
+        except Exception:                               # noqa: BLE001
+            continue
+        return bool(im.std() > 2 or im.mean() < 250)
+    return None
+
+
+def fecha_pnoa_nacional(lon, lat, timeout=15):
+    """Año y mes del vuelo del PNOA del IGN en un punto («2023-07»), o None."""
+    import re as _re
+    import requests as _rq
+    d = 0.0005
+    params = {'SERVICE': 'WMS', 'VERSION': '1.3.0', 'REQUEST': 'GetFeatureInfo',
+              'LAYERS': 'OI.MosaicElement', 'QUERY_LAYERS': 'OI.MosaicElement',
+              'STYLES': '', 'CRS': 'CRS:84',
+              'BBOX': f'{lon - d},{lat - d},{lon + d},{lat + d}', 'WIDTH': '101',
+              'HEIGHT': '101', 'I': '50', 'J': '50', 'INFO_FORMAT': 'text/html'}
+    for _ in range(3):              # el servicio del IGN a veces da un error 502
+        try:
+            r = _rq.get(_PNOA_NACION_URL, params=params, timeout=timeout)
+        except Exception:                               # noqa: BLE001
+            continue
+        m = _re.search(r'Fecha.{0,400}?(\d{4}-\d{2})', r.text, _re.S)
+        if m:
+            return m.group(1)
+        if r.status_code == 200:
+            return None
+    return None
+
+
+def ortofoto_pnoa_en(lon, lat):
+    """Qué ortofoto del PNOA da la foto en un punto y de cuándo es: {'ccaa', 'nombre',
+    'fecha'}; la misma que elige fetch_pnoa_imgs (la autonómica si tiene imagen allí; si
+    no, la del IGN). None si no hay PNOA (fuera de España) o no se pudo saber."""
+    for ccaa, (lo0, la0, lo1, la1), url, layer, nota in _PNOA_CCAA_WMS:
+        if lo0 <= lon <= lo1 and la0 <= lat <= la1 and _hay_imagen_wms(url, layer, lon, lat):
+            return {'ccaa': ccaa, 'nombre': nota.split(' 0,25')[0],
+                    'fecha': ANIO_PNOA_CCAA.get(ccaa)}
+    if not hay_pnoa_en(lon, lat):
+        return None
+    return {'ccaa': None, 'nombre': 'PNOA del IGN', 'fecha': fecha_pnoa_nacional(lon, lat)}
+
 # Ortofotos de otros países para «Por país» (29-11-2026). Mismo formato que _PNOA_CCAA_WMS:
 # (bbox lon/lat, url, capa, nota). Fuera de su cobertura, la foto sale de ESRI.
 _URL_PCN_2012 = ('http://wms.pcn.minambiente.it/ogc?'
@@ -1310,7 +1379,28 @@ def hsv(rgb):
         S = np.where(mx>0, df/mx, 0)
     return H, S, mx
 
-def img_features(img_path):
+# Umbrales de color de la foto aérea, según de dónde salga (30-11-2026). Los de ESRI son
+# los de siempre: con ellos se entrenaron los modelos. La ortofoto del PNOA (en Sierra
+# Nevada, la de Andalucía 2022) tiene el verde más amarillento, menos saturado y más
+# claro: con los umbrales de ESRI solo el 0,9 % de sus píxeles salía verde (61 % con
+# ESRI en los mismos sitios) y el verde de 371 de los 390 borreguiles quedaba en cero.
+# Los del PNOA se calcularon con los 796 puntos de Sierra Nevada, en las dos fotos de
+# cada sitio, para que cada máscara marque la misma parte de los píxeles que con ESRI
+# (mismo orden de verdor): verde brillante 29,3 %, verde del patrón 56,1 %, roca
+# alrededor 3,5 % (retrain_v9_pnoa.py). Solo cambian las máscaras que usan los modelos.
+UMBRALES_FOTO = {
+    'esri': {'h_verde': (0.18, 0.45), 's_verde': 0.12, 'v_verde': 0.18,
+             's_brillo': 0.25, 'v_brillo': 0.30, 's_patron': 0.18, 'v_patron': 0.20,
+             's_roca': 0.20, 'v_roca': (0.20, 0.55)},
+    'pnoa': {'h_verde': (0.104, 0.238), 's_verde': 0.036, 'v_verde': 0.400,
+             's_brillo': 0.182, 'v_brillo': 0.471, 's_patron': 0.097, 'v_patron': 0.408,
+             's_roca': 0.105, 'v_roca': (0.408, 0.588)},
+}
+
+
+def img_features(img_path, fuente='esri'):
+    u = UMBRALES_FOTO[fuente]
+    h0, h1 = u['h_verde']
     im = Image.open(img_path).convert('RGB')
     W, Ht = im.size; cx, cy = W//2, Ht//2
 
@@ -1319,8 +1409,8 @@ def img_features(img_path):
     crop = np.array(im.crop((cx-half, cy-half, cx+half, cy+half)))
     H, S, V = hsv(crop)
     R, G, B = crop[...,0].astype(np.float32), crop[...,1].astype(np.float32), crop[...,2].astype(np.float32)
-    green = (H>0.18)&(H<0.45)&(S>0.12)&(V>0.18)
-    bright_green = green & (S>0.25)&(V>0.30)
+    green = (H>h0)&(H<h1)&(S>u['s_verde'])&(V>u['v_verde'])
+    bright_green = green & (S>u['s_brillo'])&(V>u['v_brillo'])
     pale = (S<0.12)&(V>0.35)
     exg = (2*G - R - B)
 
@@ -1342,7 +1432,8 @@ def img_features(img_path):
     h, w = outer.shape[:2]
     yy, xx = np.ogrid[:h, :w]
     out_mask = (np.abs(xx-w/2)>60)|(np.abs(yy-h/2)>60)
-    surr_rock = ((So<0.20)&(Vo>0.20)&(Vo<0.55)&out_mask).sum()/out_mask.sum()
+    surr_rock = ((So<u['s_roca'])&(Vo>u['v_roca'][0])&(Vo<u['v_roca'][1])
+                 &out_mask).sum()/out_mask.sum()
     surr_pale = ((So<0.15)&(Vo>0.40)&out_mask).sum()/out_mask.sum()
     surr_snow = ((So<0.10)&(Vo>0.75)&out_mask).sum()/out_mask.sum()
     surr_water = ((Ho>0.45)&(Ho<0.65)&(So>0.20)&out_mask).sum()/out_mask.sum()
@@ -1351,7 +1442,7 @@ def img_features(img_path):
     half2 = 90
     crop2 = np.array(im.crop((cx-half2, cy-half2, cx+half2, cy+half2)))
     H2, S2, V2 = hsv(crop2)
-    gmask2 = (H2>0.18)&(H2<0.45)&(S2>0.18)&(V2>0.20)
+    gmask2 = (H2>h0)&(H2<h1)&(S2>u['s_patron'])&(V2>u['v_patron'])
     green_total = gmask2.sum()/gmask2.size
     if green_total < 0.02:
         n_components = 0; largest_frac = 0.0; mean_comp_px = 0.0
@@ -1399,7 +1490,9 @@ def img_features(img_path):
         mat_signature=mat_sig,
     )
 
-def compute_img_features(rows, img_dir):
+def compute_img_features(rows, img_dir, fuente='esri'):
+    """Las variables de la foto aérea de cada punto. `fuente`: 'esri' (la de siempre)
+    o 'pnoa' (los umbrales de color del PNOA, ver UMBRALES_FOTO)."""
     print(f'  → Calculando features de imagen para {len(rows)} puntos…')
     for i, r in enumerate(rows):
         p = Path(img_dir) / f"pt_{i:04d}.jpg"
@@ -1416,7 +1509,7 @@ def compute_img_features(rows, img_dir):
             r['n_components'] = 0; r['mat_signature'] = 'MIXED'
             continue
         try:
-            r.update(img_features(p))
+            r.update(img_features(p, fuente))
         except Exception as e:
             print(f'    error en pt_{i:04d}: {e}')
 
@@ -2277,6 +2370,122 @@ def _cir_service_for(lon, lat):
     return s[0] if s else None
 
 
+# ======================================================================
+# La lista de modelos: Modelo 1…6 (30-11-2026)
+# ======================================================================
+# Lo pidieron los jefes de Bea: los modelos de Sierra Nevada en una lista numerada por
+# AUC, con lo que usa cada uno, cuánto tarda y dónde se puede usar, y la recomendación
+# de cuál usar («la idea es que se use fuera de Sierra Nevada»). Son seis: con la foto
+# aérea de ESRI (mundial) o del PNOA (España), con o sin infrarrojo, y dos sin radar
+# («todo el mundo tiene Earth Engine»: los del PNOA no tienen versión sin radar).
+# (clave, fichero en la carpeta de la app, radar, foto, infrarrojo)
+CATALOGO_MODELOS = (
+    ('pnoa_ir', 'rf_sierra_nevada_pnoa_cir.joblib', True, 'pnoa', True),
+    ('esri_ir', 'rf_sierra_nevada_cir.joblib', True, 'esri', True),
+    ('esri_ir_sr', 'sin_radar/rf_sierra_nevada_cir_sin_radar.joblib', False, 'esri', True),
+    ('pnoa', 'rf_sierra_nevada_pnoa.joblib', True, 'pnoa', False),
+    ('esri', 'rf_sierra_nevada.joblib', True, 'esri', False),
+    ('esri_sr', 'sin_radar/rf_sierra_nevada_sin_radar.joblib', False, 'esri', False),
+)
+MODELO_POR_DEFECTO = 'esri'           # el que vale en cualquier sitio
+
+# Segundos por cada 100 puntos, medidos con 100 puntos de Sierra Nevada y Earth Engine
+# (30-11-2026, scratchpad medir_tiempos.py). Dependen de la red y de lo repartidos que
+# estén los puntos: son una estimación. El cálculo lo hacen Earth Engine y los
+# servidores de las ortofotos; en el ordenador solo las texturas de la foto.
+TIEMPOS_100_PUNTOS = {'relieve': 1.5, 'optico': 16.3, 'pureza': 17.9, 'radar': 42.0,
+                      'foto_esri': 18.4, 'foto_pnoa': 20.0, 'infrarrojo': 23.0}
+
+
+def catalogo_modelo(clave):
+    """La entrada del catálogo: dict con clave, fichero, radar, foto e infrarrojo."""
+    for c, fichero, radar, foto, ir in CATALOGO_MODELOS:
+        if c == clave:
+            return {'clave': c, 'fichero': fichero, 'radar': radar, 'foto': foto,
+                    'infrarrojo': ir}
+    raise KeyError(clave)
+
+
+def clave_de_fichero(nombre):
+    """La clave del catálogo de un fichero de modelo (o None si no es de la lista)."""
+    n = str(nombre).replace('\\', '/')
+    for c, fichero, *_ in CATALOGO_MODELOS:
+        if n == fichero or n.endswith('/' + fichero):
+            return c
+    return None
+
+
+def numerar_modelos(aucs):
+    """El número de cada modelo de la lista: por AUC, de mayor a menor (Modelo 1 = el
+    que más acierta). `aucs`: {clave: AUC} de los que hay; si dos empatan, va antes el
+    del orden del catálogo."""
+    orden = [c for c, *_ in CATALOGO_MODELOS if c in aucs]
+    orden.sort(key=lambda c: -(aucs[c] if isinstance(aucs[c], (int, float)) else 0))
+    return {c: i + 1 for i, c in enumerate(orden)}
+
+
+def segundos_por_100(clave):
+    """Cuánto tarda un modelo de la lista por cada 100 puntos (estimación, en s)."""
+    m = catalogo_modelo(clave)
+    t = TIEMPOS_100_PUNTOS
+    s = t['relieve'] + t['optico'] + t['pureza'] + t['foto_' + m['foto']]
+    if m['radar']:
+        s += t['radar']
+    if m['infrarrojo']:
+        s += t['infrarrojo']
+    return s
+
+
+def puede_usarse(clave, en_espana, hay_infrarrojo):
+    """¿Sirve el modelo en esa zona? El PNOA solo hay en España y el infrarrojo en
+    Andalucía, Cataluña, Canarias y Portugal. None = no se sabe (sin red): se deja."""
+    m = catalogo_modelo(clave)
+    if m['foto'] == 'pnoa' and en_espana is False:
+        return False
+    if m['infrarrojo'] and hay_infrarrojo is False:
+        return False
+    return True
+
+
+def modelo_recomendado(en_espana, hay_infrarrojo):
+    """El que se recomienda para una zona: el de más AUC que se puede usar en ella."""
+    if en_espana:
+        return 'pnoa_ir' if hay_infrarrojo else 'pnoa'
+    return 'esri_ir' if hay_infrarrojo else 'esri'
+
+
+def hay_infrarrojo_en(lon, lat):
+    """¿Hay ortofoto infrarroja abierta en el punto? (por las cajas de _CIR_CCAA_WMS)."""
+    return bool(_cir_services_for(lon, lat))
+
+
+def hay_pnoa_en(lon, lat, timeout=15):
+    """¿Hay PNOA en el punto? Es decir, ¿está en España? Una sola petición pequeña al
+    PNOA nacional del IGN: fuera de España devuelve una imagen blanca. None si no se
+    pudo saber (sin red)."""
+    import io as _io
+    import numpy as _np
+    import requests as _rq
+    from PIL import Image as _Im
+    d_lat, d_lon = 0.0025, 0.0031
+    params = {'SERVICE': 'WMS', 'VERSION': '1.3.0', 'REQUEST': 'GetMap',
+              'LAYERS': _PNOA_NACION_LAYER, 'STYLES': '', 'CRS': 'CRS:84',
+              'BBOX': f'{lon - d_lon},{lat - d_lat},{lon + d_lon},{lat + d_lat}',
+              'WIDTH': '64', 'HEIGHT': '64', 'FORMAT': 'image/jpeg'}
+    for _ in range(3):              # el servicio del IGN a veces da un error 502
+        try:
+            r = _rq.get(_PNOA_NACION_URL, params=params, timeout=timeout)
+            im = _np.asarray(_Im.open(_io.BytesIO(r.content)).convert('L'), dtype=float)
+        except Exception:                               # noqa: BLE001
+            continue
+        return bool(im.std() > 2 or im.mean() < 250)
+    # Sin respuesta: dentro de la caja de una ortofoto autonómica, es España.
+    for _, (lo0, la0, lo1, la1), *_r in _PNOA_CCAA_WMS:
+        if lo0 <= lon <= lo1 and la0 <= lat <= la1:
+            return True
+    return None
+
+
 def _cir_one(lon, lat, url, layer, epsg, fmt='tiff', half=25.0, px=200):
     """GetMap CIR (NIR-R-G) 50×50 m a 0,25 m → 6 features de pseudo-NDVI.
     fmt 'tiff' → rasterio (bandas crudas); 'jpeg' → PIL (composición renderizada).
@@ -2707,23 +2916,58 @@ def _distancias_m(lon1, lat1, lon2, lat2):
     return np.hypot(dx, dy)
 
 
+SUFIJO_TUS_PUNTOS = ' + tus puntos'
+
+
+def _puntos_para_guardar(filas, feats):
+    """Los puntos con etiqueta que se guardan dentro de un modelo reentrenado (30-11-2026):
+    su sitio, su etiqueta y sus variables. Así, al reentrenar otra vez ese modelo, se
+    suman a los de Sierra Nevada y a los nuevos, y el modelo va mejorando de una vez para
+    otra."""
+    out = []
+    for r in filas:
+        d = {'ID': _txt(r.get('ID')), 'lon': float(r['lon']), 'lat': float(r['lat']),
+             'borreguil': r['borreguil'], 'duda': ''}
+        for f in feats:
+            try:
+                d[f] = float(r.get(f))
+            except (TypeError, ValueError):
+                d[f] = float('nan')
+        out.append(d)
+    return out
+
+
 def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=150):
     """Entrena UN modelo con la tabla de entrenamiento y los puntos con etiqueta de la
     sesión (Borreguil 'si'/'no', sin los dudosos). Un punto de la tabla a menos de
     CERCA_M de uno de la sesión es el mismo sitio: vale el de la sesión. Devuelve
-    (proba, info) como train_rf."""
+    (proba, info) como train_rf.
+
+    Si el modelo de partida ya se había reentrenado con puntos de quien usa la app y se
+    guardó, trae esos puntos dentro ('puntos_usuario', 30-11-2026): se suman a la tabla
+    (si uno está en el mismo sitio que uno de la sesión, vale el de la sesión) y el
+    modelo nuevo los guarda también, con los de esta sesión."""
     lab = [i for i, r in enumerate(rows)
            if not _es_si(r.get('Duda')) and _txt(r.get('Borreguil')).lower() in ('si', 'no')]
+    b_partida = (info_p or {}).get('model_bundle') or {}
     zona = (info_p or {}).get('training_zone') or 'Sierra Nevada'
-    if not lab:
+    while zona.endswith(SUFIJO_TUS_PUNTOS):
+        zona = zona[:-len(SUFIJO_TUS_PUNTOS)]
+    previos = [dict(q) for q in (b_partida.get('puntos_usuario') or [])
+               if q.get('borreguil') in ('si', 'no')]
+    if not lab and not previos:
         if proba_p is None:
             return None, None
         info_p['motivo'] = 'sin_puntos'
         return proba_p, info_p
-    t_ok = [t for t in tabla if t.get('borreguil') in ('si', 'no') and not _es_si(t.get('duda'))]
+    t_ok = [t for t in list(tabla) + previos
+            if t.get('borreguil') in ('si', 'no') and not _es_si(t.get('duda'))]
     s_lon = [rows[i]['lon'] for i in lab]
     s_lat = [rows[i]['lat'] for i in lab]
-    D = _distancias_m([t['lon'] for t in t_ok], [t['lat'] for t in t_ok], s_lon, s_lat)
+    if lab:
+        D = _distancias_m([t['lon'] for t in t_ok], [t['lat'] for t in t_ok], s_lon, s_lat)
+    else:
+        D = np.zeros((len(t_ok), 0))
     dmin = D.min(axis=1) if D.size else np.full(len(t_ok), np.inf)
     t_usa = [t for t, d in zip(t_ok, dmin) if d >= CERCA_M]
     n_quitados = len(t_ok) - len(t_usa)
@@ -2745,8 +2989,11 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
         return A
 
     n_si_s, n_no_s = int(y_s.sum()), int(len(y_s) - y_s.sum())
+    previos_usados = [t for t in t_usa if any(t is q for q in previos)]
     print(f'  → Reentrenando con {len(t_usa)} puntos de {zona.split(" (")[0]} '
-          f'({int(y_t.sum())} borreguiles) + {len(lab)} tuyos ({n_si_s} borreguiles, '
+          f'({int(y_t.sum())} borreguiles'
+          + (f'; {len(previos_usados)} tuyos de otras veces' if previos_usados else '')
+          + f') + {len(lab)} tuyos ({n_si_s} borreguiles, '
           f'{n_no_s} no)' + (f'; {n_quitados} de la tabla coinciden con tuyos'
                              if n_quitados else ''))
     clf = _rf_sierra_nevada().fit(imputa(X), y)
@@ -2779,19 +3026,25 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
     ac = aciertos_en_campo(ev, 0.5).get('propio') if proba_cv is not None else None
     auc_cv = ac.get('auc') if ac else None
 
+    # Los puntos de quien usa la app, para la próxima vez: los de otras veces que siguen
+    # (no coinciden con uno de esta sesión) y los de esta sesión.
+    nuevos = [{**rows[i], 'borreguil': _txt(rows[i].get('Borreguil')).lower()} for i in lab]
+    guardar = _puntos_para_guardar(previos_usados, feats) + _puntos_para_guardar(nuevos, feats)
     bundle = {'model': clf, 'features': list(feats),
               'medians': [float(v) for v in medians],
-              'training_zone': f'{zona.split(" (")[0]} + tus puntos',
+              'training_zone': f'{zona.split(" (")[0]}{SUFIJO_TUS_PUNTOS}',
               'training_n': int(len(y)), 'n_positives': int(y.sum()),
               'n_negatives': int(len(y) - y.sum()), 'auc_groupkfold': auc_cv,
-              'ref_stats': (info_p or {}).get('model_bundle', {}).get('ref_stats')
-              if info_p else None}
+              'ref_stats': b_partida.get('ref_stats') if info_p else None,
+              'imagenes': b_partida.get('imagenes', 'esri'),
+              'puntos_usuario': guardar}
     info = {'mode': 'trained', 'sumado': True, 'model_bundle': bundle,
             'evaluacion': ev, 'comparacion': None, 'zona_partida': zona,
             'auc': auc_cv if auc_cv is not None else float('nan'), 'cv': cv_label,
             'n_train': int(len(y)), 'n_pos': n_si_s, 'n_neg': n_no_s,
             'n_tabla': len(t_usa), 'n_tabla_si': int(y_t.sum()),
-            'n_tabla_no': int(len(y_t) - y_t.sum()), 'n_tabla_quitados': n_quitados}
+            'n_tabla_no': int(len(y_t) - y_t.sum()), 'n_tabla_quitados': n_quitados,
+            'n_previos': len(previos_usados), 'n_guardados': len(guardar)}
     return proba, info
 
 
@@ -3658,12 +3911,12 @@ def save_xlsx(rows, out, threshold=0.5):
         ('Certidumbre', lambda r,i: CERTIDUMBRE_ES.get(r.get('certainty'), '')),
         ('RESULTADO', lambda r,i: r.get('decision','')),   # antes «DECISIÓN» (25-11-2026)
         ('RF prob.',  lambda r,i: r.get('rf_proba', None)),
-        ('Ambiente',  lambda r,i: r.get('ambiente','')),
+        ('Topografía', lambda r,i: r.get('ambiente','')),
         ('Humedad',   lambda r,i: r.get('humedad','')),
         ('Pureza',    lambda r,i: r.get('pureza','')),
         ('Tipo revisado', lambda r,i: ', '.join(niveles_revisados(r))),
         ('Fecha revisión', lambda r,i: r.get('tipo_revisado_fecha','')),
-        ('Ambiente (propuesta app)', lambda r,i: r.get('ambiente_regla','')),
+        ('Topografía (propuesta app)', lambda r,i: r.get('ambiente_regla','')),
         ('Humedad (propuesta app)',  lambda r,i: r.get('humedad_regla','')),
         ('Pureza (propuesta app)',   lambda r,i: r.get('pureza_regla','')),
         ('Patrón',    lambda r,i: r.get('mat_signature','')),
@@ -3929,10 +4182,13 @@ def save_map(rows, out, study_geom=None):
                      'World_Imagery/MapServer/tile/{z}/{y}/{x}',
                      attr='Esri', name='ESRI World Imagery',
                      max_zoom=22, max_native_zoom=19).add_to(m)
+    # De entrada se ve ESRI (la autora, 30-11-2026: «que la foto base por defecto siempre
+    # sea ESRI»); antes se veía la última añadida, OpenStreetMap.
     folium.TileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
                      attr='Google', name='Google Satélite (más zoom)',
-                     max_zoom=22, max_native_zoom=21).add_to(m)
-    folium.TileLayer('OpenStreetMap', name='OpenStreetMap', max_zoom=19).add_to(m)
+                     max_zoom=22, max_native_zoom=21, show=False).add_to(m)
+    folium.TileLayer('OpenStreetMap', name='OpenStreetMap', max_zoom=19,
+                     show=False).add_to(m)
     # Capas de rejilla de muestreo S2/S1 (desactivables)
     try:
         fps = pixel_footprints(rows[:600])

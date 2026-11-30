@@ -292,6 +292,98 @@ def test_la_tabla_de_la_app():
     assert len(info['model_bundle']['features']) == 27
 
 
+
+# --- El modelo reentrenado recuerda tus puntos (paso 4, 30-11-2026) -----------------
+def _lejos(rows, dlon=1.0):
+    """Los mismos puntos, movidos lejos (otra zona, sin tocar la tabla)."""
+    for r in rows:
+        r['lon'] += dlon
+    return rows
+
+
+def test_el_modelo_reentrenado_recuerda_tus_puntos_y_la_vez_siguiente_los_suma():
+    rows1 = etiquetar(puntos(60, semilla=1), n_si=10, n_no=10)
+    _, info1 = bp.train_rf(rows1, default_model_path=CON_SENAL, propio=True,
+                           entrenamiento=tabla())
+    b1 = info1['model_bundle']
+    assert info1['n_previos'] == 0 and len(b1['puntos_usuario']) == 20
+    assert sorted(q['borreguil'] for q in b1['puntos_usuario']) == ['no'] * 10 + ['si'] * 10
+    assert all(isinstance(q[SENAL], float) and 'lon' in q for q in b1['puntos_usuario'])
+    ruta = TMP / 'mi_zona.joblib'
+    bp.save_model_bundle(b1, ruta)                  # «Guardar en la app»
+    # Otro día: ese modelo de partida, 20 puntos nuevos en otro sitio
+    rows2 = _lejos(etiquetar(puntos(60, semilla=2), n_si=10, n_no=10))
+    _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
+                           entrenamiento=tabla())
+    assert info2['n_previos'] == 20 and info2['n_tabla'] == 220, info2['n_tabla']
+    assert info2['n_train'] == 240
+    b2 = info2['model_bundle']
+    assert len(b2['puntos_usuario']) == 40
+    assert b2['training_zone'] == 'Sierra Nevada + tus puntos'      # sin repetirlo
+
+
+def test_un_punto_nuevo_en_el_sitio_de_uno_guardado_manda_el_nuevo():
+    rows1 = etiquetar(puntos(60, semilla=1), n_si=10, n_no=10)
+    _, info1 = bp.train_rf(rows1, default_model_path=CON_SENAL, propio=True,
+                           entrenamiento=tabla())
+    ruta = TMP / 'mi_zona_2.joblib'
+    bp.save_model_bundle(info1['model_bundle'], ruta)
+    antes = next(r for r in rows1 if r.get('Borreguil') == 'si')
+    rows2 = _lejos(etiquetar(puntos(60, semilla=3), n_si=10, n_no=10))
+    rows2.append(dict(antes, ID='otra_vez', Borreguil='no'))   # lo mismo, ahora «no»
+    _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
+                           entrenamiento=tabla())
+    assert info2['n_previos'] == 19
+    guardados = info2['model_bundle']['puntos_usuario']
+    assert len(guardados) == 40
+    assert [q['borreguil'] for q in guardados if q['ID'] == 'otra_vez'] == ['no']
+    # en ese sitio solo queda el nuevo (el «sí» de la primera vez ya no está)
+    en_el_sitio = [q['borreguil'] for q in guardados
+                   if abs(q['lon'] - antes['lon']) < 1e-9 and abs(q['lat'] - antes['lat']) < 1e-9]
+    assert en_el_sitio == ['no'], en_el_sitio
+
+
+def test_sin_puntos_nuevos_reentrena_con_los_guardados():
+    rows1 = etiquetar(puntos(60, semilla=1), n_si=10, n_no=10)
+    _, info1 = bp.train_rf(rows1, default_model_path=CON_SENAL, propio=True,
+                           entrenamiento=tabla())
+    ruta = TMP / 'mi_zona_3.joblib'
+    bp.save_model_bundle(info1['model_bundle'], ruta)
+    rows2 = _lejos(puntos(30, semilla=4))           # sin etiquetas
+    proba, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
+                               entrenamiento=tabla())
+    assert info2['mode'] == 'trained' and info2['n_previos'] == 20 and info2['n_pos'] == 0
+    assert len(info2['model_bundle']['puntos_usuario']) == 20 and len(proba) == 30
+
+
+def test_reentrenar_un_modelo_del_pnoa_sigue_siendo_del_pnoa():
+    b = bp.load_model_bundle(CON_SENAL)
+    b['imagenes'] = 'pnoa'
+    ruta = TMP / 'del_pnoa.joblib'
+    bp.save_model_bundle(b, ruta)
+    _, info = bp.train_rf(etiquetar(puntos(60), n_si=10, n_no=10), default_model_path=str(ruta),
+                          propio=True, entrenamiento=tabla())
+    assert info['model_bundle']['imagenes'] == 'pnoa'
+    _, info_e = bp.train_rf(etiquetar(puntos(60), n_si=10, n_no=10),
+                            default_model_path=CON_SENAL, propio=True, entrenamiento=tabla())
+    assert info_e['model_bundle']['imagenes'] == 'esri'
+
+
+def test_la_tabla_del_pnoa_es_la_de_la_app_con_la_foto_del_pnoa():
+    app = Path(__file__).resolve().parent.parent
+    t_e = bp.leer_tabla_entrenamiento(app / bp.TABLA_ENTRENAMIENTO)
+    t_p = bp.leer_tabla_entrenamiento(app / 'entrenamiento_sierra_nevada_pnoa.csv')
+    assert [r['ID'] for r in t_e] == [r['ID'] for r in t_p]
+    foto = bp.FEATURES_RF[:12]
+    otras = [k for k in t_e[0] if k not in foto and k not in ('ID', 'borreguil', 'duda',
+                                                                'cuenca_id')]
+    for a, b in zip(t_e, t_p):
+        assert a['borreguil'] == b['borreguil']
+        assert all(a[k] == b[k] or (a[k] != a[k] and b[k] != b[k]) for k in otras)
+    # la foto sí cambia: el verde, medido en otra foto
+    assert sum(a['frac_bgreen'] != b['frac_bgreen'] for a, b in zip(t_e, t_p)) > 700
+
+
 if __name__ == '__main__':
     pruebas = [(n, f) for n, f in sorted(globals().items())
                if n.startswith('test_') and callable(f)]

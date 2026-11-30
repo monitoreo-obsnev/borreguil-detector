@@ -212,9 +212,10 @@ main() {
 	rm -rf "$APP"
 	mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 	# Su icono, la foto de un borreguil de la app recortada en cuadrado (sin ella, el genérico de las apps).
-	# La del Veleta (la del Inicio desde la 1.0.11) o, si cambia, cualquier imagenes/borreguil_*.jpg:
-	# con la del Cerro del Caballo fija, al quitarla se quedó sin icono y la compilación de Mac fallaba.
-	FOTO="$CODE/imagenes/borreguil_veleta.jpg"
+	# La de los Lagunillos de la Virgen (la del Inicio desde el 30-11-2026) o, si cambia, cualquier
+	# imagenes/borreguil_*.jpg: con la del Cerro del Caballo fija, al quitarla se quedó sin icono y la
+	# compilación de Mac fallaba.
+	FOTO="$CODE/imagenes/borreguil_lagunillos.jpg"
 	if [ ! -f "$FOTO" ]; then
 		for f in "$CODE"/imagenes/borreguil_*.jpg; do
 			[ -f "$f" ] && { FOTO="$f"; break; }

@@ -133,12 +133,12 @@ COLUMNAS = {
     'origin': 'origin',
     'decision': 'decision',
     'rf_proba': 'RF probability',
-    'ambiente': 'environment',
+    'ambiente': 'topography',
     'humedad': 'moisture',
     'pureza': 'purity',
     'tipo_borreguil': 'type',
     'tipo_revisado': 'reviewed type',
-    'ambiente_regla': 'environment (app proposal)',
+    'ambiente_regla': 'topography (app proposal)',
     'humedad_regla': 'moisture (app proposal)',
     'pureza_regla': 'purity (app proposal)',
     'mat_signature': 'pattern',
@@ -190,7 +190,8 @@ def tcol(nombre):
 # ============================================================
 EN = {
     # --- revisión del tipo de borreguil ---
-    "Ambiente": "Environment",
+    "Topografía": "Topography",
+    "Ambiente": "Topography",
     "Humedad": "Moisture",
     "Pureza": "Purity",
     "(sin cambio)": "(no change)",
@@ -202,8 +203,8 @@ EN = {
         "Returns the selected points to the app's proposal.",
     "Los puntos seleccionados no están clasificados como borreguil, así que no tienen tipo. Si alguno lo es, márcalo primero como borreguil verificado.":
         "The selected points are not classified as alpine wet meadows, so they have no type. If one of them is, mark it as a verified alpine wet meadow first.",
-    "Decide con la ortofoto o con datos de campo, no por lo que propone la app. **Ambiente**: dónde está el prado (junto a un arroyo, junto a una laguna o en ladera). **Humedad**: aplica siempre el mismo criterio a todos los puntos. **Pureza**: «mixto-agua» si hay agua dentro del píxel de 10 m, «mixto-roca» si hay roca o suelo desnudo, «puro» si todo es prado. Deja «(sin cambio)» para confirmar la propuesta.":
-        "Decide from the orthophoto or from field data, not from what the app proposes. **Environment**: where the meadow sits (by a stream, by a lake, or on a slope). **Moisture**: apply the same criterion to every point. **Purity**: «mixed-water» if there is water inside the 10 m pixel, «mixed-rock» if there is rock or bare soil, «pure» if it is all meadow. Leave «(no change)» to confirm the proposal.",
+    "Decide con la ortofoto o con datos de campo, no por lo que propone la app. **Topografía**: dónde está el prado (junto a un arroyo, junto a una laguna o en ladera). **Humedad**: aplica siempre el mismo criterio a todos los puntos. **Pureza**: «mixto-agua» si hay agua dentro del píxel de 10 m, «mixto-roca» si hay roca o suelo desnudo, «puro» si todo es prado. Deja «(sin cambio)» para confirmar la propuesta.":
+        "Decide from the orthophoto or from field data, not from what the app proposes. **Topography**: where the meadow sits (by a stream, by a lake, or on a slope). **Moisture**: apply the same criterion to every point. **Purity**: «mixed-water» if there is water inside the 10 m pixel, «mixed-rock» if there is rock or bare soil, «pure» if it is all meadow. Leave «(no change)» to confirm the proposal.",
     "🌿 Borreguil / Wet Meadow Pipeline": "🌿 Borreguil / Wet Meadow Pipeline",
     "📍  Verdad terreno": "📍  Ground truth",
     "🌿  Mapa Modelo RF": "🌿  RF model map",
@@ -255,10 +256,10 @@ EN = {
         "Use ground truth only for training (do not show it on the map)",
     "El modelo aprende de tus puntos de campo, pero estos NO se añaden al mapa, la tabla ni las descargas: solo verás tus puntos candidatos. Útil cuando subes muchos borreguiles verificados y no quieres que saturen el resultado. Los candidatos que coincidan (<20 m) con un punto de campo sí se marcan como verificados y se muestran.":
         "The model learns from your field points, but they are NOT added to the map, table or downloads: you will only see your candidate points. Useful when you upload many verified alpine wet meadows and do not want them to swamp the result. Candidates that match (<20 m) a field point are marked as verified and shown.",
-    "🌊 Capa de lagunas (opcional, mejora el ambiente «laguna»)":
-        "🌊 Lakes layer (optional, improves the «lake» environment)",
-    "Puntos de lagunas conocidas para la clasificación jerárquica. Si no subes ninguna, se usa la capa incluida de Sierra Nevada. Un borreguil a < 120 m de una laguna se clasifica como ambiente «laguna».":
-        "Known lake points for the hierarchical classification. If you upload none, the bundled Sierra Nevada layer is used. An alpine wet meadow within 120 m of a lake is classified as the «lake» environment.",
+    "🌊 Capa de lagunas (opcional, mejora la topografía «laguna»)":
+        "🌊 Lakes layer (optional, improves the «lake» topography)",
+    "Puntos de lagunas conocidas para la clasificación jerárquica. Si no subes ninguna, se usa la capa incluida de Sierra Nevada. Un borreguil a < 120 m de una laguna se clasifica como topografía «laguna».":
+        "Known lake points for the hierarchical classification. If you upload none, the bundled Sierra Nevada layer is used. An alpine wet meadow within 120 m of a lake is classified as the «lake» topography.",
     "Área de estudio": "Study area",
     "Define el alcance espacial. Si no se aporta, se usa la bbox de los puntos.":
         "Defines the spatial extent. If not provided, the bounding box of the points is used.",
@@ -426,8 +427,8 @@ EN = {
     "📈 Perfil espectral del punto vs. borreguiles de referencia":
         "📈 Spectral profile of the point vs. reference alpine wet meadows",
     "✕ Quitar selección": "✕ Clear selection",
-    "Recuento por **combinación completa** (ambiente · humedad · pureza):":
-        "Count by **full combination** (environment · moisture · purity):",
+    "Recuento por **combinación completa** (topografía · humedad · pureza):":
+        "Count by **full combination** (topography · moisture · purity):",
     "Para mejor precisión en tu zona, sube borreguiles verificados en campo (presence-only) y vuelve a ejecutar.":
         "For better accuracy in your area, upload field-verified alpine wet meadows (presence-only) and run again.",
     "⬇ Descargar .joblib": "⬇ Download .joblib",
