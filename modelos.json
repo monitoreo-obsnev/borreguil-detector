@@ -27,6 +27,20 @@
         "sha256": "394ed7160e234fb1077c40592d436a58d96b769860656cb4e93219492640f142",
         "bytes": 3666760
       }
+    },
+    {
+      "archivo": "rf_sierra_nevada_pnoa.joblib",
+      "nombre": "Sierra Nevada · PNOA (ortofoto de España), Sentinel-2, radar y relieve",
+      "fecha": "2026-11-30",
+      "sha256": "c06ef5a8f949bcd261eb0a4033458b783457028bf888c2c7da47abdf64371f94",
+      "bytes": 4439101
+    },
+    {
+      "archivo": "rf_sierra_nevada_pnoa_cir.joblib",
+      "nombre": "Sierra Nevada · PNOA (ortofoto de España) con infrarrojo",
+      "fecha": "2026-11-30",
+      "sha256": "a3be22da87b0962769cec02b5df617e75ef9ad15db1b7cedc4cb289bda882b4d",
+      "bytes": 3558774
     }
   ]
 }
