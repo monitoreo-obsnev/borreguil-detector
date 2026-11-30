@@ -116,12 +116,14 @@ def test_decision_en_texto_normal():
 
 
 def test_globo_en_otro_idioma():
-    en = {'BORREGUIL PROBABLE': 'LIKELY BORREGUIL',
+    en = {'BORREGUIL PROBABLE': 'LIKELY ALPINE WET MEADOW',
           'ladera · seco · mixto-agua': 'slope · dry · mixed-water'}
     h = bp.popup_html(punto(tipo_revisado='si'), lambda v: en.get(v, v),
                       {'tipo': 'Type', 'revisado': 'reviewed', 'altitud': 'Elevation',
                        'pendiente': 'Slope'})
-    assert '<b>Likely borreguil</b>' in h and 'Type: <b>slope · dry · mixed-water</b>' in h
+    assert '<b>Likely alpine wet meadow</b>' in h and 'Type: <b>slope · dry · mixed-water</b>' in h
+    # el nombre del punto, con «borreguil» dentro, no se toca (30-11-2026)
+    assert 'all_<wbr>borreguil_<wbr>' in h
     assert '✓ reviewed' in h and 'Elevation: 2935.835 m' in h and 'Slope: 14.577°' in h
     # el «patrón» (BORREGUIL_LIKE…) era un código interno: ya no sale
     assert 'BORREGUIL_LIKE' not in h and 'Pattern' not in h
