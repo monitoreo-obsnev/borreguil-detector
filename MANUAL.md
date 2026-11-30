@@ -74,6 +74,14 @@ MonitorEO y eHabitat+).
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/monitoreo-obsnev/borreguil-detector/main/instalador/macos/instalar.command)"
 ```
 
+Necesita **Safari 16.4 o posterior** (macOS 13.3 o posterior, o macOS 11 y 12 con Safari
+al día): la ventana de la app usa el motor web del sistema, el de Safari, y el de antes de
+la 16.4 no entiende el JavaScript de Streamlit, así que la ventana se queda en blanco. El
+instalador lo comprueba antes de descargar nada y, si Safari es anterior, se para y dice
+cómo actualizar macOS (para instalar igual y usar la app en Chrome o Firefox:
+`BORREGUIL_SAFARI_ANTIGUO=1` delante de la línea). Si la app ya está instalada, su
+ventana lo explica en lugar de quedarse en blanco.
+
 Instala en la carpeta `Borreguil` de tu cuenta, sin permisos de administrador:
 micromamba (el instalador de paquetes de conda-forge) en `micromamba`, Python 3.12 y las
 librerías de `environment.yml` en `entorno` (unos 0,3 GB de descarga y 1,4 GB en disco,
@@ -1846,6 +1854,7 @@ de puntos y acota los años de Sentinel-2.
 | Windows bloquea el ejecutable | Sin firma comercial | *Más información* → *Ejecutar de todas formas*. |
 | macOS no deja abrir `Instalar Borreguil.command` («no se puede comprobar», «no se puede abrir») | Sin firma de Apple (cuarentena de Gatekeeper de lo descargado con el navegador) | La línea del instalador en Terminal (sección 2), que no queda en cuarentena, o *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*. «Clic derecho → Abrir» ya no sirve desde macOS 15. |
 | Mac: la app **Borreguil** del Escritorio no se abre | Algo falta o se ha roto en `~/Borreguil` | El motivo, al final de `~/Borreguil/salida.log`. Volver a pegar la línea del instalador repara lo que falte. |
+| Mac: la ventana sale en blanco o dice «Este Mac necesita una actualización» | Safari anterior a la 16.4 (macOS 13.0-13.2 sin actualizar, por ejemplo): su motor web no entiende el JavaScript de Streamlit | Actualizar macOS (*Ajustes del Sistema → General → Actualización de software*; basta con la última versión del instalado). Mientras, con la app abierta, la dirección que da la ventana (normalmente **http://localhost:8501**) en Chrome o Firefox. |
 | La ventana de la app no se abre o sale en blanco | Falta el motor de Edge (WebView2) o, en Linux, GTK o Qt | El programa abre entonces el navegador; si tampoco, ir a la dirección que da la ventana de consola, normalmente **http://localhost:8501**. Para tener la ventana en Windows, instalar *WebView2 Runtime* (developer.microsoft.com/microsoft-edge/webview2). O abrir siempre en el navegador: `Borreguil --navegador`. |
 | Muy lento | Backend MPC | Cambiar a GEE y/o **⚡ Modo rápido**. |
 | Error de autenticación GEE | Proyecto mal escrito o alta pendiente | Revisar `ee-tunombre` y volver a autenticar. O dejar el campo vacío para usar la cuenta compartida. |

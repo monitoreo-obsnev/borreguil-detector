@@ -315,3 +315,72 @@ def test_sin_ventana_se_busca_igual_antes_del_navegador(monkeypatch, tmp_path,
     esperado = ['codigo', 'streamlit'] if buscado_por_la_ventana else ['buscar', 'codigo',
                                                                         'streamlit']
     assert orden == esperado
+
+
+# ── Safari anterior a 16.4: la ventana explica cómo verla en lugar de quedarse en blanco ──
+
+def test_version_de_safari(monkeypatch, tmp_path):
+    import plistlib
+    info = tmp_path / 'Info.plist'
+    info.write_bytes(plistlib.dumps({'CFBundleShortVersionString': '16.2'}))
+    monkeypatch.delenv('BORREGUIL_VERSION_SAFARI', raising=False)
+    monkeypatch.setattr(launcher, 'SAFARI_INFO', info)
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    assert launcher.version_de_safari() == (16, 2) and launcher.safari_antiguo()
+    monkeypatch.setattr(launcher, 'SAFARI_INFO', tmp_path / 'no-esta.plist')
+    assert launcher.version_de_safari() is None and not launcher.safari_antiguo()
+    monkeypatch.setattr(sys, 'platform', 'win32')
+    assert launcher.version_de_safari() is None and not launcher.safari_antiguo()
+
+
+@pytest.mark.parametrize('version, antiguo', [('15.6.1', True), ('16', True), ('16.3.1', True),
+                                              ('16.4', False), ('17.0', False), ('26.1', False)])
+def test_safari_antiguo(monkeypatch, version, antiguo):
+    monkeypatch.setenv('BORREGUIL_VERSION_SAFARI', version)
+    assert launcher.safari_antiguo() == antiguo
+
+
+def test_con_safari_antiguo_la_ventana_lo_explica(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv('BORREGUIL_VERSION_SAFARI', '16.2')
+    m = Mundo(monkeypatch)
+    launcher.abrir_en_ventana('http://localhost:1', 1, tmp_path)
+    assert m.ventana.url is None                   # la app no se carga: saldría en blanco
+    pagina = m.ventana.paginas[-1]
+    assert 'Safari 16.2' in pagina and '16.4' in pagina and 'Actualización de software' in pagina
+    assert 'http://localhost:1' in pagina and 'Chrome' in pagina
+    assert m.orden[0] == ('servidor', 1)          # el servidor sigue, para Chrome o Firefox
+    assert 'Safari anterior a 16.4' in capsys.readouterr().out
+
+
+def test_con_safari_antiguo_la_prueba_de_la_ventana_carga_la_app(monkeypatch, tmp_path):
+    monkeypatch.setenv('BORREGUIL_VERSION_SAFARI', '16.2')
+    monkeypatch.setattr(launcher.time, 'sleep', lambda s: None)
+    m = Mundo(monkeypatch)
+    launcher.abrir_en_ventana('http://localhost:1', 1, tmp_path, probar=True)
+    assert m.ventana.url == 'http://localhost:1'
+
+
+@pytest.mark.parametrize('respuesta, antiguo', [(False, True), (True, False), (None, False)])
+def test_el_motor_de_la_ventana_se_prueba_en_mac(monkeypatch, tmp_path, respuesta, antiguo):
+    """En macOS 11 y 12 la versión de Safari puede no ser la del motor de la ventana: se le
+    pregunta a ella. Si no contesta (None), se intenta abrir la app."""
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    monkeypatch.setenv('BORREGUIL_VERSION_SAFARI', '17.0')
+    m = Mundo(monkeypatch)
+
+    def crear(titulo, html, **kw):
+        m.ventana = VentanaFalsa(html)
+        m.ventana.evaluate_js = lambda js: respuesta
+        return m.ventana
+    sys.modules['webview'].create_window = crear
+    launcher.abrir_en_ventana('http://localhost:1', 1, tmp_path)
+    assert (m.ventana.url is None) == antiguo
+    if antiguo:
+        assert 'Este Mac necesita una actualización' in m.ventana.paginas[-1]
+
+
+def test_si_la_ventana_no_contesta_no_se_bloquea():
+    class Rota:
+        def evaluate_js(self, js):
+            raise RuntimeError('sin ventana')
+    assert launcher.motor_antiguo(Rota()) is False

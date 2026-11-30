@@ -317,6 +317,71 @@ INSTRUCCIONES_MAC = ('https://github.com/monitoreo-obsnev/borreguil-detector/blo
                      'TUTORIAL.md#22-descomprimir-y-ejecutar')
 
 
+# En Mac, la ventana usa el motor web del sistema, el de Safari. La app (Streamlit) necesita
+# el de Safari 16.4 o posterior: su JavaScript usa bloques «static» en las clases y
+# expresiones regulares con «lookbehind», que Safari no entiende hasta la 16.4 (macOS 13.3).
+# Con uno anterior, la ventana se quedaba en blanco (30-11-2026, un Mac con Ventura 13.1).
+SAFARI_MINIMO = (16, 4)
+SAFARI_INFO = Path('/Applications/Safari.app/Contents/Info.plist')
+
+
+def version_de_safari():
+    """La versión de Safari de este Mac, la del motor web de la ventana: (16, 2)…, o None si
+    no es un Mac o no se puede leer. BORREGUIL_VERSION_SAFARI la sustituye (para probar)."""
+    texto = os.environ.get('BORREGUIL_VERSION_SAFARI', '').strip()
+    if not texto:
+        if sys.platform != 'darwin':
+            return None
+        try:
+            import plistlib
+            with open(SAFARI_INFO, 'rb') as f:
+                texto = str(plistlib.load(f).get('CFBundleShortVersionString') or '')
+        except Exception:                        # noqa: BLE001
+            return None
+    return actualizador.tupla_version(texto) or None
+
+
+def safari_antiguo():
+    """True si la ventana no puede enseñar la app: Safari anterior a 16.4."""
+    v = version_de_safari()
+    return bool(v) and (v + (0,))[:2] < SAFARI_MINIMO
+
+
+# Lo que tiene que entender el motor de la ventana: si no, la app sale en blanco. Se prueba
+# en la propia ventana porque en macOS 11 y 12 la versión de Safari puede no ser la del
+# motor que usan las demás apps.
+PRUEBA_DEL_MOTOR = ("(function(){try{new Function('class A{static{}}');"
+                    "new RegExp('(?<=a)b');return true}catch(e){return false}})()")
+
+
+def motor_antiguo(ventana):
+    """True si el motor web de la ventana no entiende el JavaScript de la app. Si no se puede
+    preguntar, False: mejor intentar abrir la app."""
+    try:
+        return ventana.evaluate_js(PRUEBA_DEL_MOTOR) is False
+    except Exception:                            # noqa: BLE001
+        return False
+
+
+def pagina_safari_antiguo(puerto):
+    """Lo que enseña la ventana en un Mac con Safari anterior a 16.4, en lugar de quedarse en
+    blanco: cómo arreglarlo y, mientras, la dirección para verla en Chrome o Firefox."""
+    version = '.'.join(str(n) for n in version_de_safari() or ())
+    tiene = (f'este Mac tiene Safari {html.escape(version)}' if version
+             else 'el de este Mac es anterior')
+    return _PAGINA.format(
+        titulo=TITULO_VENTANA,
+        cuerpo='<h1>Este Mac necesita una actualización</h1>'
+               '<p>La app necesita el motor web de Safari 16.4 o posterior, y '
+               f'{tiene}: con él, esta ventana se queda en blanco.</p>'
+               '<p>Actualiza macOS en <b>Ajustes del Sistema → General → Actualización de '
+               'software</b> (basta con la última versión de tu macOS: en Ventura, la 13.3 o '
+               'posterior) y vuelve a abrir la app.</p>'
+               '<p>Mientras tanto, la app funciona en <b>Chrome</b> o <b>Firefox</b>: con esta '
+               f'ventana abierta, entra en <b>http://localhost:{int(puerto)}</b>. En Safari '
+               'tampoco se ve.</p>')
+
+
 def aviso_de_la_actualizacion(r):
     """Lo que la persona tiene que saber de la búsqueda de versiones nuevas, para enseñarlo
     en la ventana: (título, texto, enlace), o None si no hay nada que hacer. En Windows
@@ -652,7 +717,13 @@ def abrir_en_ventana(url: str, port: int, out: Path, probar: bool = False, busca
             if probar:
                 ventana.destroy()
             return
-        ventana.load_url(f'http://localhost:{puerto}')
+        if not probar and (safari_antiguo()
+                           or (sys.platform == 'darwin' and motor_antiguo(ventana))):
+            print('  Safari anterior a 16.4: la ventana no puede enseñar la app; explica cómo '
+                  f'verla (http://localhost:{puerto} en Chrome o Firefox).', flush=True)
+            ventana.load_html(pagina_safari_antiguo(puerto))
+        else:
+            ventana.load_url(f'http://localhost:{puerto}')
         aviso = aviso_de_la_actualizacion(r)
         if aviso:
             print(f'  Aviso en la ventana: {aviso[0]}', flush=True)

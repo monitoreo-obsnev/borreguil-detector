@@ -21,7 +21,8 @@
 # del Escritorio. Si no, se instala de nuevo. Para forzarlo, borra ~/Borreguil/entorno o abre el instalador con
 # BORREGUIL_REINSTALAR=1.
 # Otras variables: BORREGUIL_HOME (carpeta de la instalación y de los datos), BORREGUIL_ESCRITORIO (carpeta donde va la
-# app) y BORREGUIL_NO_ABRIR=1 (no abrir la app al final).
+# app), BORREGUIL_NO_ABRIR=1 (no abrir la app al final) y BORREGUIL_SAFARI_ANTIGUO=1 (instalar aunque Safari sea
+# anterior a 16.4, para usar la app en Chrome o Firefox).
 # Todo va dentro de main, que se llama al final: una descarga cortada no ejecuta nada.
 
 main() {
@@ -71,6 +72,21 @@ main() {
 	# Una Terminal abierta con Rosetta dice x86_64 en un Mac Apple Silicon: el entorno, el del procesador de verdad.
 	if [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
 		PLATFORM=osx-arm64
+	fi
+
+	# La ventana de la app usa el motor web del sistema, el de Safari, y la app (Streamlit) necesita el de Safari 16.4 o
+	# posterior: macOS 13.3 o posterior, o macOS 11 y 12 con Safari al día. Con uno anterior, la ventana se queda en
+	# blanco (30-11-2026, un Mac con Ventura 13.1): se dice ahora, antes de las descargas. BORREGUIL_VERSION_SAFARI
+	# sustituye la versión leída (para probar) y BORREGUIL_SAFARI_ANTIGUO=1 instala igual (para usarla en Chrome o Firefox).
+	SAFARI="${BORREGUIL_VERSION_SAFARI:-$(defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null || true)}"
+	if [ -n "$SAFARI" ] && [ "${BORREGUIL_SAFARI_ANTIGUO:-0}" != "1" ] \
+		&& ! printf '%s\n' "$SAFARI" | awk -F. '{ exit !($1 > 16 || ($1 == 16 && $2 >= 4)) }'; then
+		fail "este Mac tiene Safari $SAFARI, y la app necesita el motor web de Safari 16.4 o posterior." \
+			"Con uno anterior, la ventana de la app se queda en blanco." \
+			"Actualiza macOS en Ajustes del Sistema → General → Actualización de software (basta con la última versión" \
+			"de tu macOS: en Ventura, la 13.3 o posterior) y vuelve a abrir el instalador." \
+			"Si no puedes actualizarlo y vas a usar la app en Chrome o Firefox, instálala igual con la línea de la" \
+			"Terminal, poniendo BORREGUIL_SAFARI_ANTIGUO=1 y un espacio delante (con el doble clic no se puede)."
 	fi
 
 	# La app va en el Escritorio, y macOS pregunta (una vez) si la Terminal puede entrar en él. Si se le dijo que no,

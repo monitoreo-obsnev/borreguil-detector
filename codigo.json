@@ -1,8 +1,8 @@
 {
   "formato": 1,
   "nota": "Código publicado que los programas instalados descargan solos al abrirse. No se edita a mano: usar publicar_codigo.py.",
-  "version": "1.0.12",
-  "commit": "72c569c3fac1c02a8c86dfb4059e42e69c248e43",
+  "version": "1.0.13",
+  "commit": "c5afd8b6a6f05e90d9821463c0e085a0653cd9a9",
   "fecha": "2026-11-30",
   "instalador_minimo": 1,
   "ficheros": [
@@ -73,18 +73,18 @@
     },
     {
       "ruta": "MANUAL.md",
-      "sha256": "dc0191d5be6825d0d392a40aa26b73fb6555ef462201a975f67333aab3fe27b8",
-      "bytes": 121505
+      "sha256": "36640108f1e52956c15c17177b811e52f674c2a9916f0b1328b7bbf3bf498c37",
+      "bytes": 122547
     },
     {
       "ruta": "TUTORIAL.md",
-      "sha256": "7b8612b36e571b518ace31dbdd05f17eceac6894734769a6a1d7810536d4cdde",
-      "bytes": 22026
+      "sha256": "43ab6039ef74c931657e9917fff5ff587218c69f037dc8690aea6b69f247be8c",
+      "bytes": 22855
     },
     {
       "ruta": "CITATION.cff",
-      "sha256": "98f8dd716d2373656d6b07a53b87299a8869eee17527be5d9aee070e333048a0",
-      "bytes": 3923
+      "sha256": "4d1be7b124e211fdd76db365d8000e6abef16dcbe096a318e9f63acae604dbd4",
+      "bytes": 4009
     },
     {
       "ruta": "LICENSE",
