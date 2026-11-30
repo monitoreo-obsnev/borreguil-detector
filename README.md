@@ -24,14 +24,17 @@ de datos posibles:
 - **Microsoft Planetary Computer (MPC)** — sin cuenta, más lento y sin radar. Si
   Earth Engine no está disponible, la app usa esta.
 
-Un **Random Forest preentrenado en Sierra Nevada** sirve como modelo de partida. Se
-entrenó con 769 puntos revisados en campo (372 pastos húmedos de alta montaña y 397 no pastos húmedos de alta montaña; de
-los 796, los 27 dudosos quedaron fuera). Su acierto con validación espacial por
-cuencas (AUC) es **0,847** (27 variables) y **0,945** en la variante con ortofoto
-infrarroja (32 variables). Sin radar (Planetary Computer), la app usa sola sus
-versiones sin radar (0,833 y 0,937). Por defecto el modelo se usa tal cual; con
-**«Sumar mis puntos a los del modelo y reentrenarlo»** se vuelve a entrenar con sus
-769 puntos más tus puntos con etiqueta (pasto húmedo de alta montaña sí o no).
+**Seis modelos Random Forest preentrenados en Sierra Nevada** sirven de modelo de
+partida, numerados de mayor a menor AUC (Modelo 1…6). Se entrenaron con 769 puntos
+revisados en campo (372 pastos húmedos de alta montaña y 397 no; de los 796, los 27
+dudosos quedaron fuera) y cambian en la ortofoto de la foto aérea (ESRI, mundial, o PNOA,
+España), en si usan la ortofoto infrarroja y en si usan el radar. Su acierto con
+validación espacial por cuencas (AUC, medido en Sierra Nevada) va de **0,833** a
+**0,948**: en Andalucía, Cataluña y Canarias se recomienda el Modelo 1 (PNOA +
+infrarrojo), en el resto de España el Modelo 4 (PNOA), en Portugal el Modelo 2 y en el
+resto del mundo el Modelo 5 (ESRI). Por defecto el modelo se usa tal cual; en
+**«¿Usar tus puntos para entrenar el modelo?»** se puede **reentrenar** (sus 769 puntos
+más los tuyos con etiqueta) o **hacer uno nuevo desde cero** (solo con los tuyos).
 
 ---
 
@@ -155,9 +158,9 @@ puntos. Encima de las pestañas se indica **quién revisa** y su **perfil**
 (estudiante, gestor/a, investigador/a); todo sale en las descargas.
 
 En **Mapa de los puntos**, **«➕ Añadir puntos pinchando en el mapa»** añade sitios
-que conoces como un dato de campo más. Con **«Sumar mis puntos a los del modelo y
-reentrenarlo»** marcada, cada punto verificado o añadido reentrena el modelo al
-momento, sin volver a ejecutar.
+que conoces como un dato de campo más. Si en **«¿Usar tus puntos para entrenar el
+modelo?»** has elegido «Sí», cada punto verificado o añadido vuelve a entrenar el
+modelo al momento, sin volver a ejecutar.
 
 El tipo lo propone la app por reglas (ambiente, humedad y pureza), y en la revisión una
 persona lo confirma o corrige mirando la ortofoto. Lo revisado queda marcado, no
@@ -178,15 +181,16 @@ puntos mejorarían el mapa en tu zona), **4 · Mapa** (GeoTIFF) y
 
 ## Guardar y reutilizar modelos
 
-- **Modelo de partida** (panel lateral, «Modelo base Random Forest»): tus modelos
-  guardados, los descargados de GitHub y los incluidos (primero
-  `rf_sierra_nevada.joblib`). Da **siempre** la probabilidad, salvo que marques
-  «Sumar mis puntos…». Las versiones de `sin_radar/` no salen en la lista: se usan
-  solas con Planetary Computer.
-- **Guardar**: tras reentrenar, debajo de las pestañas aparece **«💾 Guardar el
-  modelo reentrenado»**, con «💾 Guardar en la app» y «⬇ Descargar el modelo». El
-  fichero se llama `rf_<nombre de la zona>.joblib`; el nombre se propone a partir
-  del área y se puede cambiar.
+- **Modelos para obtener puntos de entrenamiento candidatos** (panel de «1 ·
+  Analizar»): los seis de la app (Modelo 1…6), los descargados de GitHub y los que hayas
+  guardado. Da **siempre** la probabilidad, salvo que en «¿Usar tus puntos para entrenar
+  el modelo?» elijas reentrenar o desde cero. Las versiones de `sin_radar/` no salen en
+  la lista: se usan solas con Planetary Computer.
+- **Guardar**: tras reentrenar (o entrenar desde cero), en Resultados → Descargas
+  aparece **«Guardar el modelo reentrenado»** (o **«nuevo»**), con «Guardar en la app» y
+  «Descargar el modelo». El fichero se llama `rf_<nombre de la zona>.joblib`; el nombre
+  se propone a partir del área y se puede cambiar. El modelo guarda también tus puntos:
+  si lo vuelves a reentrenar, se suman a los nuevos.
 
 ### Publicar un modelo para todos los usuarios
 
@@ -245,10 +249,12 @@ Para volver a la cuenta compartida, deja el campo vacío.
 | `random_points.py` | Generación de puntos aleatorios |
 | `modelos_remotos.py`, `publicar_modelo.py`, `modelos.json` | Modelos nuevos desde GitHub |
 | `launcher.py`, `borreguil.spec` | Ejecutable |
-| `rf_sierra_nevada.joblib` | Modelo preentrenado (27 variables) |
-| `rf_sierra_nevada_cir.joblib` | Variante con ortofoto infrarroja (32 variables) |
-| `sin_radar/` | Versiones sin radar (22 y 27 variables) |
-| `entrenamiento_sierra_nevada.csv` | Los 796 puntos de entrenamiento, para reentrenar sumando los tuyos |
+| `rf_sierra_nevada.joblib` | Modelo 5 · ESRI (27 variables) |
+| `rf_sierra_nevada_cir.joblib` | Modelo 2 · ESRI + infrarrojo (32 variables) |
+| `rf_sierra_nevada_pnoa.joblib`, `rf_sierra_nevada_pnoa_cir.joblib` | Modelo 4 · PNOA y Modelo 1 · PNOA + infrarrojo |
+| `sin_radar/` | Modelo 6 y Modelo 3: las versiones sin radar (22 y 27 variables) |
+| `entrenamiento_sierra_nevada.csv`, `entrenamiento_sierra_nevada_pnoa.csv` | Los 796 puntos de entrenamiento (con la foto de ESRI y con la del PNOA), para reentrenar sumando los tuyos |
+| `retrain_v9_pnoa.py` | Cómo se entrenaron los modelos del PNOA |
 | `lagunas_sierra_nevada.kml`, `cauces_sierra_nevada.geojson` | Lagunas, ríos y arroyos de Sierra Nevada |
 | `plantilla/` | Plantilla de puntos de campo y ejemplo de 20 puntos |
 | `examples/` | Datos de ejemplo (pastos húmedos de alta montaña verificados de Sierra Nevada) |

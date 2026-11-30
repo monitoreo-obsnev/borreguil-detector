@@ -257,11 +257,14 @@ usa sola la versión del modelo sin radar (AUC 0,833 frente a 0,847).
 
 ### Paso 5 · Modelo
 
-En **Modelo de partida** deja `rf_sierra_nevada.joblib` (universal, 27 variables) y
-**sin marcar** «Sumar mis puntos a los del modelo y reentrenarlo».
+En **Modelos para obtener puntos de entrenamiento candidatos** deja el **Modelo 5 ·
+ESRI** (sirve en cualquier sitio, AUC 0,847) y, en **¿Usar tus puntos para entrenar el
+modelo?**, **No, usar el modelo como está**.
 
-> En Andalucía, Cataluña y Canarias (ortofoto infrarroja PNOA),
-> `rf_sierra_nevada_cir.joblib` (32 variables, AUC 0,945) es **más preciso**.
+> **Comparar los modelos y cuál usar** abre la tabla de los seis. En Andalucía, Cataluña
+> y Canarias el más preciso es el **Modelo 1** (PNOA + infrarrojo, AUC 0,948); en el
+> resto de España, el **Modelo 4** (PNOA); en Portugal, el **Modelo 2**. Al analizar, la
+> app comprueba que el modelo vale en tu zona y te dice cuál se recomienda.
 
 ### Paso 6 · Umbral
 
@@ -331,8 +334,9 @@ amarillo) sale la revisión, en dos pasos:
    aceptas, los corriges o eliges «No lo he podido ver».
 
 **💾 Guardar la revisión** guarda las dos cosas a la vez; **↩ Deshacer** deshace la
-última, y **🗑 Quitar del análisis** quita los puntos. Con «Sumar mis puntos…» marcada,
-si cambia el sí o el no, el modelo se reentrena al momento.
+última, y **🗑 Quitar del análisis** quita los puntos. Si en «¿Usar tus puntos para
+entrenar el modelo?» has elegido «Sí», al cambiar el sí o el no el modelo se vuelve a
+entrenar al momento.
 
 Encima de las pestañas puedes poner **quién revisa** y su **perfil** (estudiante,
 gestor/a o investigador/a). Al revisar un punto, indica también la **certidumbre**
@@ -409,12 +413,16 @@ El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
    para comprobar el modelo**.
 3. Ejecuta. Por defecto se usa el modelo tal cual, y **🧭 Modelo usado y acierto con
    tus puntos de campo** dice cuántos acierta.
-4. Marca **Sumar mis puntos a los del modelo y reentrenarlo**: se reentrena con sus
-   769 puntos **más** todos los tuyos con etiqueta (fichero, **Revisar puntos** y los
-   añadidos en el mapa). Desde entonces, cada punto verificado o añadido lo reentrena
+4. En **¿Usar tus puntos para entrenar el modelo?** elige **Sí, sumar mis puntos a los
+   del modelo (reentrenar)**: se reentrena con sus 769 puntos **más** todos los tuyos con
+   etiqueta (fichero, **Revisar puntos** y los añadidos en el mapa). Si tienes muchos
+   (al menos 15 de pasto húmedo y 15 sin él; mejor 100), también puedes elegir **Sí,
+   hacer un modelo nuevo solo con mis puntos (desde cero)**, con las variables del
+   modelo elegido. Desde entonces, cada punto verificado o añadido lo vuelve a entrenar
    al momento. El acierto en tus puntos se mide por zonas.
-5. Guárdalo en **💾 Guardar el modelo reentrenado** (debajo de las pestañas):
-   «💾 Guardar en la app» o «⬇ Descargar el modelo».
+5. Guárdalo en Resultados → **Descargas** → **Guardar el modelo reentrenado** (o
+   **nuevo**): «Guardar en la app» o «Descargar el modelo». Guarda también tus puntos:
+   si otro día lo eliges y lo vuelves a reentrenar, se suman a los nuevos.
 
 ### Hacer el mapa de pastos húmedos de alta montaña
 

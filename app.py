@@ -689,53 +689,65 @@ def render_docs(con_sugerencias=True):
         'cuenca: entrena en unas cuencas y evalúa en otras nunca vistas).')
 
     # ---- 1. Estrategia de modelos -------------------------------------------
-    st.markdown('### 🧭 ¿Qué modelo elegir?')
-    st.markdown(
-        'Todos los modelos parten de las **mismas variables base** (imagen aérea + '
-        'topografía + Óptico Sentinel-2 + Radar Sentinel-1); de cada grupo de variables que dicen '
-        'lo mismo usan una sola (27 en el modelo «General»). Las variantes añaden una '
-        'fuente de **muy alta resolución** que sube el AUC. **La app extrae '
-        'automáticamente la fuente extra** que el modelo elegido necesite — tú solo '
-        'eliges el modelo.')
-    # st.table no pasa por la traducción automática: cada idioma, su tabla
-    st.table(i18n.pick({
-        'Tu zona': ['🇪🇸 Andalucía · Cataluña · Canarias',
-                    '🌍 Cualquier otra zona'],
-        'Modelo recomendado': ['Con infrarrojo', 'General'],
-        'Variables': ['32', '27'],
-        'AUC honesto': ['0,945', '0,847'],
-        'Requisitos': ['Gratis (PNOA IR 0,25 m)', 'Ninguno — universal'],
-    }, {
-        'Your area': ['🇪🇸 Andalusia · Catalonia · Canary Islands', '🌍 Any other area'],
-        'Recommended model': ['With infrared', 'General'],
-        'Variables': ['32', '27'],
-        'Honest AUC': ['0.945', '0.847'],
-        'Requirements': ['Free (PNOA IR 0.25 m)', 'None — universal'],
-    }))
+    # (30-11-2026, paso 6) Los seis modelos de la lista, con la misma tabla que «Comparar
+    # los modelos y cuál usar», en vez de «General» y «Con infrarrojo».
+    st.markdown(i18n.pick('### 🧭 ¿Qué modelo elegir?', '### 🧭 Which model to choose?'))
     st.markdown(i18n.pick(
-        '- **El mejor resultado es el del modelo «Con infrarrojo», y es gratis** (AUC 0,945). '
-        'Úsalo siempre que trabajes en Andalucía, Cataluña o Canarias.\n'
-        '- **En el resto de España y fuera** usa el modelo «General» '
-        '(AUC 0,847).\n'
-        '- **Con Microsoft Planetary Computer** no se lee el radar y la app usa sola '
-        'la versión de cada modelo entrenada sin él: AUC 0,833 el «General» y 0,937 el '
-        '«Con infrarrojo».\n'
+        'La app trae **seis modelos**, numerados de mayor a menor AUC (Modelo 1…6). Todos '
+        'usan el relieve, el Óptico Sentinel-2 y la foto aérea de cada punto; cambian en tres '
+        'cosas: **de qué ortofoto** sale la foto (ESRI, de todo el mundo, o el PNOA, solo en '
+        'España), **si usan la ortofoto infrarroja** (Andalucía, Cataluña, Canarias y '
+        'Portugal) y **si usan el Radar Sentinel-1**. La app descarga sola lo que necesita el '
+        'modelo elegido: tú solo lo eliges en «1 · Analizar».',
+        'The app comes with **six models**, numbered from highest to lowest AUC (Model-1…6). '
+        'All of them use terrain, Optical Sentinel-2 and the aerial photo of each point; they '
+        'differ in three things: **which orthophoto** the photo comes from (ESRI, worldwide, '
+        'or PNOA, Spain only), **whether they use the infrared orthophoto** (Andalusia, '
+        'Catalonia, the Canary Islands and Portugal) and **whether they use Radar '
+        'Sentinel-1**. The app downloads by itself what the chosen model needs: you only '
+        'choose it in "1 · Analyse".'))
+    if modelos_de_la_lista():
+        st.markdown(tabla_modelos_md())
+        st.caption(i18n.pick(
+            'AUC medido en Sierra Nevada con validación por cuencas (entrena en unas cuencas '
+            'y evalúa en otras nunca vistas): en otras zonas puede ser otro. Tiempo medido con '
+            '100 puntos de Sierra Nevada y Earth Engine.',
+            'AUC measured in Sierra Nevada with validation by basins (it trains on some '
+            'basins and evaluates on others never seen): elsewhere it may differ. Time measured '
+            'with 100 Sierra Nevada points and Earth Engine.'))
+        st.markdown(texto_recomendacion())
+    _n_l = (_nombre_numerado if all(c in modelos_de_la_lista()
+                                    for c in ('esri_ir_sr', 'esri_sr'))
+            else (lambda c: c))
+    st.markdown(i18n.pick(
+        '- **Con Microsoft Planetary Computer** no se lee el radar, y con los modelos de ESRI '
+        f'la app usa sola su versión entrenada sin él (la del {_n_l("esri_ir_sr")} y la del '
+        f'{_n_l("esri_sr")}). Los del PNOA no tienen versión sin radar: úsalos con Earth '
+        'Engine.\n'
+        '- **Con tus puntos** puedes **reentrenar** el modelo (aprende con los puntos de Sierra '
+        'Nevada y los tuyos) o **hacer uno nuevo desde cero** (solo con los tuyos y con las '
+        'variables del modelo elegido; hacen falta al menos 15 de pasto húmedo y 15 sin él, '
+        'mejor 100). Se elige en «¿Usar tus puntos para entrenar el modelo?», debajo del '
+        'modelo, y el resultado se guarda en Resultados → Descargas: sale después en la lista '
+        'de modelos.\n'
         '- Al abrirse, la app trae de GitHub los modelos nuevos o actualizados; la última '
         'línea de «Esta instalación», en la Ayuda, dice si están al día.',
-        '- **The best result is that of the "With infrared" model, and it is free** (AUC '
-        '0.945). Use it whenever you work in Andalusia, Catalonia or the Canary '
-        'Islands.\n'
-        '- **Elsewhere in Spain and abroad** use the "General" model '
-        '(AUC 0.847).\n'
-        '- **With Microsoft Planetary Computer** the radar is not read and the '
-        'app automatically uses the version of each model trained without it: AUC 0.833 '
-        'for "General" and 0.937 for "With infrared".\n'
+        '- **With Microsoft Planetary Computer** the radar is not read, and with the ESRI '
+        f'models the app automatically uses their version trained without it (that of '
+        f'{_n_l("esri_ir_sr")} and that of {_n_l("esri_sr")}). The PNOA models have no '
+        'version without radar: use them with Earth Engine.\n'
+        '- **With your points** you can **fine-tune** the model (it learns with the Sierra '
+        'Nevada points and yours) or **make a new one from scratch** (only with yours and with '
+        'the variables of the chosen model; at least 15 alpine wet meadow and 15 without one '
+        'are needed, 100 is better). It is chosen in "Use your points to train the model?", '
+        'below the model, and the result is saved under Results → Downloads: it then appears '
+        'in the list of models.\n'
         '- When it opens, the app fetches new or updated models from GitHub; the last '
         'line of "This installation", in Help, says whether they are up to date.'))
 
     # ---- 2. Cobertura geográfica del CIR ------------------------------------
-    st.markdown(i18n.pick('### 🗺️ Cobertura de la ortofoto infrarroja (modelo «Con infrarrojo», gratis)',
-                           '### 🗺️ Coverage of the infrared orthophoto ("With infrared" model, free)'))
+    st.markdown(i18n.pick('### 🗺️ Cobertura de la ortofoto infrarroja (modelos con infrarrojo, gratis)',
+                           '### 🗺️ Coverage of the infrared orthophoto (models with infrared, free)'))
     c1, c2 = st.columns(2)
     with c1:
         st.success(
@@ -746,13 +758,13 @@ def render_docs(con_sugerencias=True):
             '- **Portugal** → Peneda-Gerês, Serra da Estrela (DGT 2018; con precaución)')
     with c2:
         st.warning(i18n.pick(
-            '**❌ Sin WMS infrarrojo** (usa el modelo «General»)\n\n'
+            '**❌ Sin WMS infrarrojo** (usa un modelo sin infrarrojo)\n\n'
             '- **Aragón** → Ordesa y Monte Perdido\n'
             '- **Cantabria / Castilla y León** → Picos de Europa\n'
             '- **Madrid / CyL** → Sierra de Guadarrama\n'
             '- **Italia** → Gran Paradiso, Abruzzo, Maiella\n'
             '- **Marruecos** → Toubkal, Alto Atlas Oriental',
-            '**❌ Without infrared WMS** (use the "General" model)\n\n'
+            '**❌ Without infrared WMS** (use a model without infrared)\n\n'
             '- **Aragón** → Ordesa y Monte Perdido\n'
             '- **Cantabria / Castile-León** → Picos de Europa\n'
             '- **Madrid / Castile-León** → Sierra de Guadarrama\n'
@@ -761,7 +773,7 @@ def render_docs(con_sugerencias=True):
     st.caption(
         'El IGN tiene PNOA Falso Color Infrarrojo a 0,25 m para **toda España**, pero solo '
         'como descarga COG por hojas MTN25 (sin WMS) → conectarlo cubriría también Ordesa, '
-        'Picos y Guadarrama. El modelo «Con infrarrojo» se calibró con Andalucía; en otras CCAA las '
+        'Picos y Guadarrama. Los modelos con infrarrojo se calibraron con Andalucía; en otras CCAA las '
         'variables IR son comparables pero no idénticas → para máxima precisión, entrena '
         'con verdad-terreno local.')
 
@@ -771,7 +783,7 @@ def render_docs(con_sugerencias=True):
     st.markdown(i18n.pick('### 🛰️ Fuentes de datos y variables de cada modelo',
                           '### 🛰️ Data sources and variables of each model'))
     _nombre_f = {
-        'img': i18n.pick('Imagen aérea (ESRI / PNOA)', 'Aerial image (ESRI / PNOA)'),
+        'img': i18n.pick('Imagen aérea (ESRI o PNOA)', 'Aerial image (ESRI or PNOA)'),
         'topo': i18n.pick('Relieve (Copernicus DEM 30 m)', 'Terrain (Copernicus DEM 30 m)'),
         's2': i18n.pick('Óptico Sentinel-2 (2017-2025)', 'Optical Sentinel-2 (2017-2025)'),
         's1': 'Radar Sentinel-1 (2019-2024)',
@@ -792,17 +804,22 @@ def render_docs(con_sugerencias=True):
                         'corrected; it sees through clouds'),
         'cir': i18n.pick('Verdor a 25 cm: lo nítido que es el borde de la mancha',
                          'Greenness at 25 cm: how sharp the edge of the patch is')}
+    # Una columna por cada juego de variables, con los modelos que lo usan (los del PNOA
+    # usan las mismas que los de ESRI; cambia la ortofoto de la foto aérea).
     _cols_m = []
-    for _nm, _rot in (('rf_sierra_nevada.joblib', i18n.pick('General', 'General')),
-                      ('rf_sierra_nevada_cir.joblib',
-                       i18n.pick('Con infrarrojo', 'With infrared'))):
+    _hay_l = modelos_de_la_lista()
+
+    def _nums(*claves):
+        return ' · '.join(_nombre_numerado(c) for c in claves if c in _hay_l) or None
+
+    for _nm, _con, _sin in (('rf_sierra_nevada.joblib', ('pnoa', 'esri'), ('esri_sr',)),
+                            ('rf_sierra_nevada_cir.joblib', ('pnoa_ir', 'esri_ir'),
+                             ('esri_ir_sr',))):
         _rc = model_path(_nm)
         _rs = modelo_sin_radar(str(_rc)) if _rc.exists() else None
-        for _r, _suf in ((_rc, i18n.pick('con radar', 'with radar')),
-                         (_rs, i18n.pick('sin radar', 'without radar'))):
-            if _r is not None and Path(_r).exists():
-                _cols_m.append((f'{_rot} · {_suf}',
-                                _variables_modelo(str(_r), Path(_r).stat().st_mtime)))
+        for _r, _rot in ((_rc, _nums(*_con)), (_rs, _nums(*_sin))):
+            if _r is not None and Path(_r).exists() and _rot:
+                _cols_m.append((_rot, _variables_modelo(str(_r), Path(_r).stat().st_mtime)))
     _por_fuente = {c: [[f for f in v if fuente_de_variable(f) == c] for _, v in _cols_m]
                    for c in FUENTES_VARIABLES}
     _k_f = i18n.pick('Fuente', 'Source')
@@ -815,15 +832,19 @@ def render_docs(con_sugerencias=True):
                      **{t: f'**{len(v)}**' for t, v in _cols_m}, _k_a: ''})
     st.table(pd.DataFrame(_tabla_f).set_index(_k_f))
     st.caption(i18n.pick(
-        'Cada modelo usa una variable por grupo de las que dicen lo mismo. Con Microsoft '
-        'Planetary Computer no se lee el Radar Sentinel-1 y la app usa sola la versión «sin '
-        'radar». El «Con infrarrojo» añade la ortofoto infrarroja: su variable más '
+        'Cada modelo usa una variable por grupo de las que dicen lo mismo. Los del PNOA usan '
+        'las mismas variables que los de ESRI: cambia la ortofoto de la que salen las de la '
+        'imagen aérea. Con Microsoft Planetary Computer no se lee el Radar Sentinel-1 y la '
+        'app usa sola la versión «sin radar». Los modelos con infrarrojo añaden la ortofoto '
+        'infrarroja: su variable más '
         'informativa es el **contraste del verdor a 25 cm**, justo el borde nítido del '
         'borreguil contra la roca, que el Óptico Sentinel-2 (10 m) promedia y pierde.',
         'Each model uses one variable from each group of variables that say the same '
-        'thing. With Microsoft '
+        'thing. The PNOA models use the same variables as the ESRI ones: what changes is the '
+        'orthophoto the aerial-image ones come from. With Microsoft '
         'Planetary Computer the Radar Sentinel-1 is not read and the app uses the '
-        '"without radar" version automatically. "With infrared" adds the infrared orthophoto: '
+        '"without radar" version automatically. The models with infrared add the infrared '
+        'orthophoto: '
         'its most informative variable is the **greenness contrast at 25 cm**, precisely the '
         'sharp edge of the alpine wet meadow against the rock, which the Optical Sentinel-2 '
         '(10 m) averages out and loses.'))
@@ -835,8 +856,8 @@ def render_docs(con_sugerencias=True):
                 _todas += [f for f in _v if f not in _todas]
             _solo = {'s1': i18n.pick(' · no están en las versiones sin radar',
                                      ' · not in the versions without radar'),
-                     'cir': i18n.pick(' · solo en «Con infrarrojo»',
-                                      ' · only in "With infrared"')}
+                     'cir': i18n.pick(' · solo en los modelos con infrarrojo',
+                                      ' · only in the models with infrared')}
             st.markdown('\n'.join(
                 f'- **{_nombre_f[c]}** ({len(_vs)}{_solo.get(c, "")}): '
                 + ', '.join(pp.etiqueta(f) for f in _vs)
@@ -875,16 +896,16 @@ def render_docs(con_sugerencias=True):
         st.caption(i18n.pick(
             f'Ranking del modelo seleccionado («{_rotulo_modelo(Path(_mp).name)}»), variable a '
             'variable. '
-            'Cambia según el modelo: en el «Con infrarrojo» manda el **contraste del NDVI a 0,25 m**; '
-            'en el «General», la **altitud**, la **caída estacional del NDVI**, la '
+            'Cambia según el modelo: en los que tienen infrarrojo manda el **contraste del NDVI a '
+            '0,25 m**; en los demás, la **altitud**, la **caída estacional del NDVI**, la '
             '**diferencia VV–VH del radar**, el **NDVI de inicio de verano** (15 jun – 25 jul) y la '
             '**variación del NDWI**. Cada modelo usa una '
             'sola variable de cada grupo de las que dicen lo mismo, así que el peso no se '
             'reparte entre variables correlacionadas.',
             f'Ranking of the selected model ("{_rotulo_modelo(Path(_mp).name)}"), variable by '
             'variable. It '
-            'changes with the model: in "With infrared" the **NDVI contrast at 0.25 m** '
-            'leads; in "General", **elevation**, the **seasonal NDVI drop**, the '
+            'changes with the model: in those with infrared the **NDVI contrast at 0.25 m** '
+            'leads; in the others, **elevation**, the **seasonal NDVI drop**, the '
             '**radar VV–VH difference**, **early-summer NDVI** (15 Jun – 25 Jul) and the **NDWI '
             'variability**. Each model uses a single '
             'variable from each group of variables that say the same thing, so the weight is '
@@ -993,9 +1014,10 @@ def render_docs(con_sugerencias=True):
         '(con quién revisa, su perfil y la certidumbre) y revisa su tipo; en **Mapa de '
         'los puntos** puedes añadir puntos pinchando. Descarga Excel, CSV o '
         '`puntos.geojson` en **Descargas**.\n'
-        '5. *(Opcional)* si tienes puntos de campo de tu zona, marca **«Reentrenar el modelo con mis puntos»**: '
-        'la app vuelve a entrenar el modelo con sus 769 puntos de Sierra Nevada y los '
-        'tuyos juntos, y te dice cuánto acierta en tus puntos.\n'
+        '5. *(Opcional)* si tienes puntos de campo de tu zona, en **«¿Usar tus puntos para '
+        'entrenar el modelo?»** elige **«Sí, sumar mis puntos…»** (aprende con sus 769 '
+        'puntos de Sierra Nevada y los tuyos) o **«Sí, hacer un modelo nuevo…»** (solo con '
+        'los tuyos; hacen falta muchos). La app te dice cuánto acierta en tus puntos.\n'
         f'6. En **3 · Hacer el mapa**, con tus puntos revisados (mínimo unos {_mn}, con '
         f'{_mb} borreguiles), entrena y valida un modelo de tu zona y haz el mapa de '
         'borreguil a 10 m. Necesita Earth Engine.',
@@ -1011,9 +1033,10 @@ def render_docs(con_sugerencias=True):
         '(who is reviewing, their profile and how certain you are) and review their type; '
         'on the **Results** map you can add points by clicking. Download Excel, CSV or '
         '`puntos.geojson` under **Downloads**.\n'
-        '5. *(Optional)* if you have field points from your area, tick **"Fine-tune the model with my points"**: '
-        'the app retrains the model with its 769 Sierra Nevada points and yours '
-        'together, and tells you how well it does on your points.\n'
+        '5. *(Optional)* if you have field points from your area, under **"Use your points '
+        'to train the model?"** choose **"Yes, add my points…"** (it learns with its 769 '
+        'Sierra Nevada points and yours) or **"Yes, make a new model…"** (only with yours; '
+        'many are needed). The app tells you how well it does on your points.\n'
         f'6. Under **3 · Make the map**, with your reviewed points (at least {_mn}, '
         f'with {_mb} alpine wet meadows), train and validate a model for your area and make '
         'the 10 m alpine wet meadow map. It needs Earth Engine.'))
@@ -1044,12 +1067,19 @@ def modo_mis_puntos():
     return m if m in MODOS_MIS_PUNTOS else 'no'
 
 
+PREGUNTA_MIS_PUNTOS = ('¿Usar tus puntos para entrenar el modelo?',
+                       'Use your points to train the model?')
+
+
 def _rotulo_mis_puntos(m):
-    return {'no': i18n.pick('Usar el modelo tal cual', 'Use the model as it is'),
-            'reentrenar': i18n.pick('Reentrenar el modelo con mis puntos',
-                                    'Fine-tune the model with my points'),
-            'cero': i18n.pick('Entrenar uno nuevo desde cero con mis puntos',
-                              'Train a new one from scratch with my points')}[m]
+    # (30-11-2026, Bea: «no se entiende»: una pregunta y respuestas que dicen qué pasa;
+    # los nombres «reentrenar» y «desde cero», entre paréntesis)
+    return {'no': i18n.pick('No, usar el modelo como está', 'No, use the model as it is'),
+            'reentrenar': i18n.pick('Sí, sumar mis puntos a los del modelo (reentrenar)',
+                                    "Yes, add my points to the model's (fine-tune)"),
+            'cero': i18n.pick('Sí, hacer un modelo nuevo solo con mis puntos (desde cero)',
+                              'Yes, make a new model with only my points (from '
+                              'scratch)')}[m]
 
 
 def _nombre_tipo(clave):
@@ -1326,10 +1356,10 @@ def mostrar_modelo(info, threshold, casilla=None, cero=False):
     sumado = bool(info.get('sumado'))
     # La opción elegida en el panel (casilla 'boton' o 'sin_puntos'): `cero`, entrenar uno
     # nuevo desde cero; si no, reentrenar.
-    _opcion_es = ('Entrenar uno nuevo desde cero con mis puntos' if cero
-                  else 'Reentrenar el modelo con mis puntos')
-    _opcion_en = ('Train a new one from scratch with my points' if cero
-                  else 'Fine-tune the model with my points')
+    _opcion_es = ('Sí, hacer un modelo nuevo solo con mis puntos (desde cero)' if cero
+                  else 'Sí, sumar mis puntos a los del modelo (reentrenar)')
+    _opcion_en = ('Yes, make a new model with only my points (from scratch)' if cero
+                  else "Yes, add my points to the model's (fine-tune)")
     # Como en la demo de Resultados (27-11-2026): en frases sin recuadro de color; los
     # avisos (pocos puntos, sin borreguiles…) siguen en su recuadro.
     sr = _es_sin_radar(info)
@@ -1392,17 +1422,16 @@ def mostrar_modelo(info, threshold, casilla=None, cero=False):
                 'points right, so the starting model is kept.'))
         elif motivo == 'pocos_para_cero':
             st.warning(titulo + '. ' + pick(
-                'Has elegido «Entrenar uno nuevo desde cero con mis puntos», pero hay pocos: '
-                f'{info.get("n_cero_si", 0)} borreguiles y {info.get("n_cero_no", 0)} '
-                f'ausencias con etiqueta. Hacen falta al menos {bp.MIN_ENTRENAR} de cada '
-                f'(mejor {bp.CERO_RECOMENDADO_PUNTOS} puntos con {bp.CERO_RECOMENDADO_SI} '
-                'borreguiles o más), así que se usa el modelo de arriba tal cual.',
-                'You chose "Train a new one from scratch with my points", but there are too '
-                f'few: {info.get("n_cero_si", 0)} alpine wet meadows and '
-                f'{info.get("n_cero_no", 0)} absences with a label. At least '
-                f'{bp.MIN_ENTRENAR} of each are needed (better '
-                f'{bp.CERO_RECOMENDADO_PUNTOS} points with {bp.CERO_RECOMENDADO_SI} alpine wet '
-                'meadows or more), so the model above is used as it is.'))
+                'Has elegido hacer un modelo nuevo solo con tus puntos, pero hay pocos: '
+                f'{info.get("n_cero_si", 0)} de pasto húmedo y {info.get("n_cero_no", 0)} '
+                f'sin él. Hacen falta al menos {bp.MIN_ENTRENAR} de cada (mejor '
+                f'{bp.CERO_RECOMENDADO_PUNTOS} o más), así que se usa el modelo de arriba '
+                'como está.',
+                'You chose to make a new model with only your points, but there are too few: '
+                f'{info.get("n_cero_si", 0)} alpine wet meadow and {info.get("n_cero_no", 0)} '
+                f'without one. At least {bp.MIN_ENTRENAR} of each are needed (better '
+                f'{bp.CERO_RECOMENDADO_PUNTOS} or more), so the model above is used as it '
+                'is.'))
         elif motivo == 'pocos_datos':
             st.warning(titulo + '. ' + pick(
                 f'Has pedido entrenar también un modelo con tus puntos, pero hay pocos: '
@@ -2658,7 +2687,8 @@ label[data-baseweb="checkbox"]:has(input:checked)>span{background-color:#7CC496;
 .st-key-boton_analizar button{min-height:54px}
 .st-key-boton_analizar button p{font-size:16px;font-weight:700}
 .st-key-origen_puntos [role="radiogroup"],
-.st-key-imagen_ambito [role="radiogroup"]{display:grid !important;
+.st-key-imagen_ambito [role="radiogroup"],
+.st-key-imagen_ambito_fijo [role="radiogroup"]{display:grid !important;
   grid-template-columns:repeat(2,minmax(0,1fr))}
 .st-key-cuenta [role="radiogroup"],.st-key-modo_umbral [role="radiogroup"],
 .st-key-zona_modo [role="radiogroup"]{
@@ -2669,12 +2699,15 @@ label[data-baseweb="checkbox"]:has(input:checked)>span{background-color:#7CC496;
 .st-key-buscador_area [data-testid="stMarkdownContainer"] p{font-size:14px;margin:0}
 .st-key-origen_puntos label[data-baseweb="radio"],.st-key-zona_modo label[data-baseweb="radio"],
 .st-key-imagen_ambito label[data-baseweb="radio"],.st-key-cuenta label[data-baseweb="radio"],
+.st-key-imagen_ambito_fijo label[data-baseweb="radio"],
 .st-key-modo_umbral label[data-baseweb="radio"]{min-width:0 !important;text-align:center}
 .st-key-origen_puntos,.st-key-zona_modo,.st-key-imagen_ambito,.st-key-cuenta,.st-key-modo_umbral,
 .st-key-origen_puntos>div,.st-key-zona_modo>div,.st-key-imagen_ambito>div,.st-key-cuenta>div,
 .st-key-modo_umbral>div,.st-key-origen_puntos [role="radiogroup"],
 .st-key-zona_modo [role="radiogroup"],.st-key-imagen_ambito [role="radiogroup"],
-.st-key-cuenta [role="radiogroup"],.st-key-modo_umbral [role="radiogroup"]{width:100%}
+.st-key-cuenta [role="radiogroup"],.st-key-modo_umbral [role="radiogroup"],
+.st-key-imagen_ambito_fijo,.st-key-imagen_ambito_fijo>div,
+.st-key-imagen_ambito_fijo [role="radiogroup"]{width:100%}
 [data-testid="stMetricValue"]{font-family:Montserrat,Inter,system-ui,sans-serif}
 [data-testid="stMetric"]{background:#2E2A2B;border:1px solid #403A3C;border-radius:16px;padding:14px 18px}
 [class*="st-key-tarjeta_"]{background:#2E2A2B;border:1px solid #403A3C;
@@ -2727,6 +2760,13 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
   font-size:13px;font-weight:500;color:#CDD3D9}
 .st-key-panel_analizar [data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p{
   font-weight:600;color:#ECEFF1}
+/* «¿Usar tus puntos para entrenar el modelo?»: respuestas largas, una por fila y del ancho
+   del panel, partiendo la línea si hace falta (30-11-2026). */
+.st-key-panel_analizar .st-key-con_mis_puntos label[data-baseweb="radio"]{
+  flex:1 1 100% !important;width:100% !important;align-self:stretch;min-width:0 !important;
+  justify-content:flex-start;text-align:left}
+.st-key-panel_analizar .st-key-con_mis_puntos label[data-baseweb="radio"] p{
+  white-space:normal !important}
 .st-key-ir_inicio button p{white-space:nowrap}
 /* Ayuda, como en la demo. */
 .ayuda-tarjetas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -4017,15 +4057,15 @@ with col_panel, st.container(key='panel_analizar'):
             value=False, disabled=(f_truth is None),
             help=ayuda('ayuda_no_mostrar_estos_puntos_en', 
                 'Con la casilla o sin ella, tus puntos ya verificados sirven igual para medir '
-                'cuánto acierta el modelo (y, si marcas «Reentrenar el modelo '
-                'con mis puntos», para entrenarlo). Marcada, además no salen en el mapa, la '
+                'cuánto acierta el modelo (y, si en «¿Usar tus puntos para entrenar el '
+                'modelo?» eliges «Sí», para entrenarlo). Marcada, además no salen en el mapa, la '
                 'tabla ni las descargas: solo verás los puntos que estás revisando. Útil '
                 'cuando subes muchos borreguiles verificados y no quieres que tapen el '
                 'resultado. Los puntos tuyos que caigan a menos de 20 m de uno verificado sí '
                 'se marcan como verificados y se muestran.',
                 'Ticked or not, your already verified points are still used to measure how '
-                'accurate the model is (and to train it, if you tick \"Fine-tune the model with '
-                'my points\"). When ticked, they are also hidden from the map, table '
+                'accurate the model is (and to train it, if you answer "Yes" to "Use your '
+                'points to train the model?"). When ticked, they are also hidden from the map, table '
                 'and downloads, so you only see the points you are reviewing. Useful when you '
                 'upload many verified alpine wet meadows and do not want them to crowd out the '
                 'result. Any of your points within 20 m of a verified one are still marked as '
@@ -4045,12 +4085,14 @@ with col_panel, st.container(key='panel_analizar'):
         st.subheader(i18n.pick('Modelos para obtener puntos de entrenamiento candidatos',
                                 'Models to get candidate training points'), help=ayuda('ayuda_modelos_para_obtener_puntos_de', 
             'Es el que da la probabilidad de cada punto, aunque tus puntos traigan etiquetas de '
-            'campo (con ellas la app mide cuánto acierta). Para entrenar además uno con tus '
-            'puntos, marca la casilla de abajo. Un modelo entrenado en tu zona se puede guardar '
+            'campo (con ellas la app mide cuánto acierta). Para entrenarlo con tus puntos, '
+            'usa «¿Usar tus puntos para entrenar el modelo?», debajo. Un modelo entrenado en tu '
+            'zona se puede guardar '
             '(en Resultados, Descargas) para reutilizarlo aquí.',
             'The model you choose here gives each point its probability, even if your points '
             'already have field labels (the app uses those to measure how accurate it is). To '
-            'also train a model with your points, tick the box below. A model trained on your '
+            'train it with your points, use "Use your points to train the model?" below. A '
+            'model trained on your '
             'area can be saved (Results → Downloads) and reused here.'))
         _models = opciones_de_modelos()
         if _models:
@@ -4207,43 +4249,41 @@ with col_panel, st.container(key='panel_analizar'):
         # (30-11-2026) Antes una casilla, «Reentrenar…»; ahora tres opciones, con «Entrenar
         # uno nuevo desde cero» (lo pidieron los jefes de Bea: reentrenar y desde cero).
         st.radio(
-            i18n.pick('Con mis puntos', 'With my points'), MODOS_MIS_PUNTOS,
+            i18n.pick(*PREGUNTA_MIS_PUNTOS), MODOS_MIS_PUNTOS,
             key='con_mis_puntos', format_func=_rotulo_mis_puntos,
             help=ayuda('ayuda_entrenar_propio',
-                'Qué hacer con tus puntos con etiqueta (borreguil sí o no): los de campo, los '
-                'que verificas en «2 · Revisar» y los que añades pinchando en el mapa.\n\n'
-                '**Usar el modelo tal cual** (de entrada): la app usa el modelo de arriba sin '
-                'cambiarlo y, con tus etiquetas, te dice cuánto acierta.\n\n'
-                '**Reentrenar el modelo con mis puntos**: lo vuelve a entrenar con los 769 '
-                'puntos de Sierra Nevada con los que se hizo más todos los tuyos. Si el '
-                'modelo es uno que guardaste reentrenado, suma también los puntos de '
+                '**Tus puntos** son los que ya sabes si son pasto húmedo de alta montaña o '
+                'no: los de campo, los que revisas en «2 · Revisar» y los que añades '
+                'pinchando en el mapa.\n\n'
+                '**No** (lo normal): el modelo se usa como está. Tus puntos solo sirven para '
+                'ver cuánto acierta.\n\n'
+                '**Sumar mis puntos (reentrenar):** el modelo vuelve a aprender con sus 769 '
+                'puntos de Sierra Nevada y los tuyos. Va bien aunque tengas pocos. Si arriba '
+                'eliges un modelo que guardaste, aprende también con los puntos de '
                 'entonces.\n\n'
-                '**Entrenar uno nuevo desde cero con mis puntos**: un modelo nuevo solo con '
-                'tus puntos, sin los de Sierra Nevada, con las variables del modelo de arriba '
-                '(así eliges el tipo). Hacen falta al menos 15 borreguiles y 15 ausencias; '
-                'mejor 100 puntos con 33 borreguiles o más.\n\n'
-                'En los dos últimos casos la app te dice cuánto acierta en tus puntos '
-                '(validación por zonas), se aplica al analizar y al verificar o añadir puntos '
-                'sin volver a analizar, y el modelo se puede guardar en Resultados → '
-                'Descargas para usarlo otro día.',
-                'What to do with your labelled points (alpine wet meadow yes or no): field '
-                'points, points you verify in "2 · Review" and points you add by clicking on '
-                'the map.\n\n'
-                '**Use the model as it is** (default): the app uses the model above unchanged '
-                'and, with your labels, tells you how accurate it is.\n\n'
-                '**Fine-tune the model with my points**: it retrains it with the 769 Sierra '
-                'Nevada points it was built on plus all of yours. If the model is one you '
-                'saved after fine-tuning it, the points you used then are added too.\n\n'
-                '**Train a new one from scratch with my points**: a new model only with your '
-                'points, without the Sierra Nevada ones, with the variables of the model '
-                'above (this is how you choose its type). At least 15 alpine wet meadows and '
-                '15 absences are needed; 100 points with 33 alpine wet meadows or more is '
-                'better.\n\n'
-                'In the last two cases the app tells you how accurate it is on your points '
-                '(spatial validation), it takes effect when you analyse and whenever you '
-                'verify or add points without analysing again, and the model can be saved in '
-                'Results → Downloads to use it another day.'))
-        if modo_mis_puntos() == 'cero':
+                '**Modelo nuevo (desde cero):** aprende solo de tus puntos, sin los de Sierra '
+                'Nevada, con las mismas variables que el modelo elegido arriba. Necesita '
+                'muchos puntos: al menos 15 de pasto húmedo y 15 sin él; mejor 100 o '
+                'más.\n\n'
+                'Con cualquiera de los dos «Sí», la app te dice cuánto acierta en tus puntos '
+                'y puedes guardar el modelo en Resultados → Descargas para usarlo otro día.',
+                '**Your points** are the ones you already know are an alpine wet meadow or '
+                'not: field points, the ones you review in "2 · Review" and the ones you add '
+                'by clicking on the map.\n\n'
+                '**No** (the usual): the model is used as it is. Your points are only used to '
+                'see how accurate it is.\n\n'
+                '**Add my points (fine-tune):** the model learns again with its 769 Sierra '
+                'Nevada points and yours. It works even if you have few points. If you choose '
+                'a model you saved above, it also learns from the points of that time.\n\n'
+                '**New model (from scratch):** it learns only from your points, without the '
+                'Sierra Nevada ones, with the same variables as the model chosen above. It '
+                'needs many points: at least 15 alpine wet meadow and 15 without one; 100 or '
+                'more is better.\n\n'
+                'With either "Yes", the app tells you how accurate it is on your points and '
+                'you can save the model under Results → Downloads to use it another day.'))
+        # Debajo, qué pasa con la respuesta elegida, en una frase
+        _modo_panel = modo_mis_puntos()
+        if _modo_panel == 'cero':
             # el tipo: el del modelo de la lista o, si es uno guardado, el que apunta
             _clave_t = bp.clave_de_fichero(str(start_model_path)) if start_model_path else None
             if _clave_t is None and start_model_path:
@@ -4253,16 +4293,27 @@ with col_panel, st.container(key='panel_analizar'):
                     _clave_t = None
             _tipo_sel = _nombre_tipo(_clave_t)
             st.caption(i18n.pick(
-                'Un modelo nuevo solo con tus puntos, con las variables '
-                + (f'de «{_tipo_sel}»' if _tipo_sel else 'del modelo de arriba')
-                + f'. Hacen falta al menos {bp.MIN_ENTRENAR} borreguiles y {bp.MIN_ENTRENAR} '
-                f'ausencias; mejor {bp.CERO_RECOMENDADO_PUNTOS} puntos con '
-                f'{bp.CERO_RECOMENDADO_SI} borreguiles o más.',
-                'A new model only with your points, with the variables of '
-                + (f'"{_tipo_sel}"' if _tipo_sel else 'the model above')
-                + f'. At least {bp.MIN_ENTRENAR} alpine wet meadows and {bp.MIN_ENTRENAR} '
-                f'absences are needed; {bp.CERO_RECOMENDADO_PUNTOS} points with '
-                f'{bp.CERO_RECOMENDADO_SI} alpine wet meadows or more is better.'))
+                'Un modelo nuevo que aprende solo de tus puntos, con las mismas variables '
+                + (f'que «{_tipo_sel}»' if _tipo_sel else 'que el modelo de arriba')
+                + f'. Necesita muchos puntos: al menos {bp.MIN_ENTRENAR} de pasto húmedo y '
+                f'{bp.MIN_ENTRENAR} sin él; mejor {bp.CERO_RECOMENDADO_PUNTOS} o más.',
+                'A new model that learns only from your points, with the same variables '
+                + (f'as "{_tipo_sel}"' if _tipo_sel else 'as the model above')
+                + f'. It needs many points: at least {bp.MIN_ENTRENAR} alpine wet meadow and '
+                f'{bp.MIN_ENTRENAR} without one; {bp.CERO_RECOMENDADO_PUNTOS} or more is '
+                'better.'))
+        elif _modo_panel == 'reentrenar':
+            st.caption(i18n.pick(
+                'El modelo vuelve a aprender con sus 769 puntos de Sierra Nevada y los tuyos. '
+                'Va bien aunque tengas pocos puntos.',
+                'The model learns again with its 769 Sierra Nevada points and yours. It works '
+                'even if you have few points.'))
+        else:
+            st.caption(i18n.pick(
+                'Tus puntos (los que ya sabes si son pasto húmedo o no) solo sirven para ver '
+                'cuánto acierta el modelo.',
+                'Your points (the ones you already know are an alpine wet meadow or not) are '
+                'only used to see how accurate the model is.'))
 
         # El umbral es el corte del modelo: va en esta tarjeta, «Modelo» (27-11-2026).
         st.html('<hr class="separador">')
@@ -4476,27 +4527,32 @@ with col_panel, st.container(key='panel_analizar'):
                 'que usa el modelo: la roca de alrededor, la densidad de bordes, la fracción '
                 'verde-azulada, el contraste de la vegetación, la textura. La ortofoto que ves '
                 'al revisar se elige aparte, en las capas del mapa.\n\n'
-                'Mundial: ESRI World Imagery, ortofoto de todo el mundo, de unos 0,5 m.\n\n'
-                'Por país: España (PNOA del IGN) usa la ortofoto autonómica cuando está disponible '
-                '(Andalucía 2022, Aragón 2024, Cataluña vigente, Cantabria 2023, Castilla y León '
-                '2020, Canarias) y el PNOA nacional para el resto de España. Portugal (DGT, '
-                '2018, 0,25 m, en color e infrarrojo) e Italia (Geoportale Nazionale, 2012, en '
-                'color) usan su ortofoto nacional, con un aviso: los modelos de ESRI se '
-                'entrenaron con la foto mundial de ESRI. Fuera de cada país se usa la mundial.'
-                '\n\nLos modelos del PNOA usan siempre el PNOA.',
+                '**Mundial** (la de entrada): en su desplegable, **ESRI World Imagery**, '
+                'de todo el mundo, de unos 0,5 m. Con ella se entrenaron los modelos de '
+                'ESRI.\n\n**Por país**: en su desplegable, **España** (PNOA del IGN: la '
+                'ortofoto autonómica cuando la hay —Andalucía 2022, Aragón 2024, '
+                'Cataluña vigente, Cantabria 2023, Castilla y León 2020, Canarias— y el '
+                'PNOA nacional en el resto), **Portugal** (DGT, 2018, 0,25 m, color e '
+                'infrarrojo) o **Italia** (Geoportale Nazionale, 2012, color). Fuera de '
+                'cada país se usa la mundial. Los modelos del PNOA se entrenaron con la '
+                'de España y la usan siempre; con Portugal o Italia la app avisa, porque '
+                'ningún modelo se entrenó con ellas.',
                 'What it does: for each point, the app downloads an aerial photo of its '
                 'surroundings (about 500 m across, centred on the point) and computes from it the '
                 'aerial-image variables the model uses: surrounding rock, edge density, '
                 'blue-green fraction, vegetation contrast and texture. The orthophoto you see '
-                'while reviewing is chosen separately, in the map layers.\n\nWorldwide: ESRI '
-                'World Imagery, a global orthophoto at about 0.5 m.\n\nBy country: '
-                'Spain · PNOA (IGN) uses the regional orthophoto where available (Andalusia 2022, '
-                'Aragon 2024, Catalonia (current), Cantabria 2023, Castile and León 2020, Canary '
-                'Islands) and the national PNOA for the rest of Spain. Portugal (DGT, 2018, '
-                '0.25 m, colour and infrared) and Italy (Geoportale Nazionale, 2012, colour) use '
-                'their national orthophotos, with a warning: the ESRI models were trained with '
-                'the ESRI worldwide photo. Outside each country, the worldwide imagery is used.'
-                '\n\nThe PNOA models always use PNOA.'))
+                'while reviewing is chosen separately, in the map layers.\n\n'
+                '**Worldwide** (the default): in its drop-down, **ESRI World Imagery**, '
+                'the whole world, about 0.5 m. The ESRI models were trained with '
+                'it.\n\n**By country**: in its drop-down, **Spain** (IGN PNOA: the '
+                'regional orthophoto where available —Andalusia 2022, Aragon 2024, '
+                'Catalonia current, Cantabria 2023, Castile and León 2020, Canary '
+                'Islands— and the national PNOA elsewhere), **Portugal** (DGT, 2018, '
+                '0.25 m, colour and infrared) or **Italy** (Geoportale Nazionale, 2012, '
+                'colour). Outside each country the worldwide one is used. The PNOA '
+                'models were trained with the Spanish one and always use it; with '
+                'Portugal or Italy the app warns you, because no model was trained with '
+                'them.'))
         st.caption(i18n.pick(
             'De qué ortofoto se descarga la foto de cada punto, de la que el modelo saca las '
             'variables de la imagen aérea: la roca de alrededor, los bordes, el verde, la '
@@ -4515,7 +4571,31 @@ with col_panel, st.container(key='panel_analizar'):
         _foto_modelo = foto_del_modelo(st.session_state.get('start_model_path'))
         use_planet = False
         _hueco_anio_pnoa = None       # el año de la foto del PNOA: se escribe más abajo
+        # Dos cajas, «Mundial» y «Por país», cada una con su desplegable (la autora,
+        # 27-11-2026; 30-11-2026: «deja las imagenes aereas en dos cajas como antes, pero
+        # dentro de worldwide que estuviese en el desplegable esri»).
+        _paises_orto = {
+            # el año, como en los otros (Bea, 30-11-2026); en España depende de la zona
+            # (autonómicas 2020-2024, IGN 2023-2025): el de tu zona sale debajo
+            'es': i18n.pick('España · PNOA 2020-2025 (IGN)', 'Spain · PNOA 2020-2025 (IGN)'),
+            'pt': i18n.pick('Portugal · DGT 2018 (color e infrarrojo)',
+                            'Portugal · DGT 2018 (colour and infrared)'),
+            'it': i18n.pick('Italia · Geoportale Nazionale 2012 (color)',
+                            'Italy · Geoportale Nazionale 2012 (colour)')}
+
+        def _rotulo_ambito(a_):
+            return (i18n.pick('Mundial', 'Worldwide') if a_ == 'mundial'
+                    else i18n.pick('Por país', 'By country'))
+
         if _foto_modelo == 'pnoa':
+            # Los modelos del PNOA se entrenaron con él: las cajas, en gris, en «Por país»
+            # y España (con claves aparte, para no tocar lo elegido para los de ESRI)
+            st.radio('Imagen aérea / Aerial image', ['mundial', 'pais'], index=1,
+                     horizontal=True, key='imagen_ambito_fijo', disabled=True,
+                     label_visibility='collapsed', format_func=_rotulo_ambito)
+            st.selectbox('País / Country', ['es'], index=0, disabled=True,
+                         key=_clave_por_idioma('imagen_pais_fijo', ('es',)),
+                         label_visibility='collapsed', format_func=_paises_orto.get)
             img_src = 'pnoa'
             st.caption(i18n.pick(
                 'El modelo elegido se entrenó con la ortofoto de España: la foto de cada punto '
@@ -4529,63 +4609,66 @@ with col_panel, st.container(key='panel_analizar'):
             _ambito = st.radio(
                 'Imagen aérea / Aerial image', ['mundial', 'pais'], index=0,
                 horizontal=True, key='imagen_ambito', label_visibility='collapsed',
-                format_func=lambda a_: (i18n.pick('Mundial', 'Worldwide') if a_ == 'mundial'
-                                        else i18n.pick('Por país', 'By country')))
+                format_func=_rotulo_ambito)
             if _ambito != 'pais':          # «Mundial» (también si no hay nada elegido)
+                st.selectbox(
+                    'Mundial / Worldwide', ['esri'], index=0,
+                    key=_clave_por_idioma('imagen_mundial', ('esri',)),
+                    label_visibility='collapsed',
+                    format_func=lambda o_: i18n.pick('ESRI World Imagery · todo el mundo',
+                                                     'ESRI World Imagery · whole world'))
                 img_src = 'esri'
-                st.caption(i18n.pick('ESRI World Imagery: ortofoto de todo el mundo, de unos '
-                                     '0,5 m.',
-                                     'ESRI World Imagery: orthophoto of the whole world, about '
-                                     '0.5 m.'))
+                st.caption(i18n.pick('Ortofoto de unos 0,5 m. Con ella se entrenaron los '
+                                     'modelos de ESRI.',
+                                     'Orthophoto of about 0.5 m. The ESRI models were trained '
+                                     'with it.'))
             else:
-                _paises_orto = {
-                    'es': i18n.pick('España · PNOA (IGN)', 'Spain · PNOA (IGN)'),
-                    'pt': i18n.pick('Portugal · DGT 2018 (color e infrarrojo)',
-                                    'Portugal · DGT 2018 (colour and infrared)'),
-                    'it': i18n.pick('Italia · Geoportale Nazionale 2012 (color)',
-                                    'Italy · Geoportale Nazionale 2012 (colour)')}
                 _pais = st.selectbox(
                     'País / Country', list(_paises_orto),
                     key=_clave_por_idioma('imagen_pais', tuple(_paises_orto)),
-                    label_visibility='collapsed', format_func=_paises_orto.get)
+                    label_visibility='collapsed', format_func=_paises_orto.get) or 'es'
                 img_src = {'es': 'pnoa'}.get(_pais, _pais)
-                if _pais == 'es':
-                    st.caption(i18n.pick(
-                        'Ortofoto de España de 0,25 m (la autonómica cuando la hay). Fuera de España '
-                        'se usa la mundial.',
-                        'Orthophoto of Spain of 0.25 m (the regional one when there is one). Outside '
-                        'Spain the worldwide one is used.'))
-                    _hueco_anio_pnoa = st.empty()
-                else:
-                    # 29-11-2026, la autora: «añade el infrarrojo de Portugal e Italia en by
-                    # country y advierte».
-                    st.caption(i18n.pick(
-                        'Ortofoto de Portugal continental de 0,25 m (DGT, 2018), en color y en '
-                        'falso color infrarrojo: con ella también se pueden usar los modelos con '
-                        'infrarrojo. Fuera de Portugal se usa la mundial.',
-                        'Orthophoto of mainland Portugal at 0.25 m (DGT, 2018), in colour and in '
-                        'false-colour infrared: with it, the models with infrared can also be '
-                        'used. Outside Portugal the worldwide one is used.') if _pais == 'pt' else
-                        i18n.pick(
-                        'Ortofoto de Italia en color (Geoportale Nazionale, 2012). Italia no tiene '
-                        'ortofoto infrarroja abierta en estas zonas: los modelos con infrarrojo no '
-                        'se pueden usar. Fuera de Italia se usa la mundial.',
-                        'Colour orthophoto of Italy (Geoportale Nazionale, 2012). Italy has no open '
-                        'infrared orthophoto for these areas, so the models with infrared cannot '
-                        'be used. Outside Italy the worldwide one is used.'))
-                    st.warning(i18n.pick(
-                        '⚠ Este modelo se entrenó con la foto mundial de ESRI (y, si lleva '
-                        'infrarrojo, con la infrarroja de Andalucía). Con la ortofoto de otro país '
-                        '(otra cámara, otra fecha y otro tratamiento del color) las variables de la '
-                        'imagen aérea' + (' y del infrarrojo' if _pais == 'pt' else '')
-                        + ' pueden salir distintas: revisa bien los puntos antes de dar por válidas '
-                        'las predicciones.',
-                        '⚠ This model was trained with the ESRI worldwide photo (and, if it has '
-                        'infrared, with the Andalusian infrared one). With another country\'s '
-                        'orthophoto (different camera, date and colour processing), the aerial-'
-                        'image' + (' and infrared' if _pais == 'pt' else '') + ' variables may '
-                        'come out different: review the points carefully before trusting the '
-                        'predictions.'))
+            if img_src == 'esri':
+                pass
+            elif img_src == 'pnoa':
+                st.caption(i18n.pick(
+                    'Ortofoto de España de 0,25 m (la autonómica cuando la hay). Fuera de España '
+                    'se usa la mundial. Con esta foto van mejor los modelos del PNOA (Modelo 1 '
+                    'y Modelo 4), que se entrenaron con ella.',
+                    'Orthophoto of Spain of 0.25 m (the regional one when there is one). Outside '
+                    'Spain the worldwide one is used. The PNOA models (Model-1 and Model-4), '
+                    'trained with it, work better with this photo.'))
+                _hueco_anio_pnoa = st.empty()
+            else:
+                # 29-11-2026, la autora: «añade el infrarrojo de Portugal e Italia en by
+                # country y advierte».
+                st.caption(i18n.pick(
+                    'Ortofoto de Portugal continental de 0,25 m (DGT, 2018), en color y en '
+                    'falso color infrarrojo: con ella también se pueden usar los modelos con '
+                    'infrarrojo. Fuera de Portugal se usa la mundial.',
+                    'Orthophoto of mainland Portugal at 0.25 m (DGT, 2018), in colour and in '
+                    'false-colour infrared: with it, the models with infrared can also be '
+                    'used. Outside Portugal the worldwide one is used.') if _pais == 'pt' else
+                    i18n.pick(
+                    'Ortofoto de Italia en color (Geoportale Nazionale, 2012). Italia no tiene '
+                    'ortofoto infrarroja abierta en estas zonas: los modelos con infrarrojo no '
+                    'se pueden usar. Fuera de Italia se usa la mundial.',
+                    'Colour orthophoto of Italy (Geoportale Nazionale, 2012). Italy has no open '
+                    'infrared orthophoto for these areas, so the models with infrared cannot '
+                    'be used. Outside Italy the worldwide one is used.'))
+                st.warning(i18n.pick(
+                    '⚠ Este modelo se entrenó con la foto mundial de ESRI (y, si lleva '
+                    'infrarrojo, con la infrarroja de Andalucía). Con la ortofoto de otro país '
+                    '(otra cámara, otra fecha y otro tratamiento del color) las variables de la '
+                    'imagen aérea' + (' y del infrarrojo' if _pais == 'pt' else '')
+                    + ' pueden salir distintas: revisa bien los puntos antes de dar por válidas '
+                    'las predicciones.',
+                    '⚠ This model was trained with the ESRI worldwide photo (and, if it has '
+                    'infrared, with the Andalusian infrared one). With another country\'s '
+                    'orthophoto (different camera, date and colour processing), the aerial-'
+                    'image' + (' and infrared' if _pais == 'pt' else '') + ' variables may '
+                    'come out different: review the points carefully before trusting the '
+                    'predictions.'))
         # «Modo rápido» y «Saltar imágenes» se quitaron con el diseño nuevo (la autora,
         # 26-11-2026): el análisis es siempre completo, con la foto aérea de cada punto.
         fast_mode = False
@@ -8406,13 +8489,13 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             type='primary', key='rev_guardar', width='stretch')
                         ayuda_q('q_rev_guardar',
                                 'Guarda a la vez si es borreguil, la certidumbre, quién revisa '
-                                'y el tipo. Si has marcado «Reentrenar el modelo '
-                                'con mis puntos» (en el panel de Analizar, en «Modelo») y cambia '
-                                'el sí o el no, el modelo se reentrena.',
+                                'y el tipo. Si en «¿Usar tus puntos para entrenar el '
+                                'modelo?» (en «1 · Analizar») has elegido «Sí» y cambia el sí o '
+                                'el no, el modelo se vuelve a entrenar.',
                                 'Saves everything at once: whether it is an alpine wet meadow, the '
-                                'certainty, the reviewer and the type. If you ticked "Add my '
-                                'points to the model\'s and retrain it" (in 1 · Analyse, under '
-                                '"Model") and the yes/no answer changes, the model is retrained.')
+                                'certainty, the reviewer and the type. If you answered "Yes" '
+                                'to "Use your points to train the model?" (in 1 · Analyse) and '
+                                'the yes/no answer changes, the model is trained again.')
                     _b1, _b2 = st.columns(2, gap='small')
                     with _b1, st.container(horizontal=True, vertical_alignment='center',
                                            key='rev_fila_deshacer'):

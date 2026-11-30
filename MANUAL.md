@@ -20,7 +20,7 @@ variable y cómo interpretar los resultados.
 8. [Las variables del modelo](#8-las-variables-del-modelo)
 9. [Resultados: las cinco pestañas](#9-resultados-las-cinco-pestañas)
 10. [Clasificación jerárquica del tipo](#10-clasificación-jerárquica-del-tipo)
-11. [Sumar tus puntos al modelo](#11-sumar-tus-puntos-al-modelo)
+11. [Entrenar con tus puntos: reentrenar o desde cero](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero)
 12. [Rendimiento](#12-rendimiento)
 13. [Solución de problemas](#13-solución-de-problemas)
 14. [Limitaciones conocidas](#14-limitaciones-conocidas)
@@ -236,11 +236,10 @@ hay pasto húmedo de alta montaña (por el campo o la ortofoto), **en un fichero
 medir cuánto acierta el modelo y, si quieres, para reentrenarlo. Si esa información
 ya va en *Tus puntos* (columna `presence`: 1 = pasto húmedo de alta montaña, 0 = no), no subas nada
 aquí. Admite los mismos formatos que *Tus puntos*. Ver
-[§5](#5-formato-de-los-ficheros-de-entrada) y [§11](#11-sumar-tus-puntos-al-modelo).
+[§5](#5-formato-de-los-ficheros-de-entrada) y [§11](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero).
 
 **Usar los puntos de campo solo para medir y entrenar (no mostrarlos en el mapa)** —
-sirven para medir cuánto acierta el modelo y, si marcas «Sumar mis puntos a los del
-modelo y reentrenarlo», para reentrenarlo, pero **no se muestran** en mapa, tabla ni
+sirven para medir cuánto acierta el modelo y, si en «¿Usar tus puntos para entrenar el modelo?» eliges «Sí», para reentrenarlo, pero **no se muestran** en mapa, tabla ni
 descargas. Tus puntos que coinciden (a menos de 20 m) con uno de campo sí quedan como
 verificados. Útil cuando aportas muchos y no quieres que tapen a tus puntos.
 
@@ -293,16 +292,26 @@ el **Radar Sentinel-1**: solo se lee con Earth Engine, en segundos. Con Planetar
 Computer la app usa una versión del modelo entrenada sin radar, que acierta algo menos
 (AUC 0,833 en lugar de 0,847 con el modelo base; ver la sección 6).
 
-### Modelo de partida
-Ver [§6](#6-los-modelos). Es el que da la probabilidad de cada punto, **aunque tus
-puntos traigan etiquetas de campo**: con ellas la app mide cuántas acierta (recuadro
-«🧭 Modelo usado y acierto con tus puntos de campo», debajo del recuento de resultados
-y encima de las cinco pestañas).
+### Modelos para obtener puntos de entrenamiento candidatos
+Ver [§6](#6-los-modelos). El modelo elegido en el desplegable (**Modelo 1…6**, o uno que
+hayas guardado) da la probabilidad de cada punto, **aunque tus puntos traigan etiquetas
+de campo**: con ellas la app mide cuántas acierta (tarjeta **Modelo usado** de
+Resultados). Debajo, una nota dice qué usa, su AUC (medido en Sierra Nevada), cuánto
+tarda y dónde se puede usar, y **Comparar los modelos y cuál usar** abre la tabla de los
+seis con la recomendación de cuál usar en cada sitio.
 
-- **Sumar mis puntos a los del modelo y reentrenarlo** (sin marcar por defecto): la app vuelve a entrenar el modelo con
-  los 769 puntos de Sierra Nevada con los que se hizo MÁS todos tus puntos con
-  etiqueta (de campo, verificados en «Revisar puntos» o añadidos en el mapa): un solo modelo
-  con todos. Ver [§11](#11-sumar-tus-puntos-al-modelo).
+**¿Usar tus puntos para entrenar el modelo?** — tres respuestas; debajo, una frase
+explica la elegida:
+
+- **No, usar el modelo como está** (de entrada): tus puntos solo sirven para ver cuánto
+  acierta.
+- **Sí, sumar mis puntos a los del modelo (reentrenar)**: aprende otra vez con sus 769
+  puntos de Sierra Nevada y los tuyos. Va bien aunque tengas pocos puntos.
+- **Sí, hacer un modelo nuevo solo con mis puntos (desde cero)**: aprende solo de los
+  tuyos, con las variables del modelo elegido. Necesita al menos 15 de pasto húmedo y 15
+  sin él; mejor 100 o más.
+
+Ver [§11](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero).
 
 ### Opciones
 
@@ -314,9 +323,14 @@ y encima de las cinco pestañas).
 - **Umbral RF** — el corte de probabilidad a partir del cual un punto cuenta como
   pasto húmedo de alta montaña: decide el resultado de cada punto, los recuentos y el acierto, no las
   probabilidades. Ver [§7](#7-el-umbral-de-decisión).
-- **Fuente de imágenes** — ESRI (mundial, ~0,5 m) o PNOA/autonómica (España, 0,25 m):
-  de qué ortofoto se descarga la foto de cada punto (unos 500 m de lado, centrada en él),
-  de la que salen las variables de textura de la imagen aérea ([§8](#8-las-variables-del-modelo)).
+- **Imágenes aéreas** — de qué ortofoto se descarga la foto de cada punto (unos 500 m
+  de lado, centrada en él), de la que salen las variables de la imagen aérea
+  ([§8](#8-las-variables-del-modelo)). Dos cajas: **Mundial**, con su desplegable
+  (**ESRI World Imagery**, de unos 0,5 m; la de entrada), y **Por país**, con el suyo:
+  **España · PNOA 2020-2025 (IGN)** (la autonómica cuando la hay; debajo sale de qué año
+  es la foto de tu zona), **Portugal · DGT 2018** (color e infrarrojo) e **Italia ·
+  Geoportale Nazionale 2012** (color). Fuera de cada país se usa la mundial. Con los
+  modelos del PNOA (Modelo 1 y 4) las cajas quedan fijas en «Por país → España».
 - **⚡ Modo rápido (vista previa)** — salta las descargas lentas punto a punto
   (imágenes aéreas y sus texturas, CIR/Planet). Resultados **aproximados**: sirve
   para iterar, no para resultados definitivos.
@@ -418,31 +432,49 @@ fichero **traduce** otros nombres y valores:
 
 ## 6. Los modelos
 
-Todos parten de las **mismas variables base**, y de cada grupo de variables que dicen
-lo mismo usan **una sola** (ver la sección 8). Las variantes añaden una fuente de muy
-alta resolución.
+La app trae **seis modelos**, entrenados con los mismos 769 puntos de Sierra Nevada y
+numerados de mayor a menor AUC. Todos usan el relieve, el Óptico Sentinel-2 y la foto
+aérea de cada punto, y de cada grupo de variables que dicen lo mismo usan **una sola**
+(ver la sección 8). Cambian en tres cosas: de qué ortofoto sale la foto aérea (**ESRI**,
+de todo el mundo, o el **PNOA**, solo España), si usan la **ortofoto infrarroja** y si
+usan el **Radar Sentinel-1**.
 
-| Modelo | Variables | AUC | Requiere | Cuándo usarlo |
+| Modelo | Usa | AUC | Tiempo por 100 puntos | Dónde |
 |---|---|---|---|---|
-| `rf_sierra_nevada.joblib` | 27 | **0,847** | nada | **Universal.** Cualquier zona del mundo. |
-| `rf_sierra_nevada_cir.joblib` | 32 | **0,945** | ortofoto IR (gratis) | **El mejor en España** con cobertura IR: Andalucía, Cataluña, Canarias. |
+| Modelo 1 | Radar Sentinel-1, Óptico Sentinel-2, relieve, la foto aérea del PNOA en color y el infrarrojo | **0,948** | unos 2,0 min | Andalucía, Cataluña y Canarias |
+| Modelo 2 | Radar Sentinel-1, Óptico Sentinel-2, relieve, la foto aérea de ESRI en color y el infrarrojo | **0,945** | unos 2,0 min | Andalucía, Cataluña, Canarias y Portugal |
+| Modelo 3 | Óptico Sentinel-2, relieve, la foto aérea de ESRI en color y el infrarrojo | **0,937** | unos 1,3 min | Andalucía, Cataluña, Canarias y Portugal |
+| Modelo 4 | Radar Sentinel-1, Óptico Sentinel-2, relieve y la foto aérea del PNOA en color | **0,858** | unos 1,6 min | España |
+| Modelo 5 | Radar Sentinel-1, Óptico Sentinel-2, relieve y la foto aérea de ESRI en color | **0,847** | unos 1,6 min | Cualquier sitio |
+| Modelo 6 | Óptico Sentinel-2, relieve y la foto aérea de ESRI en color | **0,833** | unos 0,9 min | Cualquier sitio |
 
-Cada uno tiene además una **versión sin radar** (carpeta `sin_radar/`), que no sale en
-el desplegable: la app la usa **sola** cuando el radar no se ha leído (con Planetary
-Computer, o con «Saltar Sentinel-2»), y lo dice en «Modelo usado». Con validación por
-cuencas:
+**Cuál usar:** en Andalucía, Cataluña y Canarias, el **Modelo 1**; en el resto de
+España, el **Modelo 4**; en Portugal, el **Modelo 2**; en el resto del mundo, el
+**Modelo 5** (el que viene elegido de entrada). Al analizar, la app comprueba que el
+modelo elegido se puede usar en tu zona (el PNOA solo hay en España; el infrarrojo, en
+Andalucía, Cataluña, Canarias y Portugal) y te dice cuál se recomienda. La misma tabla
+sale en la app con **Comparar los modelos y cuál usar** y en la Ayuda.
+
+- **AUC** (área bajo la curva ROC) mide la capacidad de distinguir pasto húmedo de alta
+  montaña de lo que no lo es: 0,5 = azar, 1,0 = perfecto. Se midió **en Sierra Nevada**
+  con **validación espacial** (entrenando en unas cuencas y evaluando en otras), más
+  exigente y honesta que una aleatoria. En otras zonas puede ser otro: con tus puntos de
+  campo, la app te dice cuánto acierta en los tuyos.
+- **Tiempo**: medido con 100 puntos de Sierra Nevada y Earth Engine; depende de la red y
+  de lo repartidos que estén los puntos.
+- **Los modelos del PNOA** (1 y 4) se entrenaron con la foto aérea del PNOA de los 769
+  puntos (la de Andalucía de 2022) y usan siempre el PNOA. Los umbrales de color de la
+  foto se ajustaron a ella, porque el PNOA tiene los verdes más apagados que ESRI.
+- **Sin radar** (Microsoft Planetary Computer): con los modelos de ESRI la app usa sola
+  su versión entrenada sin radar (la del Modelo 3 y la del Modelo 6) y lo dice en
+  «Modelo usado». Los del PNOA no tienen versión sin radar: úsalos con Earth Engine.
 
 | Modelo | Con radar | Sin radar: el mismo modelo | Sin radar: la versión sin radar |
 |---|---|---|---|
-| Base | 0,847 | 0,793 | **0,833** (22 variables) |
-| Con ortofoto IR | 0,945 | 0,927 | **0,937** (27 variables) |
+| ESRI (Modelo 5) | 0,847 | 0,793 | **0,833** (Modelo 6, 22 variables) |
+| ESRI + infrarrojo (Modelo 2) | 0,945 | 0,927 | **0,937** (Modelo 3, 27 variables) |
 
-**AUC** (área bajo la curva ROC) mide la capacidad de distinguir pasto húmedo de alta montaña de
-no-borreguil: 0,5 = azar, 1,0 = perfecto. Se midió con **validación espacial**
-(entrenando en unas cuencas y evaluando en otras), que es más exigente y honesta
-que una validación aleatoria.
-
-> La variable más informativa de las variantes de alta resolución es la
+> La variable más informativa de los modelos con infrarrojo es la
 > **textura/contraste del NDVI**: el borde nítido del pasto húmedo de alta montaña contra la roca,
 > que Sentinel-2 a 10 m promedia y pierde.
 
@@ -467,7 +499,7 @@ El modelo aprendió en Sierra Nevada. Funciona en macizos comparables, pero:
 - La **altitud** es una de las variables de más peso, y su rango absoluto cambia
   entre cordilleras (un pasto húmedo de alta montaña pirenaico o alpino puede estar más bajo).
 - Las probabilidades **se recalibran** en cada zona → usa el umbral **Otsu**.
-- Para máxima precisión, [suma tu verdad-terreno local al modelo](#11-sumar-tus-puntos-al-modelo).
+- Para máxima precisión, [suma tu verdad-terreno local al modelo](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero).
 - El **tipo** de los puntos ([§10](#10-clasificación-jerárquica-del-tipo)) sale de
   reglas pensadas en Sierra Nevada:
   - **Humedad**: el umbral de NDMI (0,100) es fijo. En una zona más lluviosa o más
@@ -533,7 +565,7 @@ de Sentinel-2 de verdor (NDVI, EVI, Clre, GNDVI, NDWI…) se parecen entre sí c
 correlación de al menos 0,89. De cada grupo de variables en el que **todas las
 parejas** tienen una correlación de 0,8 o más, el modelo usa solo la que mejor separa
 pasto húmedo de alta montaña de no pasto húmedo de alta montaña por sí sola (del grupo del verdor, `ndvi_early`). Quedan
-**27 variables** en el modelo base y **32** en el `_cir`. Comprobado con tus 769
+**27 variables** en los modelos sin infrarrojo y **32** en los que lo tienen. Comprobado con tus 769
 puntos y validación por cuencas: el acierto no baja (AUC 0,827 → 0,838 y 0,934 →
 0,940) y la decisión es la misma en el 94 % y el 97 % de los puntos. La app sigue
 calculando todas: algunas sirven para proponer el tipo de pasto húmedo de alta montaña. Después, el
@@ -586,7 +618,7 @@ media hora con solo 20 puntos.
 además `glcm_homog`, `laplacian_var`, `exg_mean` y `n_components`) — capturan que el
 pasto húmedo de alta montaña es una **mancha verde compacta y homogénea** rodeada de roca.
 
-### Ortofoto infrarroja (solo el `_cir`, 0,25 m)
+### Ortofoto infrarroja (solo los modelos con infrarrojo, 0,25 m)
 `cir_ndvi_mean`, `cir_ndvi_p90`, `cir_ndvi_sd`, `cir_nir_mean` y `cir_ndvi_contrast` —
 un NDVI a 25 cm en los 25 m centrales del punto: su mediana, su percentil 90, su
 variabilidad, el infrarrojo cercano y el contraste con el anillo de alrededor. Es la
@@ -627,9 +659,11 @@ muestreo de 10 m y 20 m, y **Google Satélite** para más zoom.
 **➕ Añadir puntos pinchando en el mapa.** Para quien conoce el sitio (por ejemplo,
 en un taller con los gestores). Con el interruptor encendido:
 
-Si marcas **Sumar mis puntos a los del modelo y reentrenarlo**, cada punto que
-añadas se suma a los 769 de los que aprendió el modelo y se reentrena con todos
-([§11](#11-sumar-tus-puntos-al-modelo)).
+Si en **¿Usar tus puntos para entrenar el modelo?** has elegido **Sí, sumar mis
+puntos a los del modelo (reentrenar)**, cada punto que añadas se suma a los 769 de los
+que aprendió el modelo y se reentrena con todos (con **Sí, hacer un modelo nuevo…**, se
+vuelve a entrenar el tuyo, desde cero)
+([§11](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero)).
 
 1. Pincha en el mapa donde sepas si hay pasto húmedo de alta montaña. Sale un círculo rojo y, debajo
    del mapa, tres botones: **✓ Aquí hay pasto húmedo de alta montaña**, **✗ Aquí no hay** y **? No estoy
@@ -699,7 +733,7 @@ se guardaban por separado, con dos botones.)
 
 Lo que verificas cuenta en el recuadro «🧭 Modelo usado» para medir cuánto acierta
 el modelo. Con el modelo de partida, la probabilidad de los demás puntos no cambia.
-Con la casilla **Sumar mis puntos a los del modelo y reentrenarlo** marcada, al
+Si en **¿Usar tus puntos para entrenar el modelo?** has elegido **Sí**, al
 guardar una revisión que cambia el sí o el no, el modelo se vuelve a entrenar con lo
 verificado (aprendizaje activo), sumado a los puntos de Sierra Nevada; si solo
 cambia el tipo, no se reentrena.
@@ -955,8 +989,8 @@ Lo revisado **no se pisa nunca**: ni al reentrenar ni aunque el modelo deje de
 clasificar el punto como pasto húmedo de alta montaña.
 
 **¿Se reentrena el modelo al guardar?** Solo si cambia el **sí o el no**, y solo con
-la casilla **Sumar mis puntos a los del modelo y reentrenarlo** marcada
-([§11](#11-sumar-tus-puntos-al-modelo)). El modelo que decide si hay pasto húmedo de alta montaña aprende
+una de las respuestas **Sí** de **¿Usar tus puntos para entrenar el modelo?**
+([§11](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero)). El modelo que decide si hay pasto húmedo de alta montaña aprende
 únicamente eso, si es pasto húmedo de alta montaña o no; el tipo no lo aprende, lo proponen las reglas de
 arriba. Si al guardar solo cambias la topografía, la humedad o la pureza, ese modelo no
 tiene nada nuevo que aprender y no se reentrena. Lo que revisas del tipo se queda en
@@ -1760,33 +1794,44 @@ misma semilla dan los mismos pesos.
 
 ---
 
-## 11. Sumar tus puntos al modelo
+## 11. Entrenar con tus puntos: reentrenar o desde cero
 
-El modelo incluido aprendió en Sierra Nevada, con **769 puntos de campo** (372
-pastos húmedos de alta montaña y 397 no; además hay 27 dudosos que no entrenan). Su tabla de
-entrenamiento va con la app (`entrenamiento_sierra_nevada.csv`: coordenadas,
-etiqueta, cuenca y variables).
+Los modelos aprendieron en Sierra Nevada, con **769 puntos de campo** (372 pastos
+húmedos de alta montaña y 397 no; además hay 27 dudosos que no entrenan). Su tabla de
+entrenamiento va con la app: `entrenamiento_sierra_nevada.csv` (coordenadas, etiqueta,
+cuenca y variables) y `entrenamiento_sierra_nevada_pnoa.csv`, la misma con la foto aérea
+medida en el PNOA, para los modelos del PNOA.
 
-**Por defecto la app usa el modelo tal cual**, aunque tus puntos traigan etiquetas
-de campo, y con ellas te dice cuántas acierta. Con la casilla **Sumar mis puntos a los del modelo y reentrenarlo** (panel,
-«Modelo de partida»), en cambio, **vuelve a entrenarlo con sus 769 puntos MÁS los
-tuyos**: un solo modelo con todos los puntos, no dos modelos aparte.
+**Por defecto la app usa el modelo tal cual**, aunque tus puntos traigan etiquetas de
+campo, y con ellas te dice cuántas acierta. En el panel, debajo del modelo,
+**¿Usar tus puntos para entrenar el modelo?** tiene dos respuestas «Sí»:
 
-### Qué puntos tuyos se suman
+- **Sí, sumar mis puntos a los del modelo (reentrenar)** (en inglés, *fine-tune*):
+  **vuelve a entrenar el modelo con sus 769 puntos MÁS los tuyos**: un solo modelo con
+  todos los puntos, no dos modelos aparte. Va bien aunque tengas pocos puntos.
+- **Sí, hacer un modelo nuevo solo con mis puntos (desde cero)** (*from scratch*): un
+  modelo **nuevo**, solo con tus puntos, sin los de Sierra Nevada, con las **variables
+  del modelo elegido** arriba: así eliges su tipo (con o sin infrarrojo, con o sin radar,
+  ESRI o PNOA). Necesita al menos **15 de pasto húmedo y 15 sin él**; con menos, la app
+  avisa y usa el modelo tal cual. Con menos de **100 puntos** o de **33 de pasto
+  húmedo**, lo entrena, pero avisa de que puede ser poco fiable.
+
+### Qué puntos tuyos cuentan
 Todos los que dicen si hay pasto húmedo de alta montaña o no:
 - los de tu fichero de campo (o tus puntos con etiqueta);
 - los que verificas en **Revisar puntos** (pasto húmedo de alta montaña o no pasto húmedo de alta montaña verificado);
 - los que añades **pinchando en el mapa** (pestaña Mapa de los puntos, «➕ Añadir puntos…»).
 
-No se suman los dudosos. Si uno de tus puntos está en el mismo sitio (a menos de
-15 m) que uno de los de Sierra Nevada, cuenta el tuyo. Con la casilla, el modelo se
-reentrena al ejecutar y al verificar o añadir puntos, sin volver a ejecutar; tarda
-unos segundos. Al guardar una revisión, solo se reentrena si cambia el sí o el no: el
-tipo no lo aprende este modelo ([§10](#10-clasificación-jerárquica-del-tipo)). Si marcas o desmarcas la casilla con los resultados ya en pantalla, en
-el recuadro del modelo aparece **🔁 Reentrenar ahora sumando mis N puntos** (o
-**↩ Volver al modelo de partida, sin mis puntos**) para aplicarlo sin volver a
-ejecutar. No hay pseudo-ausencias: las ausencias que
-faltan las ponen los 397 no pastos húmedos de alta montaña de Sierra Nevada.
+No cuentan los dudosos. Si uno de tus puntos está en el mismo sitio (a menos de 15 m)
+que uno de los de Sierra Nevada, cuenta el tuyo. Con una respuesta «Sí», el modelo se
+vuelve a entrenar al analizar y al verificar o añadir puntos, sin volver a analizar;
+tarda unos segundos. Al guardar una revisión, solo se reentrena si cambia el sí o el no:
+el tipo no lo aprende este modelo ([§10](#10-clasificación-jerárquica-del-tipo)). Si
+cambias la respuesta con los resultados ya en pantalla, en la tarjeta **Modelo usado**
+aparece **Reentrenar ahora con mis N puntos**, **Entrenar ahora desde cero con mis N
+puntos** o **Volver al modelo de partida, sin mis puntos** para aplicarlo sin volver a
+analizar. No hay pseudo-ausencias: al reentrenar, las ausencias que faltan las ponen los
+397 no pastos húmedos de alta montaña de Sierra Nevada; desde cero, cuentan solo las tuyas.
 
 ### Cuánto acierta con tus puntos de campo
 Si tus puntos traen etiquetas de campo (o has verificado puntos desde la tabla), el
@@ -1798,7 +1843,8 @@ pestañas, dice:
 | Modelo de Sierra Nevada, sin tus puntos | 18 de 25 | 12 de 15 | 0,820 |
 | Sumando tus puntos (validación por zonas) ✓ | 21 de 25 | 13 de 15 | 0,880 |
 
-- La primera fila es el modelo tal cual; la segunda, solo con la casilla.
+- La primera fila es el modelo tal cual; la segunda, el reentrenado o el nuevo (desde
+  cero), solo si has elegido una respuesta «Sí».
 - Un pasto húmedo de alta montaña de campo está **acertado** si el modelo lo da por probable o posible
   (con el umbral en uso); una ausencia, si no lo da por pasto húmedo de alta montaña.
 - El **AUC** sale con 5 pastos húmedos de alta montaña y 5 ausencias o más.
@@ -1810,25 +1856,40 @@ pestañas, dice:
 - Si tus puntos son de los que entrenaron el modelo de Sierra Nevada, su acierto en
   la primera fila sale más alto de lo real.
 
+### Guardar el modelo y seguir mejorándolo
+En Resultados → **Descargas**, en **Guardar el modelo reentrenado** (o **Guardar el modelo
+nuevo**, si es desde cero) escribe el nombre de tu zona y pulsa **Guardar en la app**:
+saldrá en la lista de modelos en las siguientes sesiones. **Descargar el modelo** te da
+el `.joblib` para pasárselo a otra persona.
+
+El modelo guardado **guarda también tus puntos** (sitio, etiqueta y variables). Si otro
+día lo eliges y lo vuelves a reentrenar, se suman: los de Sierra Nevada, los tuyos de
+otras veces y los de ahora (si uno nuevo cae en el mismo sitio que uno de otra vez,
+cuenta el nuevo). Así lo vas mejorando de una vez para otra. Uno guardado **desde cero**
+se vuelve a entrenar siempre desde cero, con sus puntos y los nuevos: nunca se le suman
+los de Sierra Nevada. Al elegirlo en el panel, la nota de debajo dice con cuántos puntos
+se entrenó y su AUC en tus puntos.
+
 ### Procedimiento
 1. Marca pastos húmedos de alta montaña confirmados y, si puedes, ausencias (campo o
    fotointerpretación). Usa la [plantilla de datos de puntos](#plantilla-de-datos-de-puntos).
-2. Súbelos en **Opcional: puntos de campo para comprobar el modelo** (o en **Tus
-   puntos**, con etiqueta),
-   verifícalos en «Revisar puntos» o añádelos pinchando en el mapa.
-3. Marca **Sumar mis puntos a los del modelo y reentrenarlo** en el panel.
-4. En **🧭 Modelo usado** verás con cuántos puntos se ha entrenado (los de Sierra
-   Nevada y los tuyos) y cuánto acierta en los tuyos.
-5. Si quieres reutilizarlo, en resultados abre **💾 Guardar el modelo reentrenado**,
-   escribe el nombre de tu espacio y pulsa **💾 Guardar en la app**: quedará en
-   «Modelo de partida» para las siguientes sesiones. **⬇ Descargar el modelo** te da
-   el `.joblib` para pasárselo a otra persona.
+2. Súbelos en **Puntos ya verificados para validación externa** (o en **Tus puntos**,
+   con etiqueta), verifícalos en «Revisar puntos» o añádelos pinchando en el mapa.
+3. En **¿Usar tus puntos para entrenar el modelo?** elige **Sí, sumar mis puntos…** o
+   **Sí, hacer un modelo nuevo…** (para este, elige antes en el desplegable el modelo
+   cuyas variables quieres usar).
+4. En la tarjeta **Modelo usado** verás con cuántos puntos se ha entrenado y cuánto
+   acierta en los tuyos.
+5. Guárdalo si quieres reutilizarlo (arriba).
 
 ### Cómo entrena
-- **Puntos**: los 769 de Sierra Nevada (sin los que coinciden con tuyos) y los tuyos
-  con etiqueta.
-- **Variables**: las del modelo elegido (27, o 32 con el `_cir`; si el radar no se ha
-  leído, las de su versión sin radar: 22 o 27).
+- **Puntos**: al reentrenar, los 769 de Sierra Nevada (sin los que coinciden con tuyos)
+  y los tuyos con etiqueta (también los que guarda el modelo, si es uno tuyo); desde
+  cero, solo los tuyos.
+- **Variables**: las del modelo elegido (27, o 32 con infrarrojo; si el radar no se ha
+  leído, las de su versión sin radar: 22 o 27). Con los modelos del PNOA, la tabla de
+  Sierra Nevada lleva la foto aérea medida en el PNOA, para que todos los puntos estén
+  medidos en la misma foto.
 - **Parámetros**: los mismos con los que se entrenó el de Sierra Nevada (400
   árboles, profundidad 12, clases equilibradas).
 
@@ -1843,6 +1904,10 @@ Tiempos orientativos para **150 puntos**:
 | GEE + ⚡ Modo rápido | **1-2 min** |
 | GEE completo | 5-15 min |
 | Planetary Computer completo | 20-45 min |
+
+El tiempo depende también del modelo: de unos 0,9 min por cada 100 puntos (Modelo 6) a
+unos 2,0 min (Modelos 1 y 2), con Earth Engine; la tabla de [§6](#6-los-modelos) lo da
+para cada uno.
 
 **Qué es lento y por qué**: las imágenes (ESRI/PNOA) y CIR/Planet se descargan
 **punto a punto en tu ordenador**, aunque uses GEE. Óptico Sentinel-2, Radar
