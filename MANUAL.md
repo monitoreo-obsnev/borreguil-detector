@@ -439,7 +439,7 @@ aérea de cada punto, y de cada grupo de variables que dicen lo mismo usan **una
 de todo el mundo, o el **PNOA**, solo España), si usan la **ortofoto infrarroja** y si
 usan el **Radar Sentinel-1**.
 
-| Modelo | Usa | AUC | Tiempo por 100 puntos | Dónde |
+| Modelo | Usa | AUC | Tiempo de procesamiento (100 puntos) | Dónde |
 |---|---|---|---|---|
 | Modelo 1 | Radar Sentinel-1, Óptico Sentinel-2, relieve, la foto aérea del PNOA en color y el infrarrojo | **0,948** | unos 2,0 min | Andalucía, Cataluña y Canarias |
 | Modelo 2 | Radar Sentinel-1, Óptico Sentinel-2, relieve, la foto aérea de ESRI en color y el infrarrojo | **0,945** | unos 2,0 min | Andalucía, Cataluña, Canarias y Portugal |

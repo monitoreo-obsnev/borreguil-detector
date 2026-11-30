@@ -70,6 +70,16 @@ def sin_borreguil(texto, lang=None):
     «alpine wet meadow»), en singular o plural. Lo que no es texto se deja igual."""
     if not isinstance(texto, str) or 'orreguil' not in texto and 'ORREGUIL' not in texto:
         return texto
+    # la categoría sola («no borreguil», p. ej. en un desplegable o en una tabla, que
+    # luego se pone con mayúscula): siempre «no es pasto…», como su rótulo
+    solo = texto.strip()
+    if solo.lower() == 'no borreguil' and (lang or _LANG) != 'en':
+        nuevo = 'no es pasto húmedo de alta montaña'
+        if solo.isupper():
+            nuevo = nuevo.upper()
+        elif solo[0] == 'N':
+            nuevo = nuevo[:1].upper() + nuevo[1:]
+        return texto.replace(solo, nuevo)
     guardados = []
     for i, nombre in enumerate(_INTOCABLES):
         if nombre in texto:

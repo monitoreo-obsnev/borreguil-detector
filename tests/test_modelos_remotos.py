@@ -152,7 +152,12 @@ def test_la_lista_del_repositorio_coincide_con_sus_modelos():
     assert not lista['descartados'], lista['descartados']
     nombres = [m['archivo'] for m in lista['modelos']]
     assert nombres[0] == 'rf_sierra_nevada.joblib' and 'rf_sierra_nevada_cir.joblib' in nombres
-    assert all(m['sin_radar'] for m in lista['modelos'])
+    # Los de ESRI llevan su versión sin radar; los del PNOA no tienen (30-11-2026: todos
+    # los que los usan tienen Earth Engine, que lee el radar)
+    sin = {m['archivo'] for m in lista['modelos'] if not m['sin_radar']}
+    assert sin <= {'rf_sierra_nevada_pnoa.joblib', 'rf_sierra_nevada_pnoa_cir.joblib'}, sin
+    assert all(m['sin_radar'] for m in lista['modelos']
+               if m['archivo'] in ('rf_sierra_nevada.joblib', 'rf_sierra_nevada_cir.joblib'))
     assert all(m['url'].startswith(mrm.REPO_RAW) for m in lista['modelos'])
 
 

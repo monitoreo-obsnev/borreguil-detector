@@ -3550,8 +3550,8 @@ def texto_recomendacion():
 def tabla_modelos_md():
     """La tabla de los modelos de la lista: número, qué usa, AUC, tiempo y dónde."""
     num = numeros_de_modelos()
-    filas = [i18n.pick('| Modelo | Usa | AUC | Tiempo por 100 puntos | Dónde |',
-                       '| Model | Uses | AUC | Time per 100 points | Where |'),
+    filas = [i18n.pick('| Modelo | Usa | AUC | Tiempo de procesamiento (100 puntos) | Dónde |',
+                       '| Model | Uses | AUC | Processing time (100 points) | Where |'),
              '|---|---|---|---|---|']
     for clave in sorted(modelos_de_la_lista(), key=lambda c: num.get(c, 99)):
         auc = _auc_de_lista(clave)
@@ -9730,6 +9730,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
     def _cat(c):
         """El nombre de una categoría, con mayúscula, como en la demo («Borreguil», «No
         borreguil», «Arroyo · húmedo»)."""
+        if c == mr.AUSENCIA:
+            # con la mayúscula antes de cambiar el nombre: «No es pasto húmedo de alta
+            # montaña», como en el resto de la app (no «No pasto húmedo…», 30-11-2026)
+            return i18n.pick('No borreguil', 'Not an alpine wet meadow')
         t = str(i18n.tv(c) or '')
         return t[:1].upper() + t[1:]
 

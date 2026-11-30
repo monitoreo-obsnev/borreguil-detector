@@ -308,7 +308,7 @@ def clases_del_mapeo(at):
             elif et == 'Presences (alpine wet meadow)':
                 out['alpine wet meadow'] = int(n)
             elif et == 'Ausencias (no pasto húmedo de alta montaña)':
-                out['no pasto húmedo de alta montaña'] = int(n)
+                out['no es pasto húmedo de alta montaña'] = int(n)   # la categoría
             elif et == 'Absences (not an alpine wet meadow)':
                 out['not an alpine wet meadow'] = int(n)
             else:
@@ -2390,8 +2390,17 @@ def _leer_guion(js):
     datos = json.loads(re.search(r'var datos = (\{.*?\});\n', js, re.S).group(1))
     elegida, nombre = re.search(
         r'var elegida = ("(?:[^"\\]|\\.)*"), nombre = ("(?:[^"\\]|\\.)*");', js).groups()
-    return {'datos': datos, 'opacidad': float(re.search(r'setOpacity\(([0-9.]+)\)', js).group(1)),
+    opacidad = re.search(r'window\.opacidad_mrf : ([0-9.]+)\)', js)
+    return {'datos': datos, 'opacidad': float(opacidad.group(1)),
             'elegida': json.loads(elegida), 'nombre': json.loads(nombre)}
+
+
+def _leer_globo(js):
+    """Lo que dice el globo del píxel pinchado (mra.guion_globo, 30-11-2026): (su texto,
+    dónde se abre [lat, lon]); ('', None) si no hay ninguno."""
+    import re
+    m = re.search(r'var html = ("(?:[^"\\]|\\.)*"), donde = (.*?);\n', js, re.S)
+    return (json.loads(m.group(1)), json.loads(m.group(2))) if m else ('', None)
 
 
 def _visor_simulado(fig, key=None, returned_objects=None, feature_group_to_add=None, **kw):
@@ -2406,6 +2415,9 @@ def _visor_simulado(fig, key=None, returned_objects=None, feature_group_to_add=N
     VISORES[key] = {'html': fig.get_root().render(), 'capa': feature_group_to_add,
                     'devuelve': list(returned_objects or []), 'opciones': dict(kw),
                     'cambia': _leer_guion(guiones[0].hacer()) if guiones else None,
+                    # el globo del píxel pinchado, en el segundo guion (30-11-2026)
+                    'globo': (_leer_globo(guiones[1].hacer()) if len(guiones) > 1
+                              else ('', None)),
                     'otros': [h for h in hijos if type(h).__name__ != '_Guion']}
     valor = {'last_clicked': None}
     for prefijo, dato in CLICS.items():
@@ -2741,24 +2753,30 @@ def _pasos_del_mapa(at, T, en):
     # Lo fijo: las capas, vacías, en el recuadro del mapa, y su leyenda. Las muestras
     # ya no van en este visor (pidió quitarlas).
     comprobar(all(_capa(x) in h for x in (T('El mapa de borreguil', 'The alpine wet meadow map'),
-                                          T('Probabilidad máxima', 'Maximum probability'),
+                                          T('Clase más probable', 'Most probable class'),
                                           T('Probabilidad de borreguil',
                                             'Probability of alpine wet meadow'),
                                           T('Pureza dentro del píxel',
                                             'Purity within the pixel')))
               and '"' + _capa(T('Muestras', 'Samples')) + '"' not in h,
-              'en el recuadro del mapa están la categoría, la probabilidad máxima, la de '
-              'borreguil y la pureza; las muestras, no')
+              'en el recuadro del mapa están la categoría, la clase más probable, la '
+              'probabilidad de borreguil y la pureza; las muestras, no')
     # (entre comillas: así es como van escritos los nombres en el recuadro de capas, y
     # no se confunden con los rótulos de la leyenda)
     orden = [h.index('"' + _capa(x) + '"') for x in (
         T('El mapa de borreguil', 'The alpine wet meadow map'),
-        T('Probabilidad máxima', 'Maximum probability'),
         T('Probabilidad de borreguil', 'Probability of alpine wet meadow'),
+        T('Clase más probable', 'Most probable class'),
         T('Pureza dentro del píxel', 'Purity within the pixel'))]
-    comprobar(orden == sorted(orden),
-              'las capas nuevas van detrás de las que ya había, que siguen donde estaban',
-              str(orden))
+    comprobar(orden == sorted(orden) and _capa(T('Probabilidad máxima',
+                                                 'Maximum probability')) not in h,
+              'la clase más probable (antes «probabilidad máxima») va detrás de la '
+              'probabilidad de borreguil (30-11-2026)', str(orden))
+    comprobar('mrf-opacidad' in h and 'window.opacidad_mrf' in h
+              and json.dumps(T('Opacidad de las capas', 'Layer opacity')) in h
+              and control(at, 'slider', 'mrf_opacidad') is None,
+              'la opacidad se cambia dentro del mapa, bajo el recuadro de capas; debajo ya no '
+              'hay deslizador (30-11-2026)')
     comprobar(h.count(mra.PNG_VACIO) == 5 and h.count('data:image/png') == 5
               and 'window.capas_mrf = {mapa: map_' in h and ', pborr: image_overlay_' in h
               and ', pureza: image_overlay_' in h,
@@ -2780,8 +2798,8 @@ def _pasos_del_mapa(at, T, en):
     comprobar('circle_marker' not in h and T('mapa y muestras', 'map and samples') not in h
               and len(debajo) == 1
               and T('Los puntos son las muestras', 'The points are the samples') not in debajo[0]
-              and T('El acierto del mapa está en la validación por zonas',
-                    'The accuracy of the map is in the validation by zones') in debajo[0]
+              and T('El acierto del mapa está en la validación',
+                    'The accuracy of the map is in the validation') in debajo[0]
               and 'Esri' in h and 'Google' in h,
               'el visor ya no pinta las muestras (ni las nombra la leyenda), dice dónde está '
               'el acierto del mapa, y va sobre la ortofoto con su atribución')
@@ -2793,7 +2811,7 @@ def _pasos_del_mapa(at, T, en):
                       for x in cambia['datos'].values())
               and len({x[0] for x in cambia['datos'].values()}) == 4
               and cambia['opacidad'] == 0.7 and cambia['elegida'] == '' and not v['otros'],
-              'se les pone la imagen de la categoría, la de la probabilidad máxima, la de '
+              'se les pone la imagen de la categoría, la de la clase más probable, la de '
               'la probabilidad de borreguil y la de la pureza',
               str({k: cambia[k] for k in ('opacidad', 'elegida')}) if cambia else 'no hay')
     (s_i, o_i), (n_i, e_i) = cambia['datos']['clase'][1]
@@ -2810,26 +2828,34 @@ def _pasos_del_mapa(at, T, en):
         'además se puede pedir la probabilidad de una categoría concreta',
         str(capa.options) if capa else 'no está')
     comprobar(any(all(x in str(c.value) for x in (
-        T('- **Probabilidad máxima**: lo seguro que está el modelo',
-          '- **Maximum probability**: how sure the model is'),
-        T('sea la que sea', 'whichever it is')))
+        T('- **Clase más probable**: la probabilidad de la categoría que el mapa pone',
+          '- **Most probable class**: the probability of the category the map assigns'),
+        T('sea borreguil o no', 'whether it is an alpine wet meadow or not')))
         for c in at.markdown),
-        'en «Qué es cada capa», una línea para la probabilidad máxima')
+        'en «Qué es cada capa», una línea para la clase más probable')
     comprobar(any(all(x in str(c.value) for x in (
-        T('- **Probabilidad de borreguil**: la suma de la de sus tipos',
-          '- **Probability of alpine wet meadow**: the sum of the '
-          'probabilities of its types'),
+        T('- **Probabilidad de borreguil**: la de que el píxel sea borreguil',
+          '- **Probability of alpine wet meadow**: the probability that the pixel is an '
+          'alpine wet meadow'),
+        T('la suma de la de sus tipos', 'the sum of the probabilities of its types'),
         N(u_mod, en))) for c in at.markdown),
         'otra para la probabilidad de borreguil: la suma de los tipos, con su umbral')
+    comprobar(not any(T('Qué es cada capa', 'What each layer is') in str(e.label)
+                      for e in at.expander)
+              and any(T('Qué es cada capa', 'What each layer is') in str(c.value)
+                      for c in at.markdown),
+              '«Qué es cada capa» está a la vista, encima del mapa, no en un desplegable '
+              '(30-11-2026)')
     comprobar(any(T('- **Pureza dentro del píxel**: si el borreguil es puro',
                     '- **Purity within the pixel**: whether the alpine wet meadow is pure')
                   in str(c.value) for c in at.markdown),
               'y otra para la pureza: si cada píxel de borreguil es puro o está mezclado')
-    comprobar(hay(at, T('Pincha en el mapa para ver la categoría, la probabilidad, la pureza y '
-                        'la topografía de un píxel.',
-                        'Click on the map to see the category, the probability, the purity and '
-                        'the topography of a pixel.')),
-              'invita a pinchar un píxel')
+    comprobar(hay(at, T('Pincha en un píxel del mapa: se abre un globo con su categoría, su '
+                        'probabilidad, su pureza y su topografía.',
+                        'Click a pixel on the map: a popup opens with its category, '
+                        'probability, purity and topography.'))
+              and v['globo'] == ('', None),
+              'invita a pinchar un píxel; sin pinchar, no hay globo')
     desc = [d.proto.label for d in at.get('download_button')]
     comprobar(all(T(es_, en_) in desc for es_, en_ in (
         ('Mapa (GeoTIFF)', 'Map (GeoTIFF)'), ('Probabilidad (GeoTIFF)', 'Probability (GeoTIFF)'),
@@ -2857,23 +2883,27 @@ def _pasos_del_mapa(at, T, en):
     at.run()
     sin_error(at, 'P6')
     _cat0 = i18n_valor(m0['mapa'], en)
-    comprobar(hay(at, T('Categoría: <b>', 'Category: <b>') + _cat0[:1].upper() + _cat0[1:])
-              and hay(at, N(m0['p_mapa'], en)),
-              'dice la categoría de ese píxel y su probabilidad (el recuadro de la demo)')
     q0 = mra.consultar(carpeta, m0['lon'], m0['lat'])
+    globo, donde = _visor('mrf_visor_')['globo']
+    comprobar(donde == [q0['lat'], q0['lon']] and not hay(at, T('Categoría: <b>', 'Category: <b>')),
+              'lo del píxel sale en un globo dentro del mapa, en ese píxel, y no debajo '
+              '(30-11-2026)', str(donde))
+    comprobar(T('Categoría: <b>', 'Category: <b>') + _cat0[:1].upper() + _cat0[1:] in globo
+              and N(m0['p_mapa'], en) in globo,
+              'dice la categoría de ese píxel y su probabilidad (el recuadro de la demo)')
     comprobar(q0['p_borreguil'] is not None
-              and hay(at, T('Probabilidad de borreguil: ', 'Probability of alpine wet meadow: ')
-                      + N(q0['p_borreguil'], en))
+              and T('Probabilidad de borreguil: ', 'Probability of alpine wet meadow: ')
+              + N(q0['p_borreguil'], en) in globo
               and (q0['codigo'] != 0) == (np.float32(q0['p_borreguil']) >= np.float32(u_mod)),
               'y su probabilidad de borreguil, junto al umbral', str(q0.get('p_borreguil')))
     comprobar(q0['verde'] is not None
-              and hay(at, T('Pureza: ', 'Purity: ') + f"{100 * q0['verde']:.0f} %")
+              and T('Pureza: ', 'Purity: ') + f"{100 * q0['verde']:.0f} %" in globo
               and (q0['pureza'] is None) == (q0['codigo'] == 0)
               and (q0['pureza'] is None
-                   or hay(at, f"% {T('de verde', 'green')} ({i18n_valor(q0['pureza'], en)})")),
+                   or f"% {T('de verde', 'green')} ({i18n_valor(q0['pureza'], en)})" in globo),
               'y el verde que se estima dentro del píxel; si es borreguil, su pureza',
               f"{q0.get('verde')} · {q0.get('pureza')}")
-    comprobar(hay(at, T('De cada categoría: ', 'Of each category: ')),
+    comprobar(T('De cada categoría: ', 'Of each category: ') in globo,
               'y la probabilidad de cada categoría, de mayor a menor')
     v = _visor('mrf_visor_')
     comprobar(v is not None and len(v['otros']) == 1
@@ -2886,7 +2916,6 @@ def _pasos_del_mapa(at, T, en):
     fijo = _fijo(antes['html'])
     url_clase, url_pmax = antes['cambia']['datos']['clase'][0], antes['cambia']['datos']['pmax'][0]
     control(at, 'selectbox', 'mrf_ver_prob').select('seco')
-    control(at, 'slider', 'mrf_opacidad').set_value(0.5)
     at.run()
     sin_error(at, 'P7 · probabilidad de seco')
     v = _visor('mrf_visor_')
@@ -2897,9 +2926,10 @@ def _pasos_del_mapa(at, T, en):
               and cambia['datos']['px'][0] not in (url_clase, url_pmax, mra.PNG_VACIO),
               'se añade la capa «Probabilidad de «seco»», con su imagen',
               str([sorted(cambia['datos']), cambia['elegida'], cambia['nombre']]))
-    comprobar(cambia['opacidad'] == 0.5 and cambia['datos']['clase'][0] == url_clase
+    comprobar(cambia['opacidad'] == 0.7 and cambia['datos']['clase'][0] == url_clase
               and cambia['datos']['pmax'][0] == url_pmax and len(v['otros']) == 1,
-              'cambia la opacidad, y las otras dos capas y el píxel marcado siguen igual')
+              'las otras dos capas y el píxel marcado siguen igual (la opacidad, la de '
+              'dentro del mapa si se ha tocado)')
     comprobar(_fijo(v['html']) == fijo,
               'lo fijo del visor no cambia: no se recarga ni pierde el zoom ni lo encendido')
     control(at, 'selectbox', 'mrf_ver_prob').select('')
@@ -2933,7 +2963,7 @@ def _pasos_del_mapa(at, T, en):
     comprobar(vistas['pmax']['ultima']['zoom'] == 19
               and v['cambia']['datos']['pmax'][0] == vistas['pmax']['ultima']['url'] != url_pmax
               and v['cambia']['datos']['pmax'][1] == v['cambia']['datos']['clase'][1],
-              'y la de la probabilidad máxima también, esté encendida o no')
+              'y la de la clase más probable también, esté encendida o no')
     comprobar(vistas['pborr']['ultima']['zoom'] == 19
               and v['cambia']['datos']['pborr'][0] == vistas['pborr']['ultima']['url']
               and v['cambia']['datos']['pborr'][1] == v['cambia']['datos']['clase'][1],
@@ -3045,9 +3075,9 @@ def _pasos_del_mapa(at, T, en):
     pur60 = leer_tif(Path(nuevo['carpeta']) / 'pureza.tif', 1)
     comprobar(len(BLOQUES) == 1 and nuevo['meta']['pureza']['puro_desde'] == 0.6
               and np.array_equal(pur60[borr] == 1, r_verde[borr] >= np.float32(0.6))
-              and int((pur60 == 1).sum()) >= int((r_pur == 1).sum())
-              and any(T('puro desde el 60 % de verde', 'pure from 60 % green') in str(c.value)
-                      for c in at.caption),
+              and int((pur60 == 1).sum()) >= int((r_pur == 1).sum()),
+              # (el texto «puro desde el 60 % de verde» iba en el desplegable «Pureza dentro
+              # del píxel», que se quitó el 30-11-2026: 4 · Mapa más limpio)
               'con un corte más bajo hay más píxeles puros, sin leer nada otra vez',
               f"{int((pur60 == 1).sum())} puros; con 75 %, {int((r_pur == 1).sum())}")
     control(at, 'number_input', 'mrf_pureza_corte').set_value(75)
@@ -3389,9 +3419,11 @@ def _pasos_del_mapa(at, T, en):
         at.run()
         sin_error(at, 'P15 · píxel')
         comprobar(q0['ambiente'] in ('arroyo', 'laguna', 'ladera')
-                  and hay(at, T('Topografía: ', 'Topography: ') + i18n_valor(q0['ambiente'], en))
-                  and hay(at, T(f"a {q0['distancias']['cauce']:.0f} m de un cauce",
-                                f"{q0['distancias']['cauce']:.0f} m from a watercourse"))
+                  and T('Topografía: ', 'Topography: ') + i18n_valor(q0['ambiente'], en)
+                  in _visor('mrf_visor_')['globo'][0]
+                  and T(f"a {q0['distancias']['cauce']:.0f} m de un cauce",
+                        f"{q0['distancias']['cauce']:.0f} m from a watercourse")
+                  in _visor('mrf_visor_')['globo'][0]
                   and 110 <= q0['distancias']['agua'] <= 135
                   and 140 <= q0['distancias']['cauce'] <= 160,
                   'al pinchar un píxel dice su ambiente y a cuántos metros está de la laguna y '
@@ -3412,10 +3444,9 @@ def _pasos_del_mapa(at, T, en):
         comprobar(a_o['cauces'] == 'capa'
                   and a_o['fuentes']['cauces'] == 'OpenStreetMap (capa de la app)'
                   and all(b['bandas'] != ['elev_dem_m'] for b in PILAS[pilas_antes:])
-                  and 140 <= q_o['distancias']['cauce'] <= 160
-                  and any(T('Cauces: los ríos y arroyos de OpenStreetMap.',
-                            'Watercourses: the OpenStreetMap rivers and streams.')
-                          in str(c.value) for c in at.caption),
+                  and 140 <= q_o['distancias']['cauce'] <= 160,
+                  # (el texto de los cauces iba en el desplegable «Topografía por cercanía»,
+                  # que se quitó el 30-11-2026: 4 · Mapa más limpio)
                   'el mapa usa los ríos y arroyos de OpenStreetMap (la muestra, a 150 m del '
                   'arroyo), sin pedir el relieve, y lo dice', str(q_o.get('distancias')))
 
