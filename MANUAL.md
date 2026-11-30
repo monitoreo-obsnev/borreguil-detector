@@ -1,4 +1,4 @@
-# Manual de usuario — Borreguil - Alpine wet meadows finder
+# Manual de usuario — Alpine Wet Meadow Mapper
 
 Referencia completa del programa: qué hace cada opción, qué significa cada
 variable y cómo interpretar los resultados.
@@ -29,7 +29,7 @@ variable y cómo interpretar los resultados.
 
 ## 1. Qué hace el programa
 
-Identifica **borreguiles** (cervunales higroturbosos, *high-mountain wet
+Identifica **pastos húmedos de alta montaña** (cervunales higroturbosos, *high-mountain wet
 meadows*): prados húmedos de alta montaña sostenidos por agua permanente.
 
 El proceso, para cada punto:
@@ -48,7 +48,7 @@ Punto (lat, lon)
 ```
 
 El modelo incluido se entrenó con **769 puntos de Sierra Nevada** verificados en
-campo (372 borreguiles y 397 no borreguiles; otros 27 dudosos no entran), con
+campo (372 pastos húmedos de alta montaña y 397 no pastos húmedos de alta montaña; otros 27 dudosos no entran), con
 validación espacial honesta
 (GroupKFold por cuenca: entrena en unas cuencas y evalúa en otras nunca vistas).
 
@@ -174,7 +174,7 @@ Español o inglés. Cambia toda la interfaz al instante.
 **Origen de los puntos**
 
 - **📁 Subir archivo** — **Tus puntos**: los sitios en los que la app mira si hay
-  borreguil, en KML, GeoJSON, CSV (columnas `lon` y `lat`) o Shapefile. Un Shapefile
+  pasto húmedo de alta montaña, en KML, GeoJSON, CSV (columnas `lon` y `lat`) o Shapefile. Un Shapefile
   son varios ficheros: selecciona a la vez el .shp, el .dbf, el .shx y el .prj, o
   súbelo en un .zip (si falta una parte, la app dice cuál).
 - **🎲 Generar aleatoriamente** — el programa los crea dentro del área:
@@ -187,12 +187,12 @@ Español o inglés. Cambia toda la interfaz al instante.
     - **Al azar, separados una distancia mínima** — ningún par de puntos queda más
       cerca de esa distancia (evita puntos pegados).
     - **Por cuartiles de una capa** — subes una capa de polígonos (por ejemplo, las
-      áreas probables de borreguil de cada parque) y una parte de los puntos (75 %
+      áreas probables de pasto húmedo de alta montaña de cada parque) y una parte de los puntos (75 %
       de entrada) cae en los polígonos del **cuartil 1** y el resto en los de los
       cuartiles 2 a 4. Ver abajo.
   - *Distancia mínima* (solo en «separados una distancia mínima»): metros entre
     puntos.
-  - *Elev. mín/máx*: filtro de altitud. Para borreguiles, **mín ≈ 2000 m** en
+  - *Elev. mín/máx*: filtro de altitud. Para pastos húmedos de alta montaña, **mín ≈ 2000 m** en
     Sierra Nevada; ajústalo a la altitud de tu macizo. Por cuartiles viene vacía:
     la capa ya dice dónde buscar.
   - *Semilla*: fija el azar para poder **reproducir** exactamente el mismo
@@ -204,9 +204,9 @@ Español o inglés. Cambia toda la interfaz al instante.
     viene.
 
 **Por cuartiles de una capa.** Sirve para repartir el muestreo según una capa de
-áreas probables: la mayoría de los puntos donde más borreguil se espera y el resto
-fuera, para tener borreguiles y ausencias. Los puntos no llevan etiqueta: al
-revisarlos en **Revisar puntos**, cada uno queda como borreguil o no.
+áreas probables: la mayoría de los puntos donde más pasto húmedo de alta montaña se espera y el resto
+fuera, para tener pastos húmedos de alta montaña y ausencias. Los puntos no llevan etiqueta: al
+revisarlos en **Revisar puntos**, cada uno queda como pasto húmedo de alta montaña o no.
 
 - *Capa de polígonos*: GeoPackage (`.gpkg`) o GeoJSON, que se leen en cualquier
   ordenador; KML, KMZ o un Shapefile en `.zip`, si el ordenador puede leerlos. Un
@@ -232,9 +232,9 @@ revisarlos en **Revisar puntos**, cada uno queda como borreguil o no.
 > modo que las variables extraídas corresponden exactamente a ese píxel.
 
 **Opcional: puntos de campo para comprobar el modelo** — sitios donde ya sabes si
-hay borreguil (por el campo o la ortofoto), **en un fichero aparte**. Sirven para
+hay pasto húmedo de alta montaña (por el campo o la ortofoto), **en un fichero aparte**. Sirven para
 medir cuánto acierta el modelo y, si quieres, para reentrenarlo. Si esa información
-ya va en *Tus puntos* (columna `presence`: 1 = borreguil, 0 = no), no subas nada
+ya va en *Tus puntos* (columna `presence`: 1 = pasto húmedo de alta montaña, 0 = no), no subas nada
 aquí. Admite los mismos formatos que *Tus puntos*. Ver
 [§5](#5-formato-de-los-ficheros-de-entrada) y [§11](#11-sumar-tus-puntos-al-modelo).
 
@@ -312,7 +312,7 @@ y encima de las cinco pestañas).
   variables, la nieve (ver [§8](#8-las-variables-del-modelo)). Más años = más robusto
   frente a un verano anómalo, pero más lento. El radar usa siempre 2019-2024.
 - **Umbral RF** — el corte de probabilidad a partir del cual un punto cuenta como
-  borreguil: decide el resultado de cada punto, los recuentos y el acierto, no las
+  pasto húmedo de alta montaña: decide el resultado de cada punto, los recuentos y el acierto, no las
   probabilidades. Ver [§7](#7-el-umbral-de-decisión).
 - **Fuente de imágenes** — ESRI (mundial, ~0,5 m) o PNOA/autonómica (España, 0,25 m):
   de qué ortofoto se descarga la foto de cada punto (unos 500 m de lado, centrada en él),
@@ -340,10 +340,10 @@ solo vale para el área de estudio, la máscara y la capa de cauces.
 
 ### Puntos de campo: presencias y ausencias (recomendado)
 Usa la [plantilla de datos de puntos](#plantilla-de-datos-de-puntos): una fila por
-punto, con `presence` = `1` (borreguil) o `0` (no borreguil); el resto de columnas
+punto, con `presence` = `1` (pasto húmedo de alta montaña) o `0` (no pasto húmedo de alta montaña); el resto de columnas
 son opcionales. **Incluye ausencias**: los sitios donde has comprobado que no hay
-borreguil valen tanto como los borreguiles. Sin ellos no se mide bien cuánto acierta
-el modelo ni se puede hacer el mapa de borreguil sí o no: la app no se inventa
+pasto húmedo de alta montaña valen tanto como los pastos húmedos de alta montaña. Sin ellos no se mide bien cuánto acierta
+el modelo ni se puede hacer el mapa de pasto húmedo de alta montaña sí o no: la app no se inventa
 ausencias.
 
 Si tu fichero trae la etiqueta con otro nombre, también se reconoce, sin distinguir
@@ -355,9 +355,9 @@ mayúsculas (se lee igual que en *Tus puntos*; ver «Etiquetas en tus puntos», 
 - **Ausencia**: `0` (o `0.0`) · `no` · `false` · `ausencia` · `no_borreguil`
 - Los **dudosos** (`doubtful` = `1`) entran como dudosos y no cuentan.
 
-Al subir el fichero, debajo aparece qué columna ha leído y cuántos borreguiles y no
-borreguiles hay. Si la columna existe pero sus valores no se entienden, no se usa
-ningún punto (mejor eso que tomar ausencias por borreguiles), y los puntos sin valor
+Al subir el fichero, debajo aparece qué columna ha leído y cuántos pastos húmedos de alta montaña y no
+pastos húmedos de alta montaña hay. Si la columna existe pero sus valores no se entienden, no se usa
+ningún punto (mejor eso que tomar ausencias por pastos húmedos de alta montaña), y los puntos sin valor
 no se usan.
 
 Ejemplo GeoJSON:
@@ -380,9 +380,9 @@ En KML, dentro de cada `Placemark`: `<SimpleData name="presence">0</SimpleData>`
 
 ### Solo presencias
 En *puntos de campo para comprobar el modelo*, un fichero **sin ninguna columna** de
-etiqueta: cada punto se toma como borreguil. Sirve para ver cuántos borreguiles
+etiqueta: cada punto se toma como pasto húmedo de alta montaña. Sirve para ver cuántos pastos húmedos de alta montaña
 acierta el modelo, pero no aporta ausencias. En *Tus puntos*, en cambio, un punto
-sin etiqueta es solo un sitio donde la app mira si hay borreguil.
+sin etiqueta es solo un sitio donde la app mira si hay pasto húmedo de alta montaña.
 
 > **Proyección.** Las capas (Shapefile, GeoPackage, GeoJSON, KML) pueden venir en cualquier proyección, por ejemplo ETRS89 / UTM 30N, pero tienen que tenerla: un Shapefile, con su `.prj`; un GeoPackage, con su sistema de referencia. La app las pasa sola a WGS84 al leerlas; si una capa no tiene proyección, no deja usarla. En un CSV, `lon` y `lat` van en grados decimales.
 
@@ -395,7 +395,7 @@ fichero **traduce** otros nombres y valores:
 
 | | Columnas reconocidas (sin distinguir mayúsculas) | Valores |
 |---|---|---|
-| ¿Es borreguil? | `Borreguil`, `presencia`, `presence`, `presente`, `etiqueta`, `label`, `clase`, `class`, `target`, `verdad`, `truth` | sí: `si`, `sí`, `yes`, `1`, `true`, `presencia`, `presence`… · no: `no`, `0`, `false`, `ausencia`, `absence`… |
+| ¿Es pasto húmedo de alta montaña? | `Borreguil`, `presencia`, `presence`, `presente`, `etiqueta`, `label`, `clase`, `class`, `target`, `verdad`, `truth` | sí: `si`, `sí`, `yes`, `1`, `true`, `presencia`, `presence`… · no: `no`, `0`, `false`, `ausencia`, `absence`… |
 | ¿Es dudoso? | `Duda`, `dudoso`, `dudosa`, `doubtful`, `doubt`, `uncertain`, `incierto` | los mismos |
 | ¿Quién lo revisó? | `observer`, `observador`, `observadora`, `revisor`, `revisora`, `reviewer` | texto |
 | Su perfil | `expertise`, `perfil`, `profile` | `student`, `manager`, `researcher` (o `estudiante`, `gestor/a`, `investigador/a`) |
@@ -404,7 +404,7 @@ fichero **traduce** otros nombres y valores:
 - Se usa la **primera** columna de la lista que tenga algún valor de sí o no.
   Una que no sea `Borreguil` solo se acepta si casi todos sus valores (≥ 90 %)
   son de sí o no; así una `clase` con tipos de vegetación no se toma por
-  etiqueta. `tipo` no se mira nunca (suele ser el tipo de borreguil).
+  etiqueta. `tipo` no se mira nunca (suele ser el tipo de pasto húmedo de alta montaña).
 - Si la columna solo cambia en las mayúsculas (`borreguil`, `duda`) se renombra;
   si tiene otro nombre (`presence`, `doubtful`) se conserva y se añade `Borreguil`
   o `Duda` al lado.
@@ -437,13 +437,13 @@ cuencas:
 | Base | 0,847 | 0,793 | **0,833** (22 variables) |
 | Con ortofoto IR | 0,945 | 0,927 | **0,937** (27 variables) |
 
-**AUC** (área bajo la curva ROC) mide la capacidad de distinguir borreguil de
+**AUC** (área bajo la curva ROC) mide la capacidad de distinguir pasto húmedo de alta montaña de
 no-borreguil: 0,5 = azar, 1,0 = perfecto. Se midió con **validación espacial**
 (entrenando en unas cuencas y evaluando en otras), que es más exigente y honesta
 que una validación aleatoria.
 
 > La variable más informativa de las variantes de alta resolución es la
-> **textura/contraste del NDVI**: el borde nítido del borreguil contra la roca,
+> **textura/contraste del NDVI**: el borde nítido del pasto húmedo de alta montaña contra la roca,
 > que Sentinel-2 a 10 m promedia y pierde.
 
 ### Modelos nuevos sin reinstalar
@@ -465,7 +465,7 @@ dirección de su `modelos.json`, o vacía. Cómo se publica un modelo: `PUBLICAR
 El modelo aprendió en Sierra Nevada. Funciona en macizos comparables, pero:
 
 - La **altitud** es una de las variables de más peso, y su rango absoluto cambia
-  entre cordilleras (un borreguil pirenaico o alpino puede estar más bajo).
+  entre cordilleras (un pasto húmedo de alta montaña pirenaico o alpino puede estar más bajo).
 - Las probabilidades **se recalibran** en cada zona → usa el umbral **Otsu**.
 - Para máxima precisión, [suma tu verdad-terreno local al modelo](#11-sumar-tus-puntos-al-modelo).
 - El **tipo** de los puntos ([§10](#10-clasificación-jerárquica-del-tipo)) sale de
@@ -503,7 +503,7 @@ punto está revisado, manda lo revisado:
 | Modo | Cómo calcula | Cuándo |
 |---|---|---|
 | **Automático · Otsu** *(por defecto)* | Busca el corte que mejor separa los dos grupos en **esta ejecución** (método de Otsu, el clásico de binarización de imágenes). No necesita datos de campo. | **Recomendado**, sobre todo en zonas nuevas. |
-| **Automático · verdad-terreno** | Con presencias y ausencias, maximiza el índice de Youden (sensibilidad + especificidad − 1). Solo con presencias, el corte que captura el 90 % de los borreguiles conocidos. | Si aportas verdad-terreno suficiente (≥ 5 por clase). |
+| **Automático · verdad-terreno** | Con presencias y ausencias, maximiza el índice de Youden (sensibilidad + especificidad − 1). Solo con presencias, el corte que captura el 90 % de los pastos húmedos de alta montaña conocidos. | Si aportas verdad-terreno suficiente (≥ 5 por clase). |
 | **Manual** | El valor del deslizador. | Solo si sabes exactamente qué corte quieres. |
 
 > ⚠️ **El error más común**: dejar el umbral en **Manual** al analizar una zona
@@ -519,7 +519,7 @@ punto está revisado, manda lo revisado:
 | Variable | Qué mide |
 |---|---|
 | `ndvi_early` / `ndvi_late` | Vigor de la vegetación al inicio / final del verano. |
-| `ndvi_drop` | Cuánto se seca de junio a septiembre. **Un borreguil se seca poco**: es de las variables más decisivas. |
+| `ndvi_drop` | Cuánto se seca de junio a septiembre. **Un pasto húmedo de alta montaña se seca poco**: es de las variables más decisivas. |
 | `ndmi_*` | Humedad de la vegetación. |
 | `ndwi_*` | Presencia de agua. |
 | `evi_*` | Vigor, robusto en vegetación densa. |
@@ -532,11 +532,11 @@ punto está revisado, manda lo revisado:
 de Sentinel-2 de verdor (NDVI, EVI, Clre, GNDVI, NDWI…) se parecen entre sí con una
 correlación de al menos 0,89. De cada grupo de variables en el que **todas las
 parejas** tienen una correlación de 0,8 o más, el modelo usa solo la que mejor separa
-borreguil de no borreguil por sí sola (del grupo del verdor, `ndvi_early`). Quedan
+pasto húmedo de alta montaña de no pasto húmedo de alta montaña por sí sola (del grupo del verdor, `ndvi_early`). Quedan
 **27 variables** en el modelo base y **32** en el `_cir`. Comprobado con tus 769
 puntos y validación por cuencas: el acierto no baja (AUC 0,827 → 0,838 y 0,934 →
 0,940) y la decisión es la misma en el 94 % y el 97 % de los puntos. La app sigue
-calculando todas: algunas sirven para proponer el tipo de borreguil. Después, el
+calculando todas: algunas sirven para proponer el tipo de pasto húmedo de alta montaña. Después, el
 radar pasó a leerse de Earth Engine y los dos modelos se reentrenaron con las mismas
 variables (AUC 0,846 y 0,946), y el 20-11-2026 se quitó el **TWI** (índice
 topográfico de humedad): Earth Engine no lo calcula, así que la app lo rellenaba
@@ -568,8 +568,8 @@ sección 10).
 ### Topográficas (DEM Copernicus, 30 m)
 | Variable | Qué mide |
 |---|---|
-| `elev_dem_m` | Altitud. **Muy determinante**: los borreguiles son de alta montaña. |
-| `slope_deg` | Pendiente. Los borreguiles prefieren zonas llanas. |
+| `elev_dem_m` | Altitud. **Muy determinante**: los pastos húmedos de alta montaña son de alta montaña. |
+| `slope_deg` | Pendiente. Los pastos húmedos de alta montaña prefieren zonas llanas. |
 | `curvature` | Cóncavo (acumula agua) vs. convexo (drena). |
 
 ### Radar (Sentinel-1)
@@ -584,13 +584,13 @@ media hora con solo 20 puntos.
 `frac_bgreen`, `glcm_contrast`, `edge_density`, `vegcontrast`, `surr_rock`,
 `granul_5`, `largest_frac` y `matorral_score` (las que usa el modelo; la app calcula
 además `glcm_homog`, `laplacian_var`, `exg_mean` y `n_components`) — capturan que el
-borreguil es una **mancha verde compacta y homogénea** rodeada de roca.
+pasto húmedo de alta montaña es una **mancha verde compacta y homogénea** rodeada de roca.
 
 ### Ortofoto infrarroja (solo el `_cir`, 0,25 m)
 `cir_ndvi_mean`, `cir_ndvi_p90`, `cir_ndvi_sd`, `cir_nir_mean` y `cir_ndvi_contrast` —
 un NDVI a 25 cm en los 25 m centrales del punto: su mediana, su percentil 90, su
 variabilidad, el infrarrojo cercano y el contraste con el anillo de alrededor. Es la
-variable que más pesa en ese modelo: el borde nítido del borreguil contra la roca.
+variable que más pesa en ese modelo: el borde nítido del pasto húmedo de alta montaña contra la roca.
 
 > En la pestaña **Variables del modelo** ves el peso real de cada una en el modelo activo.
 
@@ -600,7 +600,7 @@ variable que más pesa en ese modelo: el borde nítido del borreguil contra la r
 
 Arriba del todo, la app tiene tres pestañas grandes: **📍 Verdad terreno**, donde
 se ejecuta la detección y se ven y revisan los puntos; **🌿 Mapa Modelo RF**, para
-el mapa de borreguiles (sí o no y, si quieres, su tipo); y **📖 Documentación y recomendaciones**. Los resultados de una
+el mapa de pastos húmedos de alta montaña (sí o no y, si quieres, su tipo); y **📖 Documentación y recomendaciones**. Los resultados de una
 ejecución salen en la primera, repartidos en cinco pestañas: **Mapa de los puntos**,
 **Revisar puntos**, **Resumen de los puntos**, **Variables del modelo** y **Descargas**.
 
@@ -609,7 +609,7 @@ tu nombre y elegir tu perfil (estudiante, gestor/a o investigador/a). Se apuntan
 cada punto que verifiques en «Revisar puntos» o añadas en el mapa, junto con la
 **certidumbre** que indiques al hacerlo: **alta** (no hay duda), **media** (hay
 alguna duda) o **baja** (es lo más probable, pero hay bastante duda). Si no sabes
-decir si es borreguil, no lo verifiques; en el mapa, contesta **? No estoy seguro**
+decir si es pasto húmedo de alta montaña, no lo verifiques; en el mapa, contesta **? No estoy seguro**
 y el punto queda como dudoso, que no cuenta. Todo es opcional: lo que no indiques se
 queda vacío. Va en las descargas con las columnas de la plantilla (`observer`,
 `expertise` y `certainty`) y, debajo del acierto del modelo, el desplegable
@@ -631,8 +631,8 @@ Si marcas **Sumar mis puntos a los del modelo y reentrenarlo**, cada punto que
 añadas se suma a los 769 de los que aprendió el modelo y se reentrena con todos
 ([§11](#11-sumar-tus-puntos-al-modelo)).
 
-1. Pincha en el mapa donde sepas si hay borreguil. Sale un círculo rojo y, debajo
-   del mapa, tres botones: **✓ Aquí hay borreguil**, **✗ Aquí no hay** y **? No estoy
+1. Pincha en el mapa donde sepas si hay pasto húmedo de alta montaña. Sale un círculo rojo y, debajo
+   del mapa, tres botones: **✓ Aquí hay pasto húmedo de alta montaña**, **✗ Aquí no hay** y **? No estoy
    seguro** (y **Cancelar**), y encima de ellos la **certidumbre** de tu respuesta
    (opcional). Si pinchas encima de un punto que ya está, la app lo dice y no añade
    otro.
@@ -640,7 +640,7 @@ añadas se suma a los 769 de los que aprendió el modelo y se reentrena con todo
    dice qué opinaba el modelo **antes** de saber tu respuesta: su probabilidad y si
    coincide contigo.
 3. El punto queda como un dato de campo más (`mapa_1`, `mapa_2`…, con borde blanco
-   en el mapa): borreguil o ausencia verificada, o dudoso. Cuenta en el acierto del
+   en el mapa): pasto húmedo de alta montaña o ausencia verificada, o dudoso. Cuenta en el acierto del
    modelo y, con la casilla del modelo propio, también para entrenarlo. Va en las
    descargas con las columnas de la plantilla: `method` = `local knowledge`, la
    fecha, la **nota** si la escribes (`notes`) y, si los indicas, quién revisa
@@ -657,15 +657,15 @@ Seleccionar una fila centra el mapa y despliega la ficha del punto:
 - **Lo que más pesa en el modelo**: el valor del punto en las 3 variables que más
   pesan (una por grupo de variables parecidas, con el peso del grupo), y debajo la
   altitud y la pendiente.
-- **📈 Este punto frente a los borreguiles verdaderos**: las 8 variables que más
+- **📈 Este punto frente a los pastos húmedos de alta montaña verdaderos**: las 8 variables que más
   pesan, una por grupo, de arriba abajo. En cada una, dónde cae el punto entre los
-  borreguiles con los que se entrenó el modelo, de 0 (más bajo que todos) a 100 (más
+  pastos húmedos de alta montaña con los que se entrenó el modelo, de 0 (más bajo que todos) a 100 (más
   alto que todos); la franja **verde** es su mitad central y el punto sale **naranja**
   si es más bajo o más alto que casi todos (fuera del 10–90). El **rombo rojo** es el
-  **no borreguil típico** (la mediana de los no borreguiles verdaderos), en la misma
+  **no pasto húmedo de alta montaña típico** (la mediana de los no pastos húmedos de alta montaña verdaderos), en la misma
   escala: si el punto está más cerca de él que de la franja verde, se parece más a un
-  no borreguil. Debajo, el valor del punto, el de la mitad central de los borreguiles
-  y el del no borreguil típico.
+  no pasto húmedo de alta montaña. Debajo, el valor del punto, el de la mitad central de los pastos húmedos de alta montaña
+  y el del no pasto húmedo de alta montaña típico.
 
 Muchas variables son casi iguales: por ejemplo, 13 índices de verdor de Sentinel-2
 tienen una correlación de 0,89 o más entre sí. El modelo usa una de cada grupo (ver
@@ -675,7 +675,7 @@ la sección 8), y la ficha enseña una de cada grupo: las demás dirían lo mism
 puntos en la tabla, debajo sale el **mapa del punto** (ortofoto, con su píxel de 10 m
 en amarillo) y, a su lado, el formulario de revisión:
 
-1. **¿Es borreguil?** — **Sí**, **No** o **No estoy seguro**, y la **certidumbre**
+1. **¿Es pasto húmedo de alta montaña?** — **Sí**, **No** o **No estoy seguro**, y la **certidumbre**
    (alta, media o baja), que se guarda con quién revisa y su perfil (ver el principio
    de esta sección).
 2. **Tipo** — solo si dices **Sí**: topografía, humedad y pureza, con la propuesta de la
@@ -693,7 +693,7 @@ Un solo botón, **💾 Guardar la revisión**, guarda todo a la vez:
 Con **varios puntos** seleccionados, lo que guardes se aplica a todos; el tipo
 arranca en «No lo he podido ver», y cada uno se queda con lo suyo en los niveles que
 no elijas. **↩ Deshacer** deshace la última revisión guardada, y **🗑 Quitar del
-análisis** quita los puntos seleccionados. Guardar sin decir si es borreguil no
+análisis** quita los puntos seleccionados. Guardar sin decir si es pasto húmedo de alta montaña no
 guarda nada: la app pide elegirlo primero. (Hasta el 25-11-2026 el sí o no y el tipo
 se guardaban por separado, con dos botones.)
 
@@ -706,7 +706,7 @@ cambia el tipo, no se reentrena.
 
 **Ausencias fuera de tus puntos.** El modelo solo sabe decir «no» en sitios
 parecidos a tus ausencias. Si todas están en la misma parte de la sierra, en las
-demás (otra vertiente, pinar, matorral) puede ver borreguil donde no lo hay. Para
+demás (otra vertiente, pinar, matorral) puede ver pasto húmedo de alta montaña donde no lo hay. Para
 tener ausencias repartidas por toda la zona:
 
 1. En el panel lateral, **🎲 Generar aleatoriamente en el área**, con el área de
@@ -718,7 +718,7 @@ tener ausencias repartidas por toda la zona:
    y basta con dejarlos sin marcar.
 2. Ejecuta el análisis.
 3. En **Revisar puntos**, mira cada punto `rand_…` con la ortofoto y contesta
-   **¿Es borreguil?**: **No** si no lo es; **Sí** si lo es, revisando su tipo en el
+   **¿Es pasto húmedo de alta montaña?**: **No** si no lo es; **Sí** si lo es, revisando su tipo en el
    mismo sitio; **No estoy seguro**, o nada, si no lo tienes claro. Después,
    **💾 Guardar la revisión**.
 4. Al terminar, descarga `puntos.geojson`: guarda todo lo que has marcado.
@@ -739,9 +739,9 @@ a Google Satélite, que admite más zoom.
 **Mira el píxel, no solo el punto.** El mapa del Random Forest aprende del píxel de
 10 m (el recuadro amarillo), y el detector de puntos promedia unos 50 m alrededor (5 ×
 5 píxeles; capa **Ventana del detector de puntos**, apagada de entrada). Decide si es
-borreguil por lo que hay dentro del recuadro: si el píxel es casi todo roca o agua,
+pasto húmedo de alta montaña por lo que hay dentro del recuadro: si el píxel es casi todo roca o agua,
 dilo en la pureza (mixto-roca, mixto-agua) o marca **No estoy seguro**. Así no se le
-enseña al modelo una roca con la etiqueta «borreguil».
+enseña al modelo una roca con la etiqueta «pasto húmedo de alta montaña».
 
 En azul van los **ríos y arroyos de OpenStreetMap**, los mismos con los que se propone
 «arroyo» (a 30 m o menos), y debajo del mapa se dice a cuántos metros está el más
@@ -768,25 +768,25 @@ sigue en el punto, para la validación por zonas, y en las descargas.
 Lo que ha encontrado la app en tus puntos, de arriba abajo (hasta el 25-11-2026 eran
 dos pestañas, «Probabilidades» y «Tipos y distribuciones»):
 
-1. **Probabilidad de ser borreguil**: el histograma (ver abajo).
+1. **Probabilidad de ser pasto húmedo de alta montaña**: el histograma (ver abajo).
 2. **Recuento de puntos por categoría de decisión**: cuántos hay de cada decisión, de
-   más a menos borreguil (borreguil verificado, probable, posible, incierto, dudoso, no
-   borreguil, no borreguil verificado), con el número y el porcentaje al final de cada
+   más a menos pasto húmedo de alta montaña (pasto húmedo de alta montaña verificado, probable, posible, incierto, dudoso, no
+   pasto húmedo de alta montaña, no pasto húmedo de alta montaña verificado), con el número y el porcentaje al final de cada
    barra. Cada barra lleva el color de esa decisión en «Mapa de los puntos».
-3. **🌿 Tipos de borreguil**: ver más abajo.
+3. **🌿 Tipos de pasto húmedo de alta montaña**: ver más abajo.
 
-**La probabilidad.** Histograma de la probabilidad de ser borreguil que da el Random
+**La probabilidad.** Histograma de la probabilidad de ser pasto húmedo de alta montaña que da el Random
 Forest a cada punto, en tramos de 0,050. Debajo, la pestaña explica cómo leerlo
 (abierto por defecto):
 
-- **A la izquierda**, los puntos que el modelo ve claramente como no borreguil; **a la
-  derecha**, los que ve claramente como borreguil; **en el centro**, los dudosos.
+- **A la izquierda**, los puntos que el modelo ve claramente como no pasto húmedo de alta montaña; **a la
+  derecha**, los que ve claramente como pasto húmedo de alta montaña; **en el centro**, los dudosos.
 - **Forma de U** (dos grupos separados, centro casi vacío) = el modelo discrimina bien.
   **Una joroba en el centro** = no está distinguiendo; revisa puntos y reentrena, o
   aporta verdad-terreno.
-- **Rayas rojas**: el umbral en uso (por encima, borreguil) y 0,700, una referencia
+- **Rayas rojas**: el umbral en uso (por encima, pasto húmedo de alta montaña) y 0,700, una referencia
   fija de «muy probable».
-- **Cifras**: la mediana, cuántos puntos salen borreguil con tu umbral, cuántos pasan de
+- **Cifras**: la mediana, cuántos puntos salen pasto húmedo de alta montaña con tu umbral, cuántos pasan de
   0,700 y el total.
 - **Para el umbral**: si cae en un valle vacío, moverlo apenas cambia nada; la pestaña
   dice cuántos puntos, como mucho, cambiarían si lo movieras 0,150 arriba o abajo. Otsu
@@ -796,12 +796,12 @@ Forest a cada punto, en tramos de 0,050. Debajo, la pestaña explica cómo leerl
 - Si el modelo se entrenó con esos mismos puntos, la U sale más limpia de lo que
   saldría con puntos nuevos.
 
-**Los tipos.** Primero, tres gráficas de barras: cuántos borreguiles hay de cada
+**Los tipos.** Primero, tres gráficas de barras: cuántos pastos húmedos de alta montaña hay de cada
 **topografía**, de cada **humedad** y de cada **pureza**, con el número al final de cada
 barra y las tres en la misma escala. Cada categoría lleva **su color, el mismo en toda
 la app** (gráficas y mapa): arroyo verde, laguna azul, ladera amarillo verdoso; húmedo
 verde azulado y seco naranja; puro verde azulado, mixto-agua azul y mixto-roca marrón;
-y **no borreguil, rojo oscuro**, también en el mapa del Random Forest.
+y **no pasto húmedo de alta montaña, rojo oscuro**, también en el mapa del Random Forest.
 Los que no tienen propuesta en un nivel salen en gris como «sin propuesta (—)»; sin
 Earth Engine, por ejemplo, no hay pureza. Debajo, los **tres niveles juntos** (la
 clasificación jerárquica) y el recuento por combinación completa; esa vista solo sale
@@ -812,7 +812,7 @@ En qué se fija el modelo (hasta el 25-11-2026, «Peso de las variables» y la p
 abajo de «Tipos y distribuciones»):
 
 1. **El peso de cada variable**: el ranking de importancia del modelo activo, con el
-   rango típico de borreguil.
+   rango típico de pasto húmedo de alta montaña.
 2. **Las que más pesan, grupo a grupo**: las variables que más pesan en el modelo
    usado, una por cada grupo de variables parecidas, de más a menos, con el peso del
    grupo junto al nombre («Altitud (m) · 8 %»), comparadas entre grupos de puntos.
@@ -821,16 +821,16 @@ Encima del gráfico se elige:
 
 | Control | Opciones |
 |---|---|
-| **Cómo verlo** | **Cajas** (mediana, cuartiles p25–p75, bigotes y atípicos) · **Curvas de distribución** (cómo se reparten los valores de cada grupo: si apenas se tocan, la variable separa bien) · **Diferencia estandarizada de medianas** (cuánto se aparta la mediana de cada grupo de la de los no borreguiles, en desviaciones típicas: a la derecha, más; a la izquierda, menos) · **Dos variables a la vez** (cada punto en el plano de dos variables) |
-| **Comparar** | **Borreguil frente a no borreguil** · **Por humedad** (húmedo, seco y no borreguil) · **Por topografía** (arroyo, laguna, ladera y no borreguil) |
+| **Cómo verlo** | **Cajas** (mediana, cuartiles p25–p75, bigotes y atípicos) · **Curvas de distribución** (cómo se reparten los valores de cada grupo: si apenas se tocan, la variable separa bien) · **Diferencia estandarizada de medianas** (cuánto se aparta la mediana de cada grupo de la de los no pastos húmedos de alta montaña, en desviaciones típicas: a la derecha, más; a la izquierda, menos) · **Dos variables a la vez** (cada punto en el plano de dos variables) |
+| **Comparar** | **Pasto húmedo de alta montaña frente a no pasto húmedo de alta montaña** · **Por humedad** (húmedo, seco y no pasto húmedo de alta montaña) · **Por topografía** (arroyo, laguna, ladera y no pasto húmedo de alta montaña) |
 | **Cuántas variables** | 4, 8 (de entrada) o 12 |
 
 En **Dos variables a la vez** se eligen los dos ejes entre **todas** las variables de los
 puntos: primero las del modelo, de más a menos peso, y después las que el modelo no usa.
 De entrada, las dos que más pesan. Al pasar el ratón por cualquier gráfico salen sus
 cifras con 3 decimales. En las curvas y en las diferencias no se dibujan los grupos con
-menos de 5 puntos: su mediana o su forma engañarían. El grupo **No borreguil** tiene
-solo los puntos que la app da como no borreguil (verificados o no); los inciertos y los
+menos de 5 puntos: su mediana o su forma engañarían. El grupo **No es pasto húmedo de alta montaña** tiene
+solo los puntos que la app da como no pasto húmedo de alta montaña (verificados o no); los inciertos y los
 dudosos no se dibujan, y debajo del selector se dice cuántos son.
 
 ### Descargas
@@ -843,7 +843,7 @@ dudosos no se dibujan, y debajo del selector se dice cuántos son.
 - `mapa.html` — mapa autónomo que se abre en cualquier navegador.
 - `area_estudio.geojson` — el polígono del área, si la definiste.
 
-> 🌿 El **mapa de borreguiles** no es una de estas cinco: tiene su propia pestaña,
+> 🌿 El **mapa de pastos húmedos de alta montaña** no es una de estas cinco: tiene su propia pestaña,
 > **🌿 Mapa Modelo RF**, arriba del todo, junto a **📍 Verdad terreno**. Ver
 > [Mapa de tipos con Random Forest](#mapa-de-tipos-con-random-forest).
 
@@ -851,7 +851,7 @@ dudosos no se dibujan, y debajo del selector se dice cuántos son.
 
 ## 10. Clasificación jerárquica del tipo
 
-Cada borreguil detectado se etiqueta en **tres niveles anidados**:
+Cada pasto húmedo de alta montaña detectado se etiqueta en **tres niveles anidados**:
 
 ```
 TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el píxel)
@@ -868,7 +868,7 @@ TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el pí
   en otras zonas se descargan de OpenStreetMap (servicio Overpass) al analizar. Si
   no se pueden descargar, la app lo avisa y «arroyo» se decide solo por la pendiente
   (menos de 7°), que se queda corta: junto a un arroyo suele haber pendiente.
-  Probado en los 372 borreguiles de Sierra Nevada (23-11-2026): de los que están
+  Probado en los 372 pastos húmedos de alta montaña de Sierra Nevada (23-11-2026): de los que están
   junto a un cauce de OpenStreetMap, la pendiente solo llamaba arroyo a uno de cada
   siete, y los cauces deducidos del relieve de 30 m van en escalera y a veces se
   separan de la vaguada.
@@ -886,9 +886,9 @@ TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el pí
   (—) y la pones tú al revisar.
 
 > ℹ️ **Cuánto acierta.** Comparada con la ortofoto infrarroja de Andalucía de
-> 0,25 m en 372 borreguiles de campo de Sierra Nevada (24-11-2026), la propuesta
+> 0,25 m en 372 pastos húmedos de alta montaña de campo de Sierra Nevada (24-11-2026), la propuesta
 > acierta la pureza en el **82 %** de los puntos. La manera de antes (relativa a los
-> borreguiles de cada ejecución) acertaba el 62 %, menos que decir «puro» a todos
+> pastos húmedos de alta montaña de cada ejecución) acertaba el 62 %, menos que decir «puro» a todos
 > (72 %), y se cambió por esta. Donde más falla es con el agua: casi nunca propone
 > mixto-agua. Sigue siendo una propuesta: la que cuenta para el modelo es la que
 > revisas tú.
@@ -906,13 +906,13 @@ revisarlo mirando el terreno.
 
 **Cómo se revisa**
 
-1. Pestaña **Revisar puntos** → selecciona uno o varios borreguiles.
+1. Pestaña **Revisar puntos** → selecciona uno o varios pastos húmedos de alta montaña.
 2. Mira el punto en el mapa de la izquierda (ortofoto y píxel de 10 m en amarillo) o
    usa tus datos de campo.
-3. En el formulario de la derecha, **¿Es borreguil? → Sí**. Se enciende el tipo, con
+3. En el formulario de la derecha, **¿Es pasto húmedo de alta montaña? → Sí**. Se enciende el tipo, con
    la propuesta de la app puesta en cada nivel («arroyo (propuesta de la app)»).
    Déjala si la ves bien, cámbiala si no, o elige **No lo he podido ver**.
-4. **💾 Guardar la revisión**. El punto queda como borreguil verificado y quedan
+4. **💾 Guardar la revisión**. El punto queda como pasto húmedo de alta montaña verificado y quedan
    revisados **los niveles elegidos**, con su fecha, y se anota que se revisó con la
    ortofoto (`method = orthophoto`).
 
@@ -952,24 +952,24 @@ En la tabla, la columna **tipo revisado** dice «sí» con los tres niveles y, s
 cuáles («humedad»).
 
 Lo revisado **no se pisa nunca**: ni al reentrenar ni aunque el modelo deje de
-clasificar el punto como borreguil.
+clasificar el punto como pasto húmedo de alta montaña.
 
 **¿Se reentrena el modelo al guardar?** Solo si cambia el **sí o el no**, y solo con
 la casilla **Sumar mis puntos a los del modelo y reentrenarlo** marcada
-([§11](#11-sumar-tus-puntos-al-modelo)). El modelo que decide si hay borreguil aprende
-únicamente eso, si es borreguil o no; el tipo no lo aprende, lo proponen las reglas de
+([§11](#11-sumar-tus-puntos-al-modelo)). El modelo que decide si hay pasto húmedo de alta montaña aprende
+únicamente eso, si es pasto húmedo de alta montaña o no; el tipo no lo aprende, lo proponen las reglas de
 arriba. Si al guardar solo cambias la topografía, la humedad o la pureza, ese modelo no
 tiene nada nuevo que aprender y no se reentrena. Lo que revisas del tipo se queda en
 el punto, en lugar de la propuesta, y además se aprovecha en dos sitios:
 
 - **El mapa de tipos** ([Mapa de tipos con Random Forest](#mapa-de-tipos-con-random-forest)):
-  su modelo aprende la humedad **solo de los borreguiles con la humedad revisada**. Se
+  su modelo aprende la humedad **solo de los pastos húmedos de alta montaña con la humedad revisada**. Se
   entrena al hacer el mapa, no al guardar cada revisión.
 - **La pureza de los demás puntos**: con 5 o más puntos revisados como *puro*, la app
   toma su verdor como «todo verde» (ver *Pureza*, arriba), y así la pureza se propone
   con tu criterio.
 
-Encima de la tabla hay un contador: cuántos borreguiles están revisados (y cuántos en
+Encima de la tabla hay un contador: cuántos pastos húmedos de alta montaña están revisados (y cuántos en
 cada nivel) y en cuántos se **corrigió** la propuesta. Si revisas muchos y no corriges
 ninguno, la app lo avisa: un tipo aceptado sin mirar sigue siendo la regla de la app.
 
@@ -990,7 +990,7 @@ Para que los datos de distintos equipos se puedan juntar, la app propone una
 plantilla común. En la pantalla de inicio, **⬇ Descargar la plantilla de datos de
 puntos (Excel)** la descarga (`point_data_template.xlsx`, con la explicación de cada
 columna en la segunda hoja), y **▶ Probar con 20 puntos de ejemplo de Sierra Nevada**
-analiza sus 20 puntos (12 borreguiles y 8 sin borreguil) sin subir nada. En la carpeta
+analiza sus 20 puntos (12 pastos húmedos de alta montaña y 8 sin pasto húmedo de alta montaña) sin subir nada. En la carpeta
 `plantilla` del código van además `example_sierra_nevada.csv` y `.geojson` y
 `definitions_EN.md` (qué significa cada valor; **borrador**).
 
@@ -1000,7 +1000,7 @@ si se sabe:
 | Columna | Valores | ¿Obligatoria? |
 |---|---|---|
 | `lon`, `lat` | grados decimales (en un CSV; una capa, en su proyección) | sí |
-| `presence` | `1` borreguil · `0` no borreguil | sí |
+| `presence` | `1` pasto húmedo de alta montaña · `0` no pasto húmedo de alta montaña | sí |
 | `id` | cualquiera (si falta, la app pone uno) | no |
 | `doubtful` | `1` si es dudoso | no |
 | `topography` | `stream` · `lake` · `slope` | no (solo si `presence` = 1) |
@@ -1020,7 +1020,7 @@ si se sabe:
   `ambiente`, `humedad` o `pureza`. Al cargar, la app dice qué ha leído y avisa de
   los valores que no entiende.
 - Cada nivel del tipo que traiga un punto cuenta como **revisado** en ese nivel. Lo
-  que traiga un punto con `presence` = 0 se ignora: lo que no es borreguil no tiene
+  que traiga un punto con `presence` = 0 se ignora: lo que no es pasto húmedo de alta montaña no tiene
   tipo.
 - Se puede subir como CSV (columnas `lon` y `lat` en grados; separado por comas o por
   punto y coma, y con coma decimal, como lo guarda Excel en español), GeoJSON,
@@ -1029,11 +1029,11 @@ si se sabe:
 ### Mapa de tipos con Random Forest
 
 La pestaña **🌿 Mapa Modelo RF** está arriba del todo, junto a **📍 Verdad
-terreno**, y lleva de tus puntos al mapa de borreguiles y, si quieres, de su tipo.
+terreno**, y lleva de tus puntos al mapa de pastos húmedos de alta montaña y, si quieres, de su tipo.
 Antes de ejecutar un análisis solo explica qué hace falta. Después enseña, de arriba
 abajo:
 
-- **Qué quieres cartografiar:** viene elegido **Borreguil sí o no**, el primer
+- **Qué quieres cartografiar:** viene elegido **Pasto húmedo de alta montaña sí o no**, el primer
   paso. Para el tipo, después, **Por topografía y humedad**, que es el tipo completo
   (arroyo, laguna o ladera y, dentro de cada una, húmedo o seco), **Por topografía**
   (arroyo, laguna o ladera, con el modelo de sí o no) o **Por humedad**. Lo que elijas
@@ -1051,8 +1051,8 @@ topography and moisture*):
 
 | Opción | Categorías |
 |---|---|
-| **Borreguil sí o no** *(la que viene elegida)* | borreguil · no borreguil |
-| **Por topografía** | no borreguil · arroyo · laguna · ladera. Usa el modelo de sí o no, sin otro modelo: la topografía de cada píxel de borreguil sale de su cercanía a lagunas y cauces |
+| **Pasto húmedo de alta montaña sí o no** *(la que viene elegida)* | pasto húmedo de alta montaña · no pasto húmedo de alta montaña |
+| **Por topografía** | no pasto húmedo de alta montaña · arroyo · laguna · ladera. Usa el modelo de sí o no, sin otro modelo: la topografía de cada píxel de pasto húmedo de alta montaña sale de su cercanía a lagunas y cauces |
 | **Por humedad** | húmedo · seco |
 | **Por topografía y humedad** | arroyo, laguna o ladera y, dentro de cada una, húmedo o seco: `arroyo · húmedo`, `arroyo · seco`, `laguna · húmedo`, `laguna · seco`, `ladera · húmedo`, `ladera · seco` |
 
@@ -1063,35 +1063,35 @@ la topografía sale siempre de la cercanía a lagunas y cauces. La pureza sola r
 que se añade al mapa en **4 · Mapa**, y en un mismo mapa salían dos purezas
 distintas.
 
-**El mapa en dos pasos: sí o no, y después el tipo.** El modelo de **borreguil sí o
-no** aprende de **todos los puntos marcados en campo** como borreguil o no
-(`Borreguil = si` o `no`), **tengan o no el tipo revisado**; un borreguil con el tipo
-revisado también cuenta. Su mapa ya es el de borreguil sí o no. Para el tipo se
+**El mapa en dos pasos: sí o no, y después el tipo.** El modelo de **pasto húmedo de alta montaña sí o
+no** aprende de **todos los puntos marcados en campo** como pasto húmedo de alta montaña o no
+(`Borreguil = si` o `no`), **tengan o no el tipo revisado**; un pasto húmedo de alta montaña con el tipo
+revisado también cuenta. Su mapa ya es el de pasto húmedo de alta montaña sí o no. Para el tipo se
 entrena después otro nivel; en **1 · Datos** se elige **quién decide si un píxel es
-borreguil**:
+pasto húmedo de alta montaña**:
 
 | Quién decide | Qué aprende el modelo del tipo |
 |---|---|
-| **El modelo «Borreguil sí o no»** *(recomendado; viene elegido)* | Solo el tipo, de los borreguiles con el tipo revisado. En el mapa, si un píxel es borreguil lo decide el modelo de sí o no (con su umbral) y este le pone el tipo. Hay que entrenar los dos |
-| **Este mismo modelo, con las ausencias de campo** | También `no borreguil`, y decide él solo. Solo cuentan los borreguiles con el tipo revisado |
+| **El modelo «Pasto húmedo de alta montaña sí o no»** *(recomendado; viene elegido)* | Solo el tipo, de los pastos húmedos de alta montaña con el tipo revisado. En el mapa, si un píxel es pasto húmedo de alta montaña lo decide el modelo de sí o no (con su umbral) y este le pone el tipo. Hay que entrenar los dos |
+| **Este mismo modelo, con las ausencias de campo** | También `no borreguil`, y decide él solo. Solo cuentan los pastos húmedos de alta montaña con el tipo revisado |
 
-Así, para saber si hay borreguil se aprovechan todos los puntos de campo, aunque
+Así, para saber si hay pasto húmedo de alta montaña se aprovechan todos los puntos de campo, aunque
 todavía no se haya revisado su tipo. Las probabilidades del mapa en dos pasos son
 `1 − p` para `no borreguil` y `p ×` la del tipo para cada tipo, con `p` la
-probabilidad de borreguil del modelo de sí o no.
+probabilidad de pasto húmedo de alta montaña del modelo de sí o no.
 
 **Por topografía y humedad** da el tipo completo, y en él cada cosa sale de donde puede
 salir:
 
-- **El modelo** decide si cada píxel es borreguil y si es **húmedo o seco**. Por eso
+- **El modelo** decide si cada píxel es pasto húmedo de alta montaña y si es **húmedo o seco**. Por eso
   en **1 · Datos**, **2 · Tabla** y **3 · Modelo** se cuentan y se validan esas
   categorías (`no borreguil`, `húmedo`, `seco`), y solo hacen falta muestras de
   húmedo y de seco, no de las seis combinaciones.
 - **La topografía** (arroyo, laguna o ladera) **no la decide el modelo**: la pone el
   mapa por **cercanía de cada píxel a lagunas y cauces** (ver «La topografía, por
-  cercanía», en el apartado del mapa). La topografía dice *dónde está* el borreguil, y
+  cercanía», en el apartado del mapa). La topografía dice *dónde está* el pasto húmedo de alta montaña, y
   eso no se ve dentro del píxel: un modelo que solo conoce las variables de cada
-  píxel daba por «laguna» borreguiles que estaban a cientos de metros de cualquier
+  píxel daba por «laguna» pastos húmedos de alta montaña que estaban a cientos de metros de cualquier
   laguna.
 
 La categoría del mapa es la compuesta («laguna · húmedo»). Las leyendas van por
@@ -1104,11 +1104,11 @@ topografía.
 
 | Entra como muestra | Con qué categoría |
 |---|---|
-| Un punto con **ese nivel del tipo revisado** (los demás niveles pueden estar sin revisar; en un nivel combinado, revisadas sus dos partes) | La que dejó la persona en ese nivel (en **borreguil sí o no**, `borreguil`) |
-| En **borreguil sí o no**, un punto marcado en campo como borreguil (`Borreguil = si`), aunque no tenga el tipo revisado | `borreguil` |
+| Un punto con **ese nivel del tipo revisado** (los demás niveles pueden estar sin revisar; en un nivel combinado, revisadas sus dos partes) | La que dejó la persona en ese nivel (en **pasto húmedo de alta montaña sí o no**, `borreguil`) |
+| En **pasto húmedo de alta montaña sí o no**, un punto marcado en campo como pasto húmedo de alta montaña (`Borreguil = si`), aunque no tenga el tipo revisado | `borreguil` |
 | Una **ausencia de campo** (`Borreguil = no`), si se incluye | `no borreguil` |
 
-El resto no entra, y se dice por qué: borreguil con ese nivel del tipo sin revisar, punto sin
+El resto no entra, y se dice por qué: pasto húmedo de alta montaña con ese nivel del tipo sin revisar, punto sin
 etiqueta de campo (lo que diga el modelo no cuenta), dudoso, ausencia de campo que
 además tiene un tipo revisado, o dos muestras en el mismo píxel de 10 m (si
 coinciden en categoría se queda una; si no, se apartan todas). **No se inventan
@@ -1116,7 +1116,7 @@ ausencias ni se cambia la categoría de ningún punto.** La tabla punto por punt
 puede descargar (`muestras_<nivel>.csv`).
 
 Cada categoría tiene un **código fijo**, el que llevará el mapa: 0 es siempre
-`no borreguil` y el resto sigue el orden de la app (por ejemplo, en borreguil sí o
+`no borreguil` y el resto sigue el orden de la app (por ejemplo, en pasto húmedo de alta montaña sí o
 no con la topografía: 1 arroyo, 2 laguna, 3 ladera; en «Por topografía y humedad»: 1 y 2 el arroyo húmedo y el
 seco, 3 y 4 la laguna, 5 y 6 la ladera). No depende de qué categorías haya en cada
 ejecución.
@@ -1126,13 +1126,13 @@ que tenga alguna muestra llegue a **5**; con menos de 30 por categoría la app a
 de que el resultado será poco fiable. Con seis categorías es más fácil que alguna
 se quede corta: la app dice cuál y cuántas muestras tiene.
 
-**¿Son bastantes puntos?** En **borreguil sí o no**, debajo del recuento, la app dice
+**¿Son bastantes puntos?** En **pasto húmedo de alta montaña sí o no**, debajo del recuento, la app dice
 dónde están tus muestras en la curva de Sierra Nevada. Esa curva se hizo con los 948
-puntos revisados del mapa de Sierra Nevada (315 borreguiles) y este mismo
+puntos revisados del mapa de Sierra Nevada (315 pastos húmedos de alta montaña) y este mismo
 procedimiento: se entrenó con 20, 30… hasta 682 puntos elegidos al azar y se midió el
 acierto en zonas que el modelo no había visto, 10 veces para cada número.
 
-| Puntos revisados | Borreguiles | Ausencias | AUC en zonas nuevas | |
+| Puntos revisados | Pastos húmedos de alta montaña | Ausencias | AUC en zonas nuevas | |
 |---|---|---|---|---|
 | 20 | 7 | 13 | 0,896 | por debajo de 50, el acierto cambia mucho según qué puntos sean |
 | 50 | 17 | 33 | 0,930 | |
@@ -1140,13 +1140,13 @@ acierto en zonas que el modelo no había visto, 10 veces para cada número.
 | **250** | **83** | **167** | **0,961** | **recomendado**: a menos de 0,01 |
 | 682 (todos) | 226 | 456 | 0,969 | |
 
-Se llega a un nivel con los borreguiles **y** las ausencias de esa fila; si falta
-algo, la app dice cuántos borreguiles y cuántas ausencias faltan (las ausencias se
-cuentan aparte desde el 25-11-2026: antes, 100 borreguiles con 6 ausencias «llegaban
-al mínimo»). La curva se hizo con 1 borreguil de cada 3 y no se probaron otras
-proporciones: los borreguiles y las ausencias de cada nivel son los que había en ella.
-Las **ausencias** son los sitios que has comprobado que no son borreguil: `presence` = 0
-en tu fichero, **No** en «¿Es borreguil?» al revisar un punto o **✗ Aquí
+Se llega a un nivel con los pastos húmedos de alta montaña **y** las ausencias de esa fila; si falta
+algo, la app dice cuántos pastos húmedos de alta montaña y cuántas ausencias faltan (las ausencias se
+cuentan aparte desde el 25-11-2026: antes, 100 pastos húmedos de alta montaña con 6 ausencias «llegaban
+al mínimo»). La curva se hizo con 1 pasto húmedo de alta montaña de cada 3 y no se probaron otras
+proporciones: los pastos húmedos de alta montaña y las ausencias de cada nivel son los que había en ella.
+Las **ausencias** son los sitios que has comprobado que no son pasto húmedo de alta montaña: `presence` = 0
+en tu fichero, **No** en «¿Es pasto húmedo de alta montaña?» al revisar un punto o **✗ Aquí
 no hay** al pinchar en el mapa; la app no se las inventa. Para buscarlas en sitios que
 no has muestreado, genera puntos al azar con **Lejos de tus puntos de campo** (300 m) y
 revísalos. Si faltan ausencias, el aviso lo recuerda.
@@ -1298,7 +1298,7 @@ las 948 muestras de aquel mapa, la app elige `ndwi_sd`, `albedo_sd` y `albedo_mi
 más la altitud (5 ejes, el 85 % de la varianza); con los píxeles salieron `ndwi_sd`,
 `wavi_sd` y `albedo_sd`. En aquella comparación, el PCA con la altitud (4 variables)
 acertó como el VIF (14): F1 0,861 frente a 0,865 y TSS 0,792 los dos, pero
-cartografió un 38 % más de borreguil (1392 ha frente a 1014). Sin la altitud, el PCA
+cartografió un 38 % más de pasto húmedo de alta montaña (1392 ha frente a 1014). Sin la altitud, el PCA
 acertaba bastante menos (F1 0,768).
 
 El Random Forest no necesita el VIF ni el PCA para acertar: tolera bien las variables
@@ -1344,20 +1344,20 @@ Debajo aparecen **lo que más se confunde**, el resultado de cada una de las par
 y las **muestras mal clasificadas**. Estas últimas merecen una mirada: puede ser un
 fallo del modelo o una etiqueta que conviene revisar.
 
-**¿Borreguil o no? El umbral.** El modelo da a cada caso la probabilidad de cada
+**¿Pasto húmedo de alta montaña o no? El umbral.** El modelo da a cada caso la probabilidad de cada
 categoría. La categoría se decide en dos pasos:
 
-1. **¿Es borreguil?** Sí, si la probabilidad de serlo llega a un **umbral**. Esa
+1. **¿Es pasto húmedo de alta montaña?** Sí, si la probabilidad de serlo llega a un **umbral**. Esa
    probabilidad es la **suma de la de sus tipos** (lo mismo que 1 − la de
    `no borreguil`).
 2. **¿De qué tipo?** El más probable entre los tipos.
 
-No se usa sin más «la categoría más probable» porque perjudica a los borreguiles: su
+No se usa sin más «la categoría más probable» porque perjudica a los pastos húmedos de alta montaña: su
 probabilidad se reparte entre los tipos y `no borreguil` conserva la suya entera. Un
 píxel con 0,400 de `no borreguil`, 0,350 de `húmedo` y 0,250 de `seco` saldría
 `no borreguil` teniendo 0,600 de serlo; y con seis tipos, peor.
 
-En **Por topografía y humedad** estos dos pasos son los del modelo (borreguil o no, y
+En **Por topografía y humedad** estos dos pasos son los del modelo (pasto húmedo de alta montaña o no, y
 húmedo o seco); la topografía se añade después, en el mapa, por cercanía a lagunas y
 cauces. Las cifras de la validación y el peso de las variables son, por tanto, los
 de la humedad: la topografía no entra en ellos.
@@ -1367,11 +1367,11 @@ cifras, el mapa y el peso de las variables. Cambiarlo no vuelve a entrenar nada:
 
 | Cómo se elige | Qué hace |
 |---|---|
-| **El de mayor F1** *(recomendado; viene elegido)* | De 39 umbrales, de 0,025 a 0,975, el que mejor equilibra en la validación encontrar borreguiles y no dar por borreguil lo que no lo es |
-| **El que mejor separa en la validación, TSS** | El de mayor TSS: sensibilidad + especificidad − 1, es decir, lo que acierta con los borreguiles más lo que acierta con lo que no lo es. Como hay mucho más `no borreguil` que borreguil, suele elegir un umbral bajo y el mapa se llena de pasto que no es borreguil (pasó en Sierra Nevada por encima de 2000 m) |
+| **El de mayor F1** *(recomendado; viene elegido)* | De 39 umbrales, de 0,025 a 0,975, el que mejor equilibra en la validación encontrar pastos húmedos de alta montaña y no dar por pasto húmedo de alta montaña lo que no lo es |
+| **El que mejor separa en la validación, TSS** | El de mayor TSS: sensibilidad + especificidad − 1, es decir, lo que acierta con los pastos húmedos de alta montaña más lo que acierta con lo que no lo es. Como hay mucho más `no borreguil` que pasto húmedo de alta montaña, suele elegir un umbral bajo y el mapa se llena de pasto que no es pasto húmedo de alta montaña (pasó en Sierra Nevada por encima de 2000 m) |
 | **Lo fijo yo** | El valor del deslizador. 0,500 es «más probable que sí que que no» |
 
-Debajo dice lo que da ese umbral en la validación: cuántos borreguiles encuentra
+Debajo dice lo que da ese umbral en la validación: cuántos pastos húmedos de alta montaña encuentra
 (sensibilidad), cuánto de lo que no lo es descarta bien (especificidad), el TSS y el
 F1. Una gráfica y una tabla enseñan las mismas medidas con cada umbral.
 
@@ -1409,7 +1409,7 @@ usar menos muestras de las abundantes (como mucho 3 veces la más escasa, elegid
 con la semilla), las dos cosas, o no compensar. **No se generan muestras
 artificiales.** Con cualquiera de ellas se valida con todas las muestras.
 
-Hay un modelo por cada opción: puedes tener entrenados a la vez el de borreguil sí o
+Hay un modelo por cada opción: puedes tener entrenados a la vez el de pasto húmedo de alta montaña sí o
 no, el de humedad y el de «Por topografía y humedad». Si después cambias las
 muestras o las variables, la app avisa de que el modelo es de la tabla anterior
 hasta que vuelvas a entrenar.
@@ -1428,13 +1428,13 @@ esa curva con **tus** puntos y tu modelo:
 Entrena 45 modelos con 5 partes. Con unos mil puntos tarda medio minuto.
 
 La app enseña una gráfica y una tabla: los puntos con los que aprende el modelo, los
-borreguiles entre ellos, el **AUC en zonas nuevas** (sin «no borreguil», el F1 medio)
+pastos húmedos de alta montaña entre ellos, el **AUC en zonas nuevas** (sin «no es pasto húmedo de alta montaña», el F1 medio)
 con el peor y el mejor sorteo, y el F1 medio. Después mira lo que pasa **de la mitad de
 los puntos a todos**, es decir, con el doble:
 
 | Si de la mitad a todos el acierto… | La app dice | Qué hacer |
 |---|---|---|
-| sube **0,010 o más** | **Todavía sube** | Con el doble de puntos que ahora, cabe esperar que suba algo parecido, o algo menos. Busca sobre todo en las zonas y las topografías con pocos puntos, borreguiles y ausencias |
+| sube **0,010 o más** | **Todavía sube** | Con el doble de puntos que ahora, cabe esperar que suba algo parecido, o algo menos. Busca sobre todo en las zonas y las topografías con pocos puntos, pastos húmedos de alta montaña y ausencias |
 | sube menos de 0,010 | **Ya casi no sube** | Más puntos parecidos apenas cambiarán el mapa. Si el acierto es bajo, lo que falta no es cantidad: revisa las muestras mal clasificadas, busca puntos de sitios distintos o prueba otras variables |
 
 Con los 948 puntos del mapa de Sierra Nevada, el AUC pasa de 0,959 (un cuarto de los
@@ -1442,7 +1442,7 @@ puntos) a 0,968 (todos), y de la mitad a todos sube 0,004: **ya casi no sube**, 
 la curva de referencia.
 
 - Las variables son las del modelo, como en su validación. El VIF no mira si los puntos
-  son borreguil o no, así que elegirlas con todos no da ventaja a ninguna fracción.
+  son pasto húmedo de alta montaña o no, así que elegirlas con todos no da ventaja a ninguna fracción.
 - Con el criterio de mayor F1 o de mayor TSS, cada sorteo elige su propio umbral, igual
   que el modelo con todos los puntos; con un umbral fijado a mano, se usa ese.
 - Con pocos puntos la curva baila: mira la franja entre el peor y el mejor sorteo antes
@@ -1490,24 +1490,24 @@ bloque leído se guarda en el ordenador mientras la app esté abierta. Por eso:
 - Si se interrumpe, o Earth Engine falla, **no se pierde lo leído**: vuelve a pulsar
   el botón y sigue donde iba. No queda nunca un mapa a medias.
 - El mapa de **otro nivel sobre la misma zona** (por ejemplo, humedad después de
-  borreguil sí o no) no vuelve a pedir nada si usa las mismas variables: sale en segundos.
+  pasto húmedo de alta montaña sí o no) no vuelve a pedir nada si usa las mismas variables: sale en segundos.
 - Los bloques que quedan enteros fuera de la zona o de la máscara ni se piden.
 
 *La máscara de zonas candidatas.* Es un fichero de polígonos (KML, GeoJSON,
-GeoPackage o shapefile) con las zonas donde puede haber borreguil; solo se
+GeoPackage o shapefile) con las zonas donde puede haber pasto húmedo de alta montaña; solo se
 clasifican los píxeles cuyo centro cae dentro.
 
 - Si el modelo **tiene la clase `no borreguil`**, la máscara es opcional.
 - Si **no la tiene**, es **obligatoria**: sin ella no se puede hacer el mapa. Ese
   modelo solo distingue tipos, así que le pondría uno a cualquier píxel (roca,
   pinar, agua…). Con la máscara, el mapa dice de qué tipo sería cada sitio, **pero no
-  demuestra que allí haya borreguil**. La app no trae ninguna máscara ni la inventa.
-- Salvo si está entrenado el modelo de **borreguil sí o no**: entonces el mapa se
+  demuestra que allí haya pasto húmedo de alta montaña**. La app no trae ninguna máscara ni la inventa.
+- Salvo si está entrenado el modelo de **pasto húmedo de alta montaña sí o no**: entonces el mapa se
   hace en dos pasos (ver «El mapa en dos pasos»), con `no borreguil`, y la máscara
   vuelve a ser opcional.
 
-*El agua de laguna no es borreguil.* El agua abierta de una laguna se parece a un
-borreguil muy húmedo, y el modelo la puede dar por borreguil. Con **Quitar el agua de
+*El agua de laguna no es pasto húmedo de alta montaña.* El agua abierta de una laguna se parece a un
+pasto húmedo de alta montaña muy húmedo, y el modelo la puede dar por pasto húmedo de alta montaña. Con **Quitar el agua de
 laguna** (viene marcado; solo si el mapa tiene `no borreguil`), los píxeles de agua que
 se ven en Sentinel-2 (NDWI medio de verano mayor de 0,05, pendiente menor de 15° y
 manchas de 3 píxeles o más: la misma agua que usa la topografía por cercanía) pasan a
@@ -1515,14 +1515,14 @@ manchas de 3 píxeles o más: la misma agua que usa la topografía por cercanía
 cuántas hectáreas se han quitado. Las probabilidades del modelo no cambian; la de la
 categoría elegida pasa a ser la de `no borreguil`.
 
-*La pureza dentro del píxel.* Un píxel de 10 m puede ser borreguil entero o
+*La pureza dentro del píxel.* Un píxel de 10 m puede ser pasto húmedo de alta montaña entero o
 mezclarse con roca o con agua. En el desplegable **Pureza dentro del píxel**, antes
 de hacer el mapa, se puede pedir que el mapa lo diga (viene marcado). No sale del
-modelo ni cambia qué es borreguil o su tipo: se calcula **solo en los píxeles que el
-modelo da por borreguil**, y solo con Sentinel-2:
+modelo ni cambia qué es pasto húmedo de alta montaña o su tipo: se calcula **solo en los píxeles que el
+modelo da por pasto húmedo de alta montaña**, y solo con Sentinel-2:
 
 1. Se estima **cuánto verde hay dentro** del píxel con su NDVI de inicio de verano:
-   0 % si vale lo que la roca, 100 % si vale lo que un borreguil puro, y en proporción
+   0 % si vale lo que la roca, 100 % si vale lo que un pasto húmedo de alta montaña puro, y en proporción
    entre los dos.
 2. Con ese verde: **puro** si llega al corte; si no, **mixto-agua** si el píxel es
    agua o toca un píxel de agua, y **mixto-roca** en otro caso.
@@ -1530,10 +1530,10 @@ modelo da por borreguil**, y solo con Sentinel-2:
 | Valor | Qué es | Recomendado |
 |---|---|---|
 | NDVI de un píxel sin verde | El de la roca o el suelo desnudo | **0,080** |
-| NDVI de un píxel todo verde | El de un píxel cubierto entero por borreguil | El de tus **muestras de borreguil puro** (su mediana): viene puesto si hay al menos 5; si no, 0,600 |
+| NDVI de un píxel todo verde | El de un píxel cubierto entero por pasto húmedo de alta montaña | El de tus **muestras de pasto húmedo de alta montaña puro** (su mediana): viene puesto si hay al menos 5; si no, 0,600 |
 | Verde a partir del cual el píxel es puro | Con menos, es mixto | **75 %** |
 
-Debajo, una tabla enseña cómo quedan con esos valores **tus muestras de borreguil**,
+Debajo, una tabla enseña cómo quedan con esos valores **tus muestras de pasto húmedo de alta montaña**,
 según la pureza que revisaste: sirve para ajustarlos. En un punto suelto no se sabe
 si toca agua, así que ahí solo se compara puro frente a mixto. Si el NDVI de «todo
 verde» no es mayor que el de «sin verde», la app lo dice y no deja hacer el mapa hasta
@@ -1541,23 +1541,23 @@ que lo corrijas o desmarques la pureza.
 
 Qué fiabilidad tiene. Se comparó con la ortofoto de 0,25 m en una zona de prueba de
 39 ha: el verde estimado se equivoca unos 6 puntos de media entre todos los píxeles
-y unos 12 dentro de los de borreguil, y puro frente a mixto coincide en 3 de cada 4
-píxeles de borreguil. Lo que peor se ve es el **agua**: Sentinel-2 no distingue una
+y unos 12 dentro de los de pasto húmedo de alta montaña, y puro frente a mixto coincide en 3 de cada 4
+píxeles de pasto húmedo de alta montaña. Lo que peor se ve es el **agua**: Sentinel-2 no distingue una
 orilla que ocupa una parte pequeña del píxel, y por eso el mixto-agua se deduce de
 los píxeles vecinos. Tampoco distingue poco verde muy vivo de mucho verde apagado.
 
 > ℹ️ Un píxel que el modelo da por `no borreguil` **no recibe pureza**, aunque
-> tenga algo de verde: es lo que pasa con un borreguil estrecho de arroyo, que
+> tenga algo de verde: es lo que pasa con un pasto húmedo de alta montaña estrecho de arroyo, que
 > ocupa una cuarta parte de sus píxeles. Su verde sí se puede ver, pinchando el píxel
 > o en el fichero del verde estimado.
 
 *La topografía, por cercanía a lagunas y cauces.* En **Por topografía y humedad** y en
-**Por topografía** (desde el 30-11-2026; antes era una casilla de «Borreguil sí o no»).
+**Por topografía** (desde el 30-11-2026; antes era una casilla de «Pasto húmedo de alta montaña sí o no»).
 En «Por topografía», el modelo de sí o no decide
-si hay borreguil y cada píxel de borreguil sale en el mapa como **arroyo**,
-**laguna** o **ladera** (códigos 1, 2 y 3; 0 sigue siendo «no borreguil»). No hace falta ningún punto con el tipo revisado, y la
-superficie de borreguil es la misma que en «Borreguil sí o no»: solo se reparte por topografía.
-Las probabilidades siguen siendo las del modelo (no borreguil, borreguil). En el
+si hay pasto húmedo de alta montaña y cada píxel de pasto húmedo de alta montaña sale en el mapa como **arroyo**,
+**laguna** o **ladera** (códigos 1, 2 y 3; 0 sigue siendo «no es pasto húmedo de alta montaña»). No hace falta ningún punto con el tipo revisado, y la
+superficie de pasto húmedo de alta montaña es la misma que en «Pasto húmedo de alta montaña sí o no»: solo se reparte por topografía.
+Las probabilidades siguen siendo las del modelo (no pasto húmedo de alta montaña, pasto húmedo de alta montaña). En el
 desplegable **Topografía (arroyo, laguna o ladera): por cercanía a lagunas y cauces**,
 antes de hacer el mapa, están las distancias de la regla:
 
@@ -1567,10 +1567,11 @@ antes de hacer el mapa, están las distancias de la regla:
 
 | Valor | Qué es | Recomendado |
 |---|---|---|
-| Laguna: metros a una laguna de la capa | Distancia al punto de una laguna de la capa de la app (65 lagunas de Sierra Nevada). El punto es el centro de la laguna: sirve sobre todo para las pequeñas, que Sentinel-2 no ve | **120 m**, lo que usa la app al proponer el tipo de un punto |
+| Laguna: metros a una laguna de la capa | Distancia al punto de una laguna de la capa de la app (65 lagunas de Sierra Nevada) o de los puntos de tu capa de agua. El punto es el centro de la laguna: sirve sobre todo para las pequeñas, que Sentinel-2 no ve | **120 m**, lo que usa la app al proponer el tipo de un punto |
 | Laguna: metros al agua que ve Sentinel-2 | Distancia a la orilla de una laguna que se ve: píxeles con NDWI medio de verano mayor de 0,05, en terreno casi llano (menos de 15°) y en manchas de 3 o más. Vale en cualquier sitio, aunque no haya capa | **100 m** |
 | Arroyo: metros a un cauce | Distancia a un río o arroyo de OpenStreetMap (o de tu capa de cauces) | **30 m**, lo que usa la app en los puntos |
-| Capa de cauces propia | Un fichero de líneas (KML, GeoJSON, GeoPackage o shapefile) con los cauces. Si se sube, se usa en lugar de los de OpenStreetMap | No subir nada, salvo que tengas una red de cauces de la zona más completa |
+| Capa de agua propia (lagunas) | Un fichero de polígonos o puntos (KML, GeoJSON, GeoPackage o shapefile) con las lagunas. Si se sube, se usa en lugar de la capa de lagunas de la app; el agua que ve Sentinel-2 se sigue usando. Un polígono cuenta como esa agua (laguna dentro y hasta «metros al agua» de su orilla); un punto, como los de la capa de la app | Subirla si trabajas fuera de Sierra Nevada y tienes las lagunas de tu zona |
+| Capa de cauces propia (arroyos) | Un fichero de líneas (KML, GeoJSON, GeoPackage o shapefile) con los cauces. Si se sube, se usa en lugar de los de OpenStreetMap | No subir nada, salvo que tengas una red de cauces de la zona más completa |
 
 De dónde salen los **cauces**: son los **ríos y arroyos de OpenStreetMap**, los mismos
 que usa la app para el tipo de los puntos (`waterway` = `river` o `stream`; no
@@ -1586,9 +1587,9 @@ capa o al agua que se ve. Los cauces son los que hay dibujados en OpenStreetMap:
 Sierra Nevada están bien, pero un arroyo que no esté dibujado no cuenta. Por eso el mapa lleva una capa, **Lagunas y cauces**, con
 lo que se ha tomado por laguna y por cauce: si ahí falta una laguna o sobra un cauce,
 la topografía de alrededor saldrá mal. Todo lo que no queda cerca de una laguna ni de un
-cauce es **ladera**, también lo que el modelo dé por borreguil sin serlo.
+cauce es **ladera**, también lo que el modelo dé por pasto húmedo de alta montaña sin serlo.
 
-Debajo del mapa, una tabla compara, en las muestras de borreguil que caen dentro, el
+Debajo del mapa, una tabla compara, en las muestras de pasto húmedo de alta montaña que caen dentro, el
 topografía por cercanía con la que revisaste: sirve para ajustar las distancias. Si las
 cambias, el mapa avisa de que es de otras; rehacerlo no vuelve a leer nada.
 
@@ -1600,13 +1601,13 @@ directamente en QGIS:
 
 | Fichero | Contenido |
 |---|---|
-| `mapa_<nivel>_categoria.tif` | El **código** de la categoría de cada píxel (255 = sin dato), decidida con la regla y el umbral de **3 · Modelo**. Lleva dentro los colores, la lista de códigos y el umbral. En «Por topografía y humedad» es la categoría compuesta (la topografía por cercanía con la humedad del modelo) y lleva también la regla de la topografía; en borreguil sí o no con la topografía, 0 no borreguil, 1 arroyo, 2 laguna, 3 ladera |
+| `mapa_<nivel>_categoria.tif` | El **código** de la categoría de cada píxel (255 = sin dato), decidida con la regla y el umbral de **3 · Modelo**. Lleva dentro los colores, la lista de códigos y el umbral. En «Por topografía y humedad» es la categoría compuesta (la topografía por cercanía con la humedad del modelo) y lleva también la regla de la topografía; en pasto húmedo de alta montaña sí o no con la topografía, 0 no pasto húmedo de alta montaña, 1 arroyo, 2 laguna, 3 ladera |
 | `mapa_<nivel>_probabilidad_maxima.tif` | La **probabilidad**, de 0 a 1, de la categoría elegida. Es la confianza del modelo en ese píxel |
 | `mapa_<nivel>_probabilidad_por_categoria.tif` | Una banda por categoría, con su nombre: la probabilidad de cada una |
-| `mapa_<nivel>_probabilidad_borreguil.tif` | La **probabilidad de ser borreguil**, del tipo que sea: la suma de la de los tipos. Con el umbral, da el mapa de borreguil sí o no. Solo si el modelo tiene la clase `no borreguil` |
-| `mapa_<nivel>_pureza.tif` | La **pureza dentro de cada píxel de borreguil**, como código: 1 puro, 2 mixto-agua, 3 mixto-roca (255 = no es borreguil o no hay dato). Solo si se pidió |
-| `mapa_<nivel>_verde_estimado.tif` | Cuánto **verde** hay dentro de cada píxel, de 0 a 1, estimado con su NDVI. De todos los píxeles, sean o no borreguil. Solo si se pidió la pureza |
-| `mapa_<nivel>_topografia.tif` | La **topografía por cercanía** de cada píxel, como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). De todos los píxeles, sean o no borreguil. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
+| `mapa_<nivel>_probabilidad_borreguil.tif` | La **probabilidad de ser pasto húmedo de alta montaña**, del tipo que sea: la suma de la de los tipos. Con el umbral, da el mapa de pasto húmedo de alta montaña sí o no. Solo si el modelo tiene la clase `no borreguil` |
+| `mapa_<nivel>_pureza.tif` | La **pureza dentro de cada píxel de pasto húmedo de alta montaña**, como código: 1 puro, 2 mixto-agua, 3 mixto-roca (255 = no es pasto húmedo de alta montaña o no hay dato). Solo si se pidió |
+| `mapa_<nivel>_verde_estimado.tif` | Cuánto **verde** hay dentro de cada píxel, de 0 a 1, estimado con su NDVI. De todos los píxeles, sean o no pasto húmedo de alta montaña. Solo si se pidió la pureza |
+| `mapa_<nivel>_topografia.tif` | La **topografía por cercanía** de cada píxel, como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). De todos los píxeles, sean o no pasto húmedo de alta montaña. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_distancias_topografia.tif` | Tres bandas, en metros: la distancia de cada píxel al agua de una laguna, a una laguna de la capa (hasta 1 km) y a un cauce. De ellas sale la topografía. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_lagunas_y_cauces.tif` | Lo que se ha tomado por laguna y por cauce: 1 agua de laguna (Sentinel-2), 2 cauce, 3 laguna de la capa. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_codigos.csv` | Qué categoría es cada código, con su color y su superficie |
@@ -1617,8 +1618,8 @@ demás de la tabla se calculan igual, pero ya no se pueden descargar. Debajo de 
 superficie de cada categoría ya no están la frase de la zona ni los desplegables de
 la pureza y de la topografía por cercanía.
 
-Los ficheros casan entre sí exactamente: un píxel es borreguil en el mapa de
-categorías si, y solo si, su valor en el de probabilidad de borreguil llega al umbral.
+Los ficheros casan entre sí exactamente: un píxel es pasto húmedo de alta montaña en el mapa de
+categorías si, y solo si, su valor en el de probabilidad de pasto húmedo de alta montaña llega al umbral.
 En «Por topografía y humedad», además, la topografía es la que sale de aplicar la regla a las
 distancias guardadas, y la categoría es esa topografía con la humedad del modelo. Ahí
 las probabilidades siguen siendo las del modelo: de `no borreguil`, de `húmedo` y de
@@ -1636,18 +1637,18 @@ se ven de lejos; los datos a tamaño real no cambian.
 
 *Verlo.* Debajo aparecen la superficie clasificada, la probabilidad media, las
 hectáreas de cada categoría (en «Por topografía y humedad», también la suma de cada
-topografía; y, si se pidió, las de borreguil puro y mixto) y un visor sobre la
-ortofoto. Las capas se encienden y se
-apagan en el **recuadro de arriba a la derecha del mapa**:
+topografía; y, si se pidió, las de pasto húmedo de alta montaña puro y mixto) y un visor sobre la
+ortofoto. Encima del mapa, **Qué es cada capa** dice en una línea qué enseña cada una. Las capas se encienden y se
+apagan en el **recuadro de arriba a la derecha del mapa**, y justo debajo está la **opacidad de las capas**, que se cambia allí mismo:
 
 | Capa | Qué enseña |
 |---|---|
 | **Categoría** | La que el modelo pone en cada píxel, con los mismos nombres y colores que las muestras. `no borreguil` va más transparente para que no tape el terreno |
-| **Probabilidad máxima** | La probabilidad de la categoría elegida en cada píxel, **sea la que sea**. De oscuro (el modelo duda) a claro (está seguro) |
-| **Probabilidad de borreguil** | La suma de la probabilidad de los tipos: donde llega al umbral, el mapa pone borreguil. **Es la capa para ver dónde hay borreguil.** Solo si el modelo tiene la clase `no borreguil` |
-| **Pureza dentro del píxel** | De cada píxel de borreguil, si es puro o está mezclado con agua o con roca. Solo si se pidió al hacer el mapa |
+| **Probabilidad de pasto húmedo de alta montaña** | La suma de la probabilidad de los tipos: donde llega al umbral, el mapa pone pasto húmedo de alta montaña. **Es la capa para ver dónde hay pasto húmedo de alta montaña.** Solo si el modelo tiene la clase `no borreguil` |
+| **Clase más probable** | La probabilidad de la categoría que el mapa pone en cada píxel, **sea la que sea**. De oscuro (el modelo duda) a claro (está seguro) |
+| **Pureza dentro del píxel** | De cada píxel de pasto húmedo de alta montaña, si es puro o está mezclado con agua o con roca. Solo si se pidió al hacer el mapa |
 | **Lagunas y cauces** | Lo que se ha tomado por laguna y por cauce para poner la topografía: en turquesa, el agua de laguna que ve Sentinel-2; en azul, los cauces; en rosa, las lagunas de la capa. No tiene bloque en la leyenda del mapa: sus colores van en el texto de debajo. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía»). **Es la capa para comprobar la topografía** |
-| **Probabilidad de «…»** | Aparece al elegir una categoría en **Ver también la probabilidad de una categoría**, encima del mapa: la probabilidad que el modelo le da en cada píxel, la elija o no. Sirve para ver dónde ve ese tipo de borreguil y las zonas de transición |
+| **Probabilidad de «…»** | Aparece al elegir una categoría en **Ver también la probabilidad de una categoría**, encima del mapa: la probabilidad que el modelo le da en cada píxel, la elija o no. Sirve para ver dónde ve ese tipo de pasto húmedo de alta montaña y las zonas de transición |
 
 La leyenda, abajo a la izquierda, lleva los colores de las categorías y la escala de
 la probabilidad (de 0 a 1). Las muestras no se pintan en este visor, para ver solo lo
@@ -1656,12 +1657,12 @@ que lleva la misma leyenda de colores para los puntos. En «Por topografía y hu
 va **por topografías**: una línea para cada una (arroyo, laguna, ladera) y, al lado, sus
 dos colores, el frío para húmedo y el cálido para seco.
 
-> 💡 La **probabilidad máxima no dice dónde hay borreguil**: dice lo seguro que está
+> 💡 La **clase más probable no dice dónde hay pasto húmedo de alta montaña**: dice lo seguro que está
 > el modelo de lo que ha puesto. En una zona de `no borreguil` sale clara (cerca de
-> 1) porque el modelo está seguro de que **no** lo es. Para ver dónde ve borreguil,
-> mira la capa **Probabilidad de borreguil**, la de **Categoría** o la probabilidad
-> de un tipo concreto. En un píxel que es borreguil por la suma de sus tipos, la
-> probabilidad «máxima» es la de su tipo, que puede ser menor que la de
+> 1) porque el modelo está seguro de que **no** lo es. Para ver dónde ve pasto húmedo de alta montaña,
+> mira la capa **Probabilidad de pasto húmedo de alta montaña**, la de **Categoría** o la probabilidad
+> de un tipo concreto. En un píxel que es pasto húmedo de alta montaña por la suma de sus tipos, la
+> probabilidad de la «clase más probable» es la de su tipo, que puede ser menor que la de
 > `no borreguil` (0,350 en el ejemplo de antes).
 
 **Lo pintado son los píxeles de 10 m de Sentinel-2, cada uno en su sitio.** El visor
@@ -1670,10 +1671,10 @@ acercarse se ven los píxeles reales, con los bordes donde son, sea el mapa pequ
 grande. Moverse, cambiar la opacidad o pedir la probabilidad de una categoría no
 recarga el mapa: conserva el zoom y las capas que tuvieras encendidas.
 
-**Pinchando en cualquier píxel** del mapa aparece debajo su categoría, su
-probabilidad, la de ser borreguil (junto al umbral), el verde que se estima que tiene
-dentro (y la pureza que sale de ese verde, si es borreguil) y la probabilidad de las
-demás categorías, y el píxel queda marcado en rojo. Con la topografía por cercanía dice además
+**Pinchando en cualquier píxel** del mapa se abre un globo dentro del mapa con su categoría, su
+probabilidad, la de ser pasto húmedo de alta montaña (junto al umbral), el verde que se estima que tiene
+dentro (y la pureza que sale de ese verde, si es pasto húmedo de alta montaña) y la probabilidad de las
+demás categorías, y el píxel queda marcado en verde. Con la topografía por cercanía dice además
 su topografía y a cuántos metros está del agua de una laguna, de una laguna
 de la capa y de un cauce: así se ve por qué ha salido de esa topografía.
 
@@ -1682,7 +1683,7 @@ de la capa y de un cauce: así se ve por qué ha salido de esa topografía.
 > paso 3. Y un mapa hecho con pocas muestras es una primera aproximación: mira la
 > probabilidad antes de fiarte de una mancha.
 
-El único umbral que se aplica es el de «¿borreguil o no?». No se filtra por
+El único umbral que se aplica es el de «¿pasto húmedo de alta montaña o no?». No se filtra por
 confianza: ningún píxel se queda sin categoría por tener una probabilidad baja; se ve
 el resultado completo, con sus probabilidades. Si vuelves a entrenar, la app avisa de
 que el mapa es de un modelo anterior hasta que lo rehagas; y si cambias el umbral,
@@ -1692,7 +1693,7 @@ se aprovecha.
 El mapa es **exactamente repetible**: con las mismas muestras, las mismas variables,
 los mismos parámetros, la misma semilla y el mismo umbral sale el mismo modelo, y ese
 modelo da siempre el mismo mapa, píxel a píxel. Si dos tipos empatan en un píxel, se
-queda el de código más bajo; un píxel justo en el umbral cuenta como borreguil.
+queda el de código más bajo; un píxel justo en el umbral cuenta como pasto húmedo de alta montaña.
 
 **El peso de las variables.** La pestaña **5 · Peso** dice cuánto cuenta cada
 variable para el modelo. Se calcula al entrenar (alarga el entrenamiento un par de
@@ -1726,9 +1727,9 @@ Qué enseña la pestaña:
 - **Las que más pesan, categoría a categoría** (desde el 25-11-2026): las variables
   que más pesan en este modelo (lo que pierde sin ellas), en las muestras de la tabla
   de entrenamiento, separadas por las **categorías que aprende el modelo** (por
-  ejemplo, húmedo, seco y no borreguil). Son los mismos gráficos que «Las que más
+  ejemplo, húmedo, seco y no pasto húmedo de alta montaña). Son los mismos gráficos que «Las que más
   pesan, grupo a grupo» de **Variables del modelo** en Verdad terreno: **Cajas**,
-  **Curvas de distribución**, **Diferencia estandarizada de medianas** (frente a «no borreguil»;
+  **Curvas de distribución**, **Diferencia estandarizada de medianas** (frente a «no es pasto húmedo de alta montaña»;
   sin esa categoría en el nivel no hay con qué comparar) y **Dos variables a la vez**.
   Cada categoría lleva su color del mapa. Sirve para ver por qué el modelo separa (o
   no) las categorías: si las cajas de húmedo y seco no se tocan en el NDMI, esa
@@ -1762,7 +1763,7 @@ misma semilla dan los mismos pesos.
 ## 11. Sumar tus puntos al modelo
 
 El modelo incluido aprendió en Sierra Nevada, con **769 puntos de campo** (372
-borreguiles y 397 no; además hay 27 dudosos que no entrenan). Su tabla de
+pastos húmedos de alta montaña y 397 no; además hay 27 dudosos que no entrenan). Su tabla de
 entrenamiento va con la app (`entrenamiento_sierra_nevada.csv`: coordenadas,
 etiqueta, cuenca y variables).
 
@@ -1772,9 +1773,9 @@ de campo, y con ellas te dice cuántas acierta. Con la casilla **Sumar mis punto
 tuyos**: un solo modelo con todos los puntos, no dos modelos aparte.
 
 ### Qué puntos tuyos se suman
-Todos los que dicen si hay borreguil o no:
+Todos los que dicen si hay pasto húmedo de alta montaña o no:
 - los de tu fichero de campo (o tus puntos con etiqueta);
-- los que verificas en **Revisar puntos** (borreguil o no borreguil verificado);
+- los que verificas en **Revisar puntos** (pasto húmedo de alta montaña o no pasto húmedo de alta montaña verificado);
 - los que añades **pinchando en el mapa** (pestaña Mapa de los puntos, «➕ Añadir puntos…»).
 
 No se suman los dudosos. Si uno de tus puntos está en el mismo sitio (a menos de
@@ -1785,22 +1786,22 @@ tipo no lo aprende este modelo ([§10](#10-clasificación-jerárquica-del-tipo))
 el recuadro del modelo aparece **🔁 Reentrenar ahora sumando mis N puntos** (o
 **↩ Volver al modelo de partida, sin mis puntos**) para aplicarlo sin volver a
 ejecutar. No hay pseudo-ausencias: las ausencias que
-faltan las ponen los 397 no borreguiles de Sierra Nevada.
+faltan las ponen los 397 no pastos húmedos de alta montaña de Sierra Nevada.
 
 ### Cuánto acierta con tus puntos de campo
 Si tus puntos traen etiquetas de campo (o has verificado puntos desde la tabla), el
 recuadro **🧭 Modelo usado y acierto con tus puntos de campo**, encima de las cinco
 pestañas, dice:
 
-| | Borreguiles de campo acertados | Ausencias de campo acertadas | AUC |
+| | Pastos húmedos de alta montaña de campo acertados | Ausencias de campo acertadas | AUC |
 |---|---|---|---|
 | Modelo de Sierra Nevada, sin tus puntos | 18 de 25 | 12 de 15 | 0,820 |
 | Sumando tus puntos (validación por zonas) ✓ | 21 de 25 | 13 de 15 | 0,880 |
 
 - La primera fila es el modelo tal cual; la segunda, solo con la casilla.
-- Un borreguil de campo está **acertado** si el modelo lo da por probable o posible
-  (con el umbral en uso); una ausencia, si no lo da por borreguil.
-- El **AUC** sale con 5 borreguiles y 5 ausencias o más.
+- Un pasto húmedo de alta montaña de campo está **acertado** si el modelo lo da por probable o posible
+  (con el umbral en uso); una ausencia, si no lo da por pasto húmedo de alta montaña.
+- El **AUC** sale con 5 pastos húmedos de alta montaña y 5 ausencias o más.
 - Sumando tus puntos, el acierto **no hace trampa**: cada grupo de tus puntos (por
   cuenca, o por cuadrados de unos 5 km) se predice con un modelo que no ha visto ni
   esos puntos ni los de Sierra Nevada a menos de 500 m de ellos. Si todos tus puntos
@@ -1810,7 +1811,7 @@ pestañas, dice:
   la primera fila sale más alto de lo real.
 
 ### Procedimiento
-1. Marca borreguiles confirmados y, si puedes, ausencias (campo o
+1. Marca pastos húmedos de alta montaña confirmados y, si puedes, ausencias (campo o
    fotointerpretación). Usa la [plantilla de datos de puntos](#plantilla-de-datos-de-puntos).
 2. Súbelos en **Opcional: puntos de campo para comprobar el modelo** (o en **Tus
    puntos**, con etiqueta),
@@ -1882,9 +1883,9 @@ Para reportar un fallo, incluye tu sistema operativo, la configuración usada y
 
 - **Sesgo geográfico**: el modelo se entrenó en Sierra Nevada. Fuera de macizos
   comparables su fiabilidad baja; conviene verdad-terreno local.
-- **Resolución**: a 10 m, un borreguil menor de ~100 m² no se distingue con
+- **Resolución**: a 10 m, un pasto húmedo de alta montaña menor de ~100 m² no se distingue con
   fiabilidad. La *pureza* del píxel es una estimación con el NDVI: acierta en unos
-  8 de cada 10 borreguiles y ve mal el agua ([§10](#10-clasificación-jerárquica-del-tipo)).
+  8 de cada 10 pastos húmedos de alta montaña y ve mal el agua ([§10](#10-clasificación-jerárquica-del-tipo)).
 - **La altitud pesa mucho** y su rango absoluto cambia entre cordilleras.
 - **El tipo de los puntos es una propuesta con reglas de Sierra Nevada**: la humedad
   usa un umbral fijo y, fuera de Sierra Nevada, la topografía no tiene capa de lagunas

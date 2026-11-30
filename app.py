@@ -1033,6 +1033,72 @@ def _frase_con_partes(inicio, y, partes):
     return inicio + ''.join(partes) + '.'
 
 
+MODOS_MIS_PUNTOS = ('no', 'reentrenar', 'cero')
+
+
+def modo_mis_puntos():
+    """Qué hacer con tus puntos con etiqueta (panel «Modelos…», 30-11-2026): 'no' (el
+    modelo tal cual), 'reentrenar' (sumarlos a los suyos) o 'cero' (uno nuevo solo con
+    ellos, con las variables del modelo elegido)."""
+    m = st.session_state.get('con_mis_puntos')
+    return m if m in MODOS_MIS_PUNTOS else 'no'
+
+
+def _rotulo_mis_puntos(m):
+    return {'no': i18n.pick('Usar el modelo tal cual', 'Use the model as it is'),
+            'reentrenar': i18n.pick('Reentrenar el modelo con mis puntos',
+                                    'Fine-tune the model with my points'),
+            'cero': i18n.pick('Entrenar uno nuevo desde cero con mis puntos',
+                              'Train a new one from scratch with my points')}[m]
+
+
+def _nombre_tipo(clave):
+    """«Modelo 5 (ESRI)»: el nombre en la lista del tipo de un modelo, o None."""
+    try:
+        if clave and clave in modelos_de_la_lista():
+            return f'{_nombre_numerado(clave)} ({_nombre_corto_modelo(clave)})'
+    except Exception:                                   # noqa: BLE001
+        pass
+    return None
+
+
+@st.cache_resource(show_spinner=False)
+def _es_desde_cero(ruta, mtime):
+    """Si un modelo guardado se entrenó desde cero con tus puntos (entonces «reentrenarlo»
+    es volver a entrenarlo desde cero, con sus puntos y los nuevos)."""
+    try:
+        return bool(bp.load_model_bundle(ruta).get('desde_cero'))
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _mostrar_desde_cero(info):
+    """El modelo nuevo, entrenado desde cero con tus puntos: con cuántos y, si son pocos,
+    el aviso."""
+    pick = i18n.pick
+    n_si, n_no = info.get('n_cero_si') or 0, info.get('n_cero_no') or 0
+    n, np_ = n_si + n_no, info.get('n_previos') or 0
+    tipo = _nombre_tipo(info.get('tipo'))
+    st.markdown(pick(
+        'Modelo nuevo, entrenado desde cero solo con tus puntos, sin los de Sierra Nevada'
+        + (f', con las variables de «{tipo}»' if tipo else '')
+        + f': {n} puntos ({n_si} borreguiles y {n_no} ausencias)'
+        + (f'; {np_} de ellos, de otras veces, que guarda el modelo' if np_ else '') + '.',
+        'New model, trained from scratch only with your points, without the Sierra Nevada '
+        'ones' + (f', with the variables of "{tipo}"' if tipo else '')
+        + f': {n} points ({n_si} alpine wet meadows and {n_no} absences)'
+        + (f'; {np_} of them from earlier times, which the model keeps' if np_ else '')
+        + '.'))
+    if n < bp.CERO_RECOMENDADO_PUNTOS or n_si < bp.CERO_RECOMENDADO_SI:
+        st.warning(pick(
+            'Son pocos puntos para un modelo nuevo: puede ser poco fiable. Se recomiendan al '
+            f'menos {bp.CERO_RECOMENDADO_PUNTOS} puntos con {bp.CERO_RECOMENDADO_SI} '
+            'borreguiles o más.',
+            'These are few points for a new model: it may be unreliable. At least '
+            f'{bp.CERO_RECOMENDADO_PUNTOS} points with {bp.CERO_RECOMENDADO_SI} alpine wet '
+            'meadows or more are recommended.'))
+
+
 def _zona_partida(info):
     z = (info or {}).get('training_zone')
     if not z or z == 'usuario':
@@ -1076,6 +1142,9 @@ def _titulo_modelo(info):
         return i18n.pick('No se ha podido ejecutar el modelo.', 'The model could not be run.')
     # Sin radar (Microsoft Planetary Computer): se usa la versión del modelo entrenada sin él
     sr = _es_sin_radar(info)
+    if info.get('sumado') and info.get('desde_cero'):
+        return i18n.pick('**Modelo usado: uno nuevo, entrenado desde cero con tus puntos**',
+                         '**Model used: a new one, trained from scratch with your points**')
     if info.get('sumado'):
         z = _nombre_partida(info)
         return i18n.pick(
@@ -1243,7 +1312,7 @@ def _auc_txt(v):
     return _n3(v)
 
 
-def mostrar_modelo(info, threshold, casilla=None):
+def mostrar_modelo(info, threshold, casilla=None, cero=False):
     """Qué modelo se ha usado y por qué; cuánto acierta con los puntos de campo (y, si
     se entrenó uno propio, los dos lado a lado); y con cuántas pseudo-ausencias se
     entrenó el propio. `casilla`: «Sumar mis puntos…» marcada sin haber reentrenado
@@ -1255,12 +1324,20 @@ def mostrar_modelo(info, threshold, casilla=None):
     modo, motivo, comp = info.get('mode'), info.get('motivo'), info.get('comparacion')
     titulo, z = _titulo_modelo(info), _zona_partida(info)
     sumado = bool(info.get('sumado'))
+    # La opción elegida en el panel (casilla 'boton' o 'sin_puntos'): `cero`, entrenar uno
+    # nuevo desde cero; si no, reentrenar.
+    _opcion_es = ('Entrenar uno nuevo desde cero con mis puntos' if cero
+                  else 'Reentrenar el modelo con mis puntos')
+    _opcion_en = ('Train a new one from scratch with my points' if cero
+                  else 'Fine-tune the model with my points')
     # Como en la demo de Resultados (27-11-2026): en frases sin recuadro de color; los
     # avisos (pocos puntos, sin borreguiles…) siguen en su recuadro.
     sr = _es_sin_radar(info)
     _z_es = z + (', versión sin radar, porque el radar no se ha leído' if sr else '')
     _z_en = z + (', version without radar, because the radar was not read' if sr else '')
-    if sumado:
+    if sumado and info.get('desde_cero'):
+        _mostrar_desde_cero(info)
+    elif sumado:
         _n_t, _n_s = info.get('n_tabla', 0), info.get('n_pos', 0) + info.get('n_neg', 0)
         _q = info.get('n_tabla_quitados', 0)
         _nm = _nombre_partida(info)
@@ -1300,10 +1377,10 @@ def mostrar_modelo(info, threshold, casilla=None):
                'one from now counts.' if _np_c else '')))
     elif modo == 'pretrained' and motivo == 'sin_puntos':
         st.warning(titulo + '. ' + pick(
-            'Has marcado «Reentrenar el modelo con mis puntos», pero ninguno de tus puntos '
+            f'Has elegido «{_opcion_es}», pero ninguno de tus puntos '
             'dice si es borreguil o no: se usa el modelo tal cual. Verifica puntos en la '
             'pantalla «2 · Revisar» o añádelos pinchando en el mapa de Resultados.',
-            'You ticked "Fine-tune the model with my points", but none of your points says '
+            f'You chose "{_opcion_en}", but none of your points says '
             'whether it is an alpine wet meadow: the model is used as it is. Verify points in the '
             '"2 · Review" screen or add them by clicking on the Results map.'))
     elif modo == 'pretrained':
@@ -1313,6 +1390,19 @@ def mostrar_modelo(info, threshold, casilla=None):
                 'puntos de campo, así que se queda el de partida.',
                 'A model was also trained with your points, but it gets fewer of your field '
                 'points right, so the starting model is kept.'))
+        elif motivo == 'pocos_para_cero':
+            st.warning(titulo + '. ' + pick(
+                'Has elegido «Entrenar uno nuevo desde cero con mis puntos», pero hay pocos: '
+                f'{info.get("n_cero_si", 0)} borreguiles y {info.get("n_cero_no", 0)} '
+                f'ausencias con etiqueta. Hacen falta al menos {bp.MIN_ENTRENAR} de cada '
+                f'(mejor {bp.CERO_RECOMENDADO_PUNTOS} puntos con {bp.CERO_RECOMENDADO_SI} '
+                'borreguiles o más), así que se usa el modelo de arriba tal cual.',
+                'You chose "Train a new one from scratch with my points", but there are too '
+                f'few: {info.get("n_cero_si", 0)} alpine wet meadows and '
+                f'{info.get("n_cero_no", 0)} absences with a label. At least '
+                f'{bp.MIN_ENTRENAR} of each are needed (better '
+                f'{bp.CERO_RECOMENDADO_PUNTOS} points with {bp.CERO_RECOMENDADO_SI} alpine wet '
+                'meadows or more), so the model above is used as it is.'))
         elif motivo == 'pocos_datos':
             st.warning(titulo + '. ' + pick(
                 f'Has pedido entrenar también un modelo con tus puntos, pero hay pocos: '
@@ -1335,17 +1425,17 @@ def mostrar_modelo(info, threshold, casilla=None):
             # La casilla está marcada pero el modelo aún no se ha reentrenado: el
             # botón para hacerlo va justo debajo.
             st.markdown(pick(
-                f'El de partida ({_z_es}). Has marcado «Reentrenar el modelo '
-                'con mis puntos»: pulsa el botón de abajo para reentrenarlo ahora.',
-                f'The starting one ({_z_en}). You ticked \"Fine-tune the model '
-                'with my points\": press the button below to retrain it now.'))
+                f'El de partida ({_z_es}). Has elegido «{_opcion_es}»: pulsa el botón de '
+                f'abajo para {"entrenarlo" if cero else "reentrenarlo"} ahora.',
+                f'The starting one ({_z_en}). You chose "{_opcion_en}": press the button '
+                f'below to {"train it" if cero else "retrain it"} now.'))
         elif casilla == 'sin_puntos':
             st.markdown(pick(
-                f'El de partida ({_z_es}). Has marcado «Reentrenar el modelo '
-                'con mis puntos», pero ninguno de tus puntos dice todavía si es borreguil o '
+                f'El de partida ({_z_es}). Has elegido «{_opcion_es}», pero ninguno de '
+                'tus puntos dice todavía si es borreguil o '
                 'no. Revisa puntos en «2 · Revisar» o añádelos pinchando en el mapa.',
-                f'The starting one ({_z_en}). You ticked \"Fine-tune the model '
-                'with my points\", but none of your points says yet whether it is an alpine wet meadow. '
+                f'The starting one ({_z_en}). You chose "{_opcion_en}", but none of '
+                'your points says yet whether it is an alpine wet meadow. '
                 'Review points in "2 · Review" or add them by clicking on the map.'))
         else:
             st.markdown(pick(
@@ -1387,6 +1477,11 @@ def mostrar_modelo(info, threshold, casilla=None):
             nombres = {'partida': pick(f'{z}, sin tus puntos', f'{z}, without your points'),
                        'propio': pick('Sumando tus puntos (validación por zonas)',
                                       'Adding your points (spatial validation)')}
+        if info.get('desde_cero'):
+            _np_ = _nombre_partida(info)
+            nombres = {'partida': pick(f'{_np_}, el de partida', f'{_np_}, the starting one'),
+                       'propio': pick('Desde cero con tus puntos (validación por zonas)',
+                                      'From scratch with your points (spatial validation)')}
         tabla = (f"| {pick('Modelo', 'Model')} | "
                  + pick('Borreguiles acertados', 'Alpine wet meadows right')
                  + ' | ' + pick('Ausencias acertadas', 'Absences right')
@@ -1473,7 +1568,15 @@ def mostrar_modelo(info, threshold, casilla=None):
                     'certidumbre baja, puede que el error sea de la etiqueta y no del modelo.',
                     'For the model in use. If it fails mostly on low-certainty points, the '
                     'error may be in the label rather than in the model.') + _aqui)
-        if sumado and 'propio' in ac:
+        if sumado and 'propio' in ac and info.get('desde_cero'):
+            st.caption(pick(
+                'Desde cero: cada grupo de tus puntos se predice con un modelo entrenado sin '
+                f'ellos (ni con tus puntos de otras veces a menos de {bp.SEPARACION_CV_M} m), '
+                'para no hacer trampa.',
+                'From scratch: each group of your points is predicted with a model trained '
+                f'without them (nor with your earlier points within {bp.SEPARACION_CV_M} m), '
+                'so as not to cheat.'))
+        elif sumado and 'propio' in ac:
             # los de la tabla (Sierra Nevada), aunque el modelo guardado tenga otro nombre
             _zt_cv = str(info.get('zona_tabla') or z).split(' (')[0]
             st.caption(pick(
@@ -2440,7 +2543,7 @@ def live_logs(container):
 # ============================================================
 # UI
 # ============================================================
-st.set_page_config(page_title='Borreguil - Alpine wet meadows finder',
+st.set_page_config(page_title='Alpine Wet Meadow Mapper',
                     page_icon='🌿',
                     layout='wide',
                     initial_sidebar_state='collapsed')
@@ -3143,7 +3246,7 @@ with st.container(key='cabecera', horizontal=True, vertical_alignment='center'):
         st.html(f'<img src="{LOGO_SRC}" alt="" width="36" height="36" '
                 'style="display:block">', width='content')
         with st.container(gap=None, width='content'):
-            st.button('Borreguil - Alpine wet meadows finder', key='ir_inicio', type='tertiary',
+            st.button('Alpine Wet Meadow Mapper', key='ir_inicio', type='tertiary',
                       on_click=ir_a, args=('inicio',))
             with st.container(key='subtitulo'):
                 st.markdown(i18n.pick('Buscador y mapa de borreguiles',
@@ -3992,6 +4095,35 @@ with col_panel, st.container(key='panel_analizar'):
                             + ('' if _sr is None else ' With Microsoft Planetary Computer its '
                                'version trained without radar is used' + ('' if _auc_sr is None
                                else f' (AUC {_n3(_auc_sr)})') + '.')))
+                    elif _mb.get('puntos_usuario') and _mb.get('desde_cero'):
+                        # Uno que entrenaste desde cero y guardaste (30-11-2026)
+                        _pu = _mb['puntos_usuario']
+                        _pu_si = sum(1 for q in _pu if q.get('borreguil') == 'si')
+                        _tipo_g = _nombre_tipo(_mb.get('tipo'))
+                        _auc_u = _mb.get('auc_groupkfold')
+                        _es_pnoa = _mb.get('imagenes') == 'pnoa'
+                        st.caption(i18n.pick(
+                            f'Entrenado desde cero con tus puntos: {len(_pu)} ({_pu_si} '
+                            f'borreguiles y {len(_pu) - _pu_si} ausencias), sin los de Sierra '
+                            'Nevada' + (f', con las variables de «{_tipo_g}»' if _tipo_g else '')
+                            + '. Los guarda para la próxima vez.'
+                            + (f' AUC {_n3(_auc_u)} en tus puntos (validación por zonas).'
+                               if _auc_u is not None else '')
+                            + (' Usa la foto del PNOA: solo sirve en España.' if _es_pnoa
+                               else '')
+                            + ' Si lo vuelves a reentrenar, se entrena otra vez desde cero con '
+                              'sus puntos y los tuyos de ahora.',
+                            f'Trained from scratch with your points: {len(_pu)} ({_pu_si} alpine '
+                            f'wet meadows and {len(_pu) - _pu_si} absences), without the Sierra '
+                            'Nevada ones' + (f', with the variables of "{_tipo_g}"' if _tipo_g
+                                             else '')
+                            + '. It keeps them for next time.'
+                            + (f' AUC {_n3(_auc_u)} on your points (validation by areas).'
+                               if _auc_u is not None else '')
+                            + (' It uses the PNOA photo: it only works in Spain.' if _es_pnoa
+                               else '')
+                            + ' If you fine-tune it again, it is trained from scratch again '
+                              'with its points and your new ones.'))
                     elif _mb.get('puntos_usuario'):
                         # Uno que guardaste reentrenado (30-11-2026): con qué puntos y que
                         # los guarda para la próxima vez
@@ -4072,28 +4204,65 @@ with col_panel, st.container(key='panel_analizar'):
         # Por defecto se usa SIEMPRE el modelo de partida, aunque los puntos traigan
         # etiquetas de campo (con ellas se mide cuánto acierta). Entrenar uno propio es
         # una decisión de quien usa la app, no algo que pase solo al subir 15 borreguiles.
-        st.checkbox(
-            i18n.pick('Reentrenar el modelo con mis puntos', 'Fine-tune the model with my points'),
-            value=False, key='entrenar_propio',
-            help=ayuda('ayuda_entrenar_propio', 
-                'Sin marcar, la app usa el modelo de arriba tal cual y, si tus puntos traen '
-                'etiquetas de campo, te dice cuántas acierta. Marcada, vuelve a entrenarlo '
-                'con los 769 puntos de Sierra Nevada con los que se hizo MÁS todos tus puntos '
-                'con etiqueta: los de campo, los que verificas en «Revisar» y los que añades '
-                'pinchando en el mapa. Es un solo modelo con todos los puntos, y la app te dice '
-                'cuánto acierta en los tuyos (validación por zonas). Se aplica al analizar y al '
-                'verificar o añadir puntos; no hace falta volver a analizar. Si el modelo de '
-                'arriba es uno que guardaste reentrenado, también suma los puntos con los que '
-                'lo reentrenaste: así lo vas mejorando de una vez para otra.',
-                'Unticked, the app uses the model above as it is and, if your points have field '
-                'labels, tells you how many it gets right. Ticked, the app retrains it with the '
-                '769 Sierra Nevada points it was built on PLUS all your labelled points: field '
-                'points, points you verify in "2 · Review" and points you add by clicking on the '
-                'map. The result is a single model trained on all the points, and the app tells '
-                'you how accurate it is on yours (spatial validation). It takes effect when you '
-                'analyse and whenever you verify or add points; you do not need to analyse again. '
-                'If the model above is one you saved after fine-tuning it, the points you used '
-                'then are added too: this way you keep improving it from one time to the next.'))
+        # (30-11-2026) Antes una casilla, «Reentrenar…»; ahora tres opciones, con «Entrenar
+        # uno nuevo desde cero» (lo pidieron los jefes de Bea: reentrenar y desde cero).
+        st.radio(
+            i18n.pick('Con mis puntos', 'With my points'), MODOS_MIS_PUNTOS,
+            key='con_mis_puntos', format_func=_rotulo_mis_puntos,
+            help=ayuda('ayuda_entrenar_propio',
+                'Qué hacer con tus puntos con etiqueta (borreguil sí o no): los de campo, los '
+                'que verificas en «2 · Revisar» y los que añades pinchando en el mapa.\n\n'
+                '**Usar el modelo tal cual** (de entrada): la app usa el modelo de arriba sin '
+                'cambiarlo y, con tus etiquetas, te dice cuánto acierta.\n\n'
+                '**Reentrenar el modelo con mis puntos**: lo vuelve a entrenar con los 769 '
+                'puntos de Sierra Nevada con los que se hizo más todos los tuyos. Si el '
+                'modelo es uno que guardaste reentrenado, suma también los puntos de '
+                'entonces.\n\n'
+                '**Entrenar uno nuevo desde cero con mis puntos**: un modelo nuevo solo con '
+                'tus puntos, sin los de Sierra Nevada, con las variables del modelo de arriba '
+                '(así eliges el tipo). Hacen falta al menos 15 borreguiles y 15 ausencias; '
+                'mejor 100 puntos con 33 borreguiles o más.\n\n'
+                'En los dos últimos casos la app te dice cuánto acierta en tus puntos '
+                '(validación por zonas), se aplica al analizar y al verificar o añadir puntos '
+                'sin volver a analizar, y el modelo se puede guardar en Resultados → '
+                'Descargas para usarlo otro día.',
+                'What to do with your labelled points (alpine wet meadow yes or no): field '
+                'points, points you verify in "2 · Review" and points you add by clicking on '
+                'the map.\n\n'
+                '**Use the model as it is** (default): the app uses the model above unchanged '
+                'and, with your labels, tells you how accurate it is.\n\n'
+                '**Fine-tune the model with my points**: it retrains it with the 769 Sierra '
+                'Nevada points it was built on plus all of yours. If the model is one you '
+                'saved after fine-tuning it, the points you used then are added too.\n\n'
+                '**Train a new one from scratch with my points**: a new model only with your '
+                'points, without the Sierra Nevada ones, with the variables of the model '
+                'above (this is how you choose its type). At least 15 alpine wet meadows and '
+                '15 absences are needed; 100 points with 33 alpine wet meadows or more is '
+                'better.\n\n'
+                'In the last two cases the app tells you how accurate it is on your points '
+                '(spatial validation), it takes effect when you analyse and whenever you '
+                'verify or add points without analysing again, and the model can be saved in '
+                'Results → Downloads to use it another day.'))
+        if modo_mis_puntos() == 'cero':
+            # el tipo: el del modelo de la lista o, si es uno guardado, el que apunta
+            _clave_t = bp.clave_de_fichero(str(start_model_path)) if start_model_path else None
+            if _clave_t is None and start_model_path:
+                try:
+                    _clave_t = bp.load_model_bundle(start_model_path).get('tipo')
+                except Exception:                       # noqa: BLE001
+                    _clave_t = None
+            _tipo_sel = _nombre_tipo(_clave_t)
+            st.caption(i18n.pick(
+                'Un modelo nuevo solo con tus puntos, con las variables '
+                + (f'de «{_tipo_sel}»' if _tipo_sel else 'del modelo de arriba')
+                + f'. Hacen falta al menos {bp.MIN_ENTRENAR} borreguiles y {bp.MIN_ENTRENAR} '
+                f'ausencias; mejor {bp.CERO_RECOMENDADO_PUNTOS} puntos con '
+                f'{bp.CERO_RECOMENDADO_SI} borreguiles o más.',
+                'A new model only with your points, with the variables of '
+                + (f'"{_tipo_sel}"' if _tipo_sel else 'the model above')
+                + f'. At least {bp.MIN_ENTRENAR} alpine wet meadows and {bp.MIN_ENTRENAR} '
+                f'absences are needed; {bp.CERO_RECOMENDADO_PUNTOS} points with '
+                f'{bp.CERO_RECOMENDADO_SI} alpine wet meadows or more is better.'))
 
         # El umbral es el corte del modelo: va en esta tarjeta, «Modelo» (27-11-2026).
         st.html('<hr class="separador">')
@@ -5673,7 +5842,8 @@ with col_principal:
                 st.session_state.get('start_model_path') or str(model_path('rf_sierra_nevada.joblib')),
                 st.session_state.radar_leido)
             proba, info = bp.train_rf(rows, default_model_path=_smp,
-                                      propio=bool(st.session_state.get('entrenar_propio')),
+                                      propio=modo_mis_puntos() != 'no',
+                                      desde_cero=modo_mis_puntos() == 'cero',
                                       entrenamiento=tabla_entrenamiento(foto_del_modelo(_smp)))
             if proba is not None:
                 for i, r in enumerate(rows):
@@ -5893,7 +6063,8 @@ with pant_resultados:
         hist = st.session_state.get('iter_history', [])
         base_truth_ids = st.session_state.get('base_truth_ids', set())
         # La casilla del panel: sumar los puntos de la sesión a los del modelo.
-        _propio = bool(st.session_state.get('entrenar_propio'))
+        _modo_mp = modo_mis_puntos()
+        _propio, _cero = _modo_mp != 'no', _modo_mp == 'cero'
 
         def _recalcular_y_guardar(rows2, new_base, modo, n_new):
             """Tras verificar, añadir o quitar puntos, o al cambiar la casilla de sumar:
@@ -5901,6 +6072,7 @@ with pant_resultados:
             la sesión al día. Devuelve la información del modelo usado."""
             info2 = bp.run_rf_and_decide(rows2, threshold=threshold,
                                          default_model_path=MODEL_PATH, propio=_propio,
+                                         desde_cero=_cero,
                                          entrenamiento=tabla_entrenamiento(foto_del_modelo(MODEL_PATH)))
             for r in rows2:
                 if (r.get('ID') in new_base
@@ -6309,7 +6481,9 @@ with pant_resultados:
         _im = _info_modelo or {}
         _zm = _nombre_partida(_im)
         if _sumado:
-            _tit_m = i18n.pick(f'{_zm} + tus puntos', f'{_zm} + your points')
+            _tit_m = (i18n.pick('Nuevo, desde cero', 'New, from scratch')
+                      if _im.get('desde_cero')
+                      else i18n.pick(f'{_zm} + tus puntos', f'{_zm} + your points'))
             _n_m = ((_im.get('n_tabla') or 0) + (_im.get('n_previos') or 0)
                     + (_im.get('n_pos') or 0) + (_im.get('n_neg') or 0))
             _auc_m = _im.get('auc')
@@ -6358,32 +6532,60 @@ with pant_resultados:
             _n_etq = sum(1 for r in rows
                          if bp._txt(r.get('Borreguil')).lower() in ('si', 'no')
                          and bp._txt(r.get('Duda')).lower() != 'si')
-            _pendiente = bool(_info_modelo) and _propio != _sumado
+            # Lo que hay ahora y lo que se ha elegido en el panel (30-11-2026: el
+            # modelo tal cual, reentrenado o nuevo desde cero). Reentrenar uno guardado
+            # desde cero es volver a entrenarlo desde cero.
+            _im_a = _info_modelo or {}
+            _actual = ('cero' if _im_a.get('desde_cero')
+                       or _im_a.get('motivo') == 'pocos_para_cero'
+                       else 'reentrenar' if _sumado else 'no')
+            _quiere = _modo_mp
+            try:
+                if _quiere == 'reentrenar' and _es_desde_cero(
+                        str(MODEL_PATH), Path(MODEL_PATH).stat().st_mtime):
+                    _quiere = 'cero'
+            except Exception:                           # noqa: BLE001
+                pass
+            _pendiente = bool(_info_modelo) and _quiere != _actual
             mostrar_modelo(_info_modelo, threshold,
                            casilla=(('boton' if _n_etq else 'sin_puntos')
-                                    if _pendiente and _propio else None))
+                                    if _pendiente and _propio else None),
+                           cero=_modo_mp == 'cero')
             # Como en la demo, siempre a la vista; el botón solo se puede pulsar
             # cuando la casilla no coincide con el modelo que se está usando.
             with st.container(key='res_reentrenar', horizontal=True,
                               vertical_alignment='center'):
                 st.markdown(i18n.pick(
-                    'Si cambias la casilla de sumar tus puntos con los resultados en '
-                    'pantalla, se aplica sin volver a analizar:',
-                    'If you tick or untick the box to add your points with results on screen, '
-                    'the change is applied without analysing again:'))
+                    'Si cambias en el panel qué hacer con tus puntos, se aplica sin volver a '
+                    'analizar:',
+                    'If you change in the panel what to do with your points, it is applied '
+                    'without analysing again:'))
+
+                def _rotulo_boton(m):
+                    return {'reentrenar': i18n.pick(f'Reentrenar ahora con mis {_n_etq} puntos',
+                                                    f'Fine-tune now with my {_n_etq} points'),
+                            'cero': i18n.pick(
+                                f'Entrenar ahora desde cero con mis {_n_etq} puntos',
+                                f'Train now from scratch with my {_n_etq} points'),
+                            'no': i18n.pick('Volver al modelo de partida, sin mis puntos',
+                                            'Back to the starting model, without my points')}[m]
                 if st.button(
-                        i18n.pick(f'Reentrenar ahora con mis {_n_etq} puntos',
-                                  f'Fine-tune now with my {_n_etq} points') if not _sumado
-                        else i18n.pick('Volver al modelo de partida, sin mis puntos',
-                                       'Back to the starting model, without my points'),
+                        _rotulo_boton(_modo_mp) if _pendiente
+                        else _rotulo_boton('reentrenar' if _actual == 'no' else 'no'),
                         type='primary', key='aplicar_casilla', width='content',
                         disabled=not (_pendiente and (_n_etq or not _propio))):
-                    with st.spinner(i18n.pick('Reentrenando…', 'Fine-tuning…') if _propio
-                                    else i18n.pick('Calculando…', 'Computing…')):
+                    with st.spinner(
+                            i18n.pick('Entrenando desde cero…', 'Training from scratch…')
+                            if _cero else i18n.pick('Reentrenando…', 'Fine-tuning…') if _propio
+                            else i18n.pick('Calculando…', 'Computing…')):
                         _inf = _recalcular_y_guardar(
                             [dict(r) for r in rows], set(base_truth_ids),
-                            'sumar tus puntos' if _propio else 'modelo de partida', 0)
+                            'desde cero' if _cero else 'sumar tus puntos' if _propio
+                            else 'modelo de partida', 0)
                     st.session_state['_msg_modelo'] = (
+                        i18n.pick('Modelo nuevo entrenado desde cero con tus puntos.',
+                                  'New model trained from scratch with your points.')
+                        if (_inf or {}).get('desde_cero') else
                         i18n.pick('Modelo reentrenado sumando tus puntos.',
                                   'Model fine-tuned with your points.')
                         if (_inf or {}).get('sumado') else
@@ -7869,10 +8071,15 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                          'There are no points left to review.'))
 
             with _rev_punto:
-                _espera = (i18n.pick('Guardando y reentrenando…', 'Saving and retraining…')
+                _espera = (i18n.pick('Guardando y entrenando…', 'Saving and training…')
+                           if _cero else
+                           i18n.pick('Guardando y reentrenando…', 'Saving and retraining…')
                            if _propio else i18n.pick('Guardando…', 'Saving…'))
-                _reentrenado = i18n.pick(' Modelo reentrenado sumando tus puntos.',
-                                         ' Model fine-tuned with your points.')
+                _reentrenado = (i18n.pick(' Modelo nuevo entrenado desde cero con tus puntos.',
+                                          ' New model trained from scratch with your points.')
+                                if _cero else
+                                i18n.pick(' Modelo reentrenado sumando tus puntos.',
+                                          ' Model fine-tuned with your points.'))
                 colL, colR = st.columns([0.64, 0.36], gap='medium')
                 with colL:
                     # El nombre del punto y la frase de su resultado (la demo)
@@ -8716,19 +8923,22 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             _saved_msg = st.session_state.pop('_model_saved_msg', None)
             _puede_guardar = bool(bundle) and _info_ult.get('mode') == 'trained'
             with _dl2, st.container(key='res_tarjeta_guardar', gap='small'):
-                st.markdown('<span class="res-t">' + i18n.pick(
-                    'Guardar el modelo reentrenado', 'Save the fine-tuned model')
+                st.markdown('<span class="res-t">' + (
+                    i18n.pick('Guardar el modelo nuevo', 'Save the new model')
+                    if _info_ult.get('desde_cero') else
+                    i18n.pick('Guardar el modelo reentrenado', 'Save the fine-tuned model'))
                     + '</span>', unsafe_allow_html=True)
                 # Mensaje PERSISTENTE: sobrevive al st.rerun que sigue a guardar.
                 if _saved_msg:
                     st.success(_saved_msg)
                 st.caption(i18n.pick(
-                    'Solo si has reentrenado el modelo con tus puntos. Lo podrás elegir otro '
-                    'día en «Modelo», y guarda también tus puntos: si lo vuelves a reentrenar, '
-                    'se suman a los nuevos.',
-                    'Only if you have fine-tuned the model with your points. You will be able '
-                    'to choose it another day in "Model", and it also keeps your points: if you '
-                    'fine-tune it again, they are added to the new ones.'))
+                    'Solo si has reentrenado el modelo con tus puntos o has entrenado uno '
+                    'nuevo desde cero. Lo podrás elegir otro día en «Modelo», y guarda también '
+                    'tus puntos: si lo vuelves a reentrenar, se suman a los nuevos.',
+                    'Only if you have fine-tuned the model with your points or trained a new '
+                    'one from scratch. You will be able to choose it another day in "Model", '
+                    'and it also keeps your points: if you fine-tune it again, they are added '
+                    'to the new ones.'))
                 # Con el nombre del área de estudio, sin sufijos largos tipo «, Comarca
                 # de…, Andalucía, España»
                 _si = st.session_state.get('study_info') or {}
@@ -9351,11 +9561,10 @@ _CSS_MAPA = '''
 .mapa-ficha.si{border-color:#3E6B4F;background:#1E3327;color:#ECEFF1;text-decoration:none}
 /* «Qué es cada capa», encima del mapa y a la vista (30-11-2026) */
 .st-key-mapa_capas_que{background:#282526;border:1px solid #403A3C;border-radius:10px;
-  padding:10px 14px;gap:4px}
+  padding:10px 14px;gap:6px}
 .st-key-mapa_capas_que [data-testid="stMarkdownContainer"] p,
-.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] li{font-size:13px;color:#CDD3D9;
-  margin-bottom:2px}
-.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] ul{margin-bottom:0}
+.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] li{font-size:13px;color:#CDD3D9}
+.st-key-mapa_capas_que [data-testid="stCaptionContainer"] p{font-size:12px;color:#98A2AB}
 /* La línea pequeña bajo una cifra («17 de 20 bien · AUC …») */
 .mapa-cifras .s{font-size:11.5px;color:#98A2AB;line-height:1.35}
 /* Las tres cifras de las muestras */

@@ -302,16 +302,18 @@ def clases_del_mapeo(at):
             et = _h.unescape(et)
             if et in ('Total de muestras', 'Total samples'):
                 continue
-            if et == 'Presencias (borreguil)':
-                out['borreguil'] = int(n)
+            # (desde el 30-11-2026, «borreguil» se ve como «pasto húmedo de alta montaña»)
+            if et == 'Presencias (pasto húmedo de alta montaña)':
+                out['pasto húmedo de alta montaña'] = int(n)
             elif et == 'Presences (alpine wet meadow)':
                 out['alpine wet meadow'] = int(n)
-            elif et == 'Ausencias (no borreguil)':
-                out['no borreguil'] = int(n)
+            elif et == 'Ausencias (no pasto húmedo de alta montaña)':
+                out['no pasto húmedo de alta montaña'] = int(n)
             elif et == 'Absences (not an alpine wet meadow)':
                 out['not an alpine wet meadow'] = int(n)
             else:
-                k = et.replace(' (borreguil)', '').replace(' (alpine wet meadow)', '')
+                k = et.replace(' (pasto húmedo de alta montaña)', '').replace(
+                    ' (alpine wet meadow)', '')
                 out[k[:1].lower() + k[1:]] = int(n)
         return out
     return None
@@ -368,7 +370,7 @@ def grafico_del_umbral(at):
 def peso_en_pantalla(at, mod, en, paso):
     """Comprueba que la pestaña enseña el peso de las variables de ese modelo: el
     gráfico, las tablas y la descarga dicen lo mismo que el modelo guardado."""
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     imp = mod['importancia']
     v, n = imp['variables'], len(imp['variables'])
     spec, datos = grafico_del_peso(at)
@@ -454,7 +456,7 @@ def guion(lang):
     comprobar(df is not None and col_rev in df.columns,
               f'la tabla tiene la columna «{col_rev}»',
               str(list(df.columns)) if df is not None else 'sin tabla')
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     # «2 · Revisar» como en la demo (27-11-2026): arriba de la lista, cuántos hay
     # revisados aquí (los que llegan con etiqueta de campo siguen «sin revisar» hasta que
     # se miran, como en la demo: «Revisados 3 de 20» con los 20 con etiqueta)
@@ -490,7 +492,7 @@ def guion(lang):
     at.run()
     # Por defecto, el modelo de partida, y la pantalla lo dice
     comprobar(hay(at, T('El de partida (', 'The starting one ('))
-              and at.checkbox(key='entrenar_propio').value is False,
+              and at.radio(key='con_mis_puntos').value == 'no',
               'por defecto se usa el modelo de partida (casilla del modelo propio sin marcar)')
     # «Mapa Modelo RF» está en la fila de arriba, junto a «Verdad terreno», con sus
     # pasos
@@ -1283,7 +1285,7 @@ def guion(lang):
               'la pestaña Descargas dice qué es cada fichero (y al pasar el ratón, para qué '
               'sirve)', str(list(_descargas)))
     # se marca la casilla: aparece sin volver a ejecutar
-    at.checkbox(key='entrenar_propio').check()
+    at.radio(key='con_mis_puntos').set_value('reentrenar')
     at.run()
     sincroniza(at)
     sin_error(at, 'I')
@@ -1430,7 +1432,7 @@ def guion(lang):
 
     # --- N · desmarcar la casilla: volver al modelo de partida (y otra vez sumar)
     print('  N · desmarcar y volver a marcar la casilla de sumar')
-    at.checkbox(key='entrenar_propio').uncheck()
+    at.radio(key='con_mis_puntos').set_value('no')
     at.run()
     sincroniza(at)
     sin_error(at, 'N1')
@@ -1448,7 +1450,7 @@ def guion(lang):
                   and hay(at, T('El de partida (', 'The starting one ('))
                   and activo(at, 'aplicar_casilla') is None,
                   'vuelve al modelo de partida y lo dice')
-    at.checkbox(key='entrenar_propio').check()
+    at.radio(key='con_mis_puntos').set_value('reentrenar')
     at.run()
     sincroniza(at)
     _ap = activo(at, 'aplicar_casilla')
@@ -1461,6 +1463,38 @@ def guion(lang):
                   'al volver a marcarla y pulsar, reentrena sumando y lo dice')
     else:
         comprobar(False, 'al volver a marcarla se ofrece reentrenar')
+    # Entrenar uno nuevo desde cero (30-11-2026): el botón lo ofrece y, con los pocos
+    # puntos con etiqueta de esta sesión, entrena uno nuevo o, si no llegan a 15 de cada,
+    # avisa y sigue con el de partida
+    at.radio(key='con_mis_puntos').set_value('cero')
+    at.run()
+    sincroniza(at)
+    _ap = activo(at, 'aplicar_casilla')
+    comprobar(_ap is not None and T('desde cero', 'from scratch') in _ap.label,
+              'al elegir «desde cero» se ofrece entrenarlo en el momento',
+              _ap.label if _ap is not None else 'sin botón')
+    if _ap is not None:
+        msgs_c = pulsar(at, _ap, 'N4')
+        inf = at.session_state['iter_history'][-1].get('info') or {}
+        if inf.get('desde_cero'):
+            comprobar(inf.get('n_tabla') == 0 and hay(at, T('entrenado desde cero solo con '
+                                                             'tus puntos',
+                                                             'trained from scratch only with '
+                                                             'your points')),
+                      'desde cero: un modelo nuevo solo con tus puntos, y lo dice')
+        else:
+            comprobar(inf.get('motivo') == 'pocos_para_cero'
+                      and hay(at, T('pero hay pocos', 'but there are too few')),
+                      'desde cero con pocos puntos: avisa y sigue con el de partida',
+                      str({k: inf.get(k) for k in ('mode', 'motivo', 'n_cero_si',
+                                                   'n_cero_no')}))
+    # y se deja como estaba: reentrenado sumando tus puntos
+    at.radio(key='con_mis_puntos').set_value('reentrenar')
+    at.run()
+    sincroniza(at)
+    _ap = activo(at, 'aplicar_casilla')
+    if _ap is not None:
+        pulsar(at, _ap, 'N5')
 
     # --- L · nada del texto nuevo queda en español en la versión inglesa
     if en:
@@ -1509,7 +1543,7 @@ def _lector_simulado(puntos, years, epsg=None, progress=None):
 
 def guion_tabla(lang):
     en = lang == 'English'
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     print(f'\n================ {lang} · tabla de entrenamiento ================')
     LLAMADAS.clear()
     SELECCION['rows'] = []
@@ -2403,7 +2437,7 @@ def _visor(prefijo):
 
 def guion_mapa(lang):
     en = lang == 'English'
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     print(f'\n================ {lang} · mapa ================')
     SELECCION['rows'] = []
     for x in (BLOQUES, PILAS):
@@ -3451,7 +3485,14 @@ def _pasos_del_mapa(at, T, en):
 
 def i18n_valor(valor, en):
     import i18n
-    return i18n.VALORES.get(valor, valor) if en else valor
+    return i18n.VALORES.get(valor, valor) if en else i18n.sin_borreguil(valor, 'es')
+
+
+def _se_ve(texto, en):
+    """Un texto como lo enseña la app: con «borreguil» cambiado por «pasto húmedo de alta
+    montaña» (en inglés, «alpine wet meadow»; i18n.sin_borreguil, 30-11-2026)."""
+    import i18n
+    return i18n.sin_borreguil(texto, 'en' if en else 'es')
 
 
 # ------------------------------------------------------------------ sin puntos
@@ -3460,7 +3501,7 @@ def i18n_valor(valor, en):
 # encuentra), la pestaña, que se dibuja al final del guion, no queda en blanco.
 def guion_sin_puntos(lang):
     en = lang == 'English'
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     print(f'\n================ {lang} · sin puntos ================')
     SELECCION['rows'] = []
     import study_area as sa
@@ -3800,7 +3841,7 @@ def guion_anadir(lang):
     taller con quien conoce el sitio. El visor y las lecturas son simulados: cada
     lectura copia las variables de un punto real (un borreguil o un no borreguil)."""
     en = lang == 'English'
-    T = (lambda es_, en_: en_ if en else es_)
+    T = (lambda es_, en_: _se_ve(en_ if en else es_, en))
     print(f'\n================ {lang} · añadir en el mapa ================')
     SELECCION['rows'] = []
     VISORES.clear()
@@ -3940,7 +3981,7 @@ def guion_anadir(lang):
         comprobar(activo(at, 'mapa_si') is None, 'el mismo clic no se vuelve a ofrecer')
 
         # 2 · con la casilla de sumar, otro sitio: «aquí no hay»
-        at.checkbox(key='entrenar_propio').check()
+        at.radio(key='con_mis_puntos').set_value('reentrenar')
         at.run()
         fuente['r'] = min((base[i] for i in NOB), key=lambda r: r['rf_proba'])
         leidos.clear()

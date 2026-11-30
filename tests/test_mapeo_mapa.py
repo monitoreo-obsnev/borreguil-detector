@@ -1702,7 +1702,9 @@ def test_el_guion_de_las_capas_les_pone_su_imagen_sin_tocar_lo_encendido():
     datos = json.loads(re.search(r'var datos = (\{.*?\});\n', js, re.S).group(1))
     assert datos == {'clase': ['data:image/png;base64,AAA', limites],
                      'pmax': ['data:image/png;base64,BBB', limites]}      # sin la que no hay
-    assert 'setOpacity(0.5)' in js and 'var elegida = "", nombre = "";' in js
+    # la opacidad: la del deslizador del visor si se ha tocado; si no, la que se da
+    assert 'setOpacity(window.opacidad_mrf != null ? window.opacidad_mrf : 0.5)' in js
+    assert 'var elegida = "", nombre = "";' in js
     # las imágenes se cambian siempre; encender y apagar, solo si cambia la categoría elegida
     cuerpo, cambio = js.split('if (c.elegida !== elegida) {')
     assert 'setUrl' in cuerpo and 'setBounds' in cuerpo
@@ -1728,6 +1730,19 @@ def test_el_guion_de_las_capas_les_pone_su_imagen_sin_tocar_lo_encendido():
         r'var elegida = ("(?:[^"\\]|\\.)*"), nombre = ("(?:[^"\\]|\\.)*");', js).groups()
     assert json.loads(elegida) == 'p2' and json.loads(nombre) == 'Probabilidad de «seco» "x"'
     # el registro apunta el mapa, el recuadro y las tres capas con el nombre que se le dé
+    # 30-11-2026: la opacidad, con un deslizador dentro del visor que la cambia al momento y
+    # la recuerda; y el píxel pinchado, en un globo dentro del mapa
+    op = mra.guion_opacidad('Opacidad de las capas «x»', 0.6)
+    assert 'window.opacidad_mrf = 0.6' in op
+    assert 'var titulo = ' + json.dumps('Opacidad de las capas «x»') + ';' in op
+    assert "position: 'topright'" in op and 'disableClickPropagation' in op
+    assert '"clase", "pmax", "pborr", "pureza", "refs", "px"' in op and '%%' not in op
+    assert op.count('{') == op.count('}') and op.count('(') == op.count(')')
+    gl = mra.guion_globo('<div>Píxel "a"</div>', (37.05, -3.32))
+    assert ('var html = ' + json.dumps('<div>Píxel "a"</div>') + ', donde = [37.05, -3.32];'
+            in gl)
+    assert 'openOn(c.mapa)' in gl and gl.count('{') == gl.count('}')
+    assert 'var html = "", donde = null;' in mra.guion_globo('', None)
     reg = mra.guion_registro('map_1', 'ctl_2', {'clase': 'io_3', 'pmax': 'io_4', 'px': 'io_5'})
     assert reg == ('window.capas_mrf = {mapa: map_1, control: ctl_2, clase: io_3, pmax: io_4, '
                    'px: io_5, elegida: ""};')

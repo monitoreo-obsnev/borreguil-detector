@@ -2695,6 +2695,11 @@ def _spatial_groups(rows, idxs, cell_deg=0.05):
 MIN_COMPARAR = 5
 # Para entrenar un modelo propio: mínimo de positivos y de negativos.
 MIN_ENTRENAR = 15
+# Entrenar desde cero (30-11-2026): con menos de MIN_ENTRENAR borreguiles o ausencias no se
+# entrena; por debajo de estos, se entrena pero la app avisa de que puede ser poco fiable.
+CERO_RECOMENDADO_PUNTOS = 100
+CERO_RECOMENDADO_SI = 33
+NOMBRE_DESDE_CERO = 'Tus puntos'
 
 
 def predecir_con_bundle(rows, bundle):
@@ -2937,7 +2942,8 @@ def _puntos_para_guardar(filas, feats):
     return out
 
 
-def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=150):
+def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=150,
+                      desde_cero=False, tipo=None):
     """Entrena UN modelo con la tabla de entrenamiento y los puntos con etiqueta de la
     sesión (Borreguil 'si'/'no', sin los dudosos). Un punto de la tabla a menos de
     CERCA_M de uno de la sesión es el mismo sitio: vale el de la sesión. Devuelve
@@ -2949,14 +2955,22 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
     modelo nuevo los guarda también, con los de esta sesión.
 
     La zona de la tabla ('zona_tabla', p. ej. Sierra Nevada) va dentro del modelo: al
-    guardarlo se le pone el nombre de tu zona, pero la tabla sigue siendo la misma."""
+    guardarlo se le pone el nombre de tu zona, pero la tabla sigue siendo la misma.
+
+    Con desde_cero=True (30-11-2026) no se usa la tabla: un modelo NUEVO solo con tus
+    puntos (los de esta sesión y, si el de partida era uno tuyo desde cero, los que
+    guarda), con las variables del modelo de partida (`feats`; `tipo`, su clave en la
+    lista). Hacen falta MIN_ENTRENAR borreguiles y MIN_ENTRENAR ausencias; con menos, se
+    usa el de partida (info['motivo'] = 'pocos_para_cero')."""
+    if desde_cero:
+        tabla = []
     lab = [i for i, r in enumerate(rows)
            if not _es_si(r.get('Duda')) and _txt(r.get('Borreguil')).lower() in ('si', 'no')]
     b_partida = (info_p or {}).get('model_bundle') or {}
     zona = (info_p or {}).get('training_zone') or 'Sierra Nevada'
     while zona.endswith(SUFIJO_TUS_PUNTOS):
         zona = zona[:-len(SUFIJO_TUS_PUNTOS)]
-    zona_tabla = b_partida.get('zona_tabla') or zona
+    zona_tabla = None if desde_cero else (b_partida.get('zona_tabla') or zona)
     previos = [dict(q) for q in (b_partida.get('puntos_usuario') or [])
                if q.get('borreguil') in ('si', 'no')]
     if not lab and not previos:
@@ -2999,12 +3013,26 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
     n_prev = len(previos_usados)
     n_prev_si = sum(1 for t in previos_usados if t['borreguil'] == 'si')
     n_tab, n_tab_si = len(t_usa) - n_prev, int(y_t.sum()) - n_prev_si
-    print(f'  → Reentrenando con {n_tab} puntos de {zona_tabla.split(" (")[0]} '
-          f'({n_tab_si} borreguiles)'
-          + (f' + {n_prev} tuyos de otras veces ({n_prev_si} borreguiles)' if n_prev else '')
-          + f' + {len(lab)} tuyos ({n_si_s} borreguiles, '
-          f'{n_no_s} no)' + (f'; {n_quitados} de la tabla coinciden con tuyos'
-                             if n_quitados else ''))
+    if desde_cero:
+        n_si_t, n_no_t = int(y.sum()), int(len(y) - y.sum())
+        cuentas = {'n_pos': n_si_s, 'n_neg': n_no_s, 'n_previos': n_prev,
+                   'n_previos_si': n_prev_si, 'n_cero_si': n_si_t, 'n_cero_no': n_no_t}
+        if n_si_t < MIN_ENTRENAR or n_no_t < MIN_ENTRENAR:
+            print(f'  → Desde cero: pocos puntos ({n_si_t} borreguiles y {n_no_t} no; hacen '
+                  f'falta {MIN_ENTRENAR} de cada). Se usa el modelo de partida.')
+            if proba_p is None:
+                return None, None
+            info_p.update(cuentas, motivo='pocos_para_cero')
+            return proba_p, info_p
+        print(f'  → Entrenando desde cero con {len(y)} puntos tuyos ({n_si_t} borreguiles, '
+              f'{n_no_t} no)' + (f'; {n_prev} de otras veces' if n_prev else ''))
+    else:
+        print(f'  → Reentrenando con {n_tab} puntos de {zona_tabla.split(" (")[0]} '
+              f'({n_tab_si} borreguiles)'
+              + (f' + {n_prev} tuyos de otras veces ({n_prev_si} borreguiles)' if n_prev else '')
+              + f' + {len(lab)} tuyos ({n_si_s} borreguiles, '
+              f'{n_no_s} no)' + (f'; {n_quitados} de la tabla coinciden con tuyos'
+                                 if n_quitados else ''))
     clf = _rf_sierra_nevada().fit(imputa(X), y)
     proba = clf.predict_proba(imputa(_matriz(rows, feats)))[:, 1]
 
@@ -3041,27 +3069,33 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
     guardar = _puntos_para_guardar(previos_usados, feats) + _puntos_para_guardar(nuevos, feats)
     bundle = {'model': clf, 'features': list(feats),
               'medians': [float(v) for v in medians],
-              'training_zone': f'{zona.split(" (")[0]}{SUFIJO_TUS_PUNTOS}',
+              'training_zone': (NOMBRE_DESDE_CERO if desde_cero
+                                else f'{zona.split(" (")[0]}{SUFIJO_TUS_PUNTOS}'),
               'training_n': int(len(y)), 'n_positives': int(y.sum()),
               'n_negatives': int(len(y) - y.sum()), 'auc_groupkfold': auc_cv,
               'ref_stats': b_partida.get('ref_stats') if info_p else None,
               'imagenes': b_partida.get('imagenes', 'esri'),
               'zona_tabla': zona_tabla,
+              'desde_cero': bool(desde_cero),
+              'tipo': tipo or b_partida.get('tipo'),
               'puntos_usuario': guardar}
     info = {'mode': 'trained', 'sumado': True, 'model_bundle': bundle,
             'evaluacion': ev, 'comparacion': None, 'zona_partida': zona,
             'auc': auc_cv if auc_cv is not None else float('nan'), 'cv': cv_label,
             'n_train': int(len(y)), 'n_pos': n_si_s, 'n_neg': n_no_s,
-            'zona_tabla': zona_tabla,
+            'zona_tabla': zona_tabla, 'desde_cero': bool(desde_cero),
+            'tipo': tipo or b_partida.get('tipo'),
             'n_tabla': n_tab, 'n_tabla_si': n_tab_si, 'n_tabla_no': n_tab - n_tab_si,
             'n_tabla_quitados': n_quitados,
             'n_previos': n_prev, 'n_previos_si': n_prev_si,
-            'n_previos_cambiados': len(previos) - n_prev, 'n_guardados': len(guardar)}
+            'n_previos_cambiados': len(previos) - n_prev, 'n_guardados': len(guardar),
+            'n_cero_si': int(y.sum()) if desde_cero else None,
+            'n_cero_no': int(len(y) - y.sum()) if desde_cero else None}
     return proba, info
 
 
 def train_rf(rows, default_model_path=None, neg_buffer_m=250, propio=False,
-             entrenamiento=None):
+             entrenamiento=None, desde_cero=False):
     """Da a cada punto su probabilidad de ser borreguil. Devuelve (proba, info).
 
     POR DEFECTO (propio=False) usa el MODELO DE PARTIDA (el preentrenado elegido
@@ -3090,6 +3124,11 @@ def train_rf(rows, default_model_path=None, neg_buffer_m=250, propio=False,
     leer_tabla_entrenamiento) y propio=True, NO entrena un modelo aparte con tus
     puntos: vuelve a entrenar el de partida con su tabla MÁS tus puntos con etiqueta
     (_entrenar_sumando), sin pseudo-ausencias ni comparación para elegir.
+
+    Con propio=True y desde_cero=True (30-11-2026) entrena un modelo NUEVO solo con tus
+    puntos con etiqueta, con las variables del modelo de partida (el «tipo» de la lista
+    de modelos). Si el de partida es uno tuyo guardado desde cero, «reentrenarlo» es lo
+    mismo: desde cero con los puntos que guarda más los nuevos.
     """
     truth_attr = 'Borreguil'; duda_attr = 'Duda'
     y_campo = etiquetas_de_campo(rows)
@@ -3100,8 +3139,15 @@ def train_rf(rows, default_model_path=None, neg_buffer_m=250, propio=False,
         if not propio:
             print(f'  → Modelo de partida ({info_p["training_zone"]})')
             return proba_p, info_p
+    _b_p = (info_p or {}).get('model_bundle') or {}
+    if propio and (desde_cero or _b_p.get('desde_cero')):
+        feats = _b_p.get('features') or FEATURES_RF
+        tipo = _b_p.get('tipo') or (clave_de_fichero(str(default_model_path))
+                                    if default_model_path else None)
+        return _entrenar_sumando(rows, [], list(feats), proba_p, info_p, y_campo,
+                                 desde_cero=True, tipo=tipo)
     if entrenamiento:
-        feats = ((info_p or {}).get('model_bundle') or {}).get('features') or FEATURES_RF
+        feats = _b_p.get('features') or FEATURES_RF
         return _entrenar_sumando(rows, entrenamiento, list(feats), proba_p, info_p, y_campo)
 
     has_pos = any(str(r.get(truth_attr, '')).lower() == 'si' for r in rows)
@@ -3802,7 +3848,7 @@ def resumen_revision(rows, es_borreguil):
 
 
 def run_rf_and_decide(rows, threshold=0.5, default_model_path=None, neg_buffer_m=250,
-                      propio=False, entrenamiento=None):
+                      propio=False, entrenamiento=None, desde_cero=False):
     """Entrena/predice el RF y asigna la decisión a cada punto.
 
     Se usa también tras verificar, añadir o quitar puntos: como las features ya
@@ -3811,7 +3857,7 @@ def run_rf_and_decide(rows, threshold=0.5, default_model_path=None, neg_buffer_m
     """
     proba, info = train_rf(rows, default_model_path=default_model_path,
                            neg_buffer_m=neg_buffer_m, propio=propio,
-                           entrenamiento=entrenamiento)
+                           entrenamiento=entrenamiento, desde_cero=desde_cero)
     if proba is not None:
         for i, r in enumerate(rows):
             r['rf_proba'] = float(proba[i])
@@ -4076,8 +4122,9 @@ def _frase(texto):
     return texto[:1].upper() + texto[1:].lower()
 
 
-def popup_html(r, traduce=None, textos=None, nombre=None, variables=None, num=None,
-               oscuro=False, es_borreguil=None):
+def _popup_html_crudo(r, traduce=None, textos=None, nombre=None, variables=None,
+                      num=None,
+                      oscuro=False, es_borreguil=None):
     """Globo de un punto en el mapa (el de la app y el de mapa.html).
 
     - Los números, con 3 decimales.
@@ -4104,6 +4151,13 @@ def popup_html(r, traduce=None, textos=None, nombre=None, variables=None, num=No
     t = {'tipo': 'Tipo', 'revisado': 'revisado', 'altitud': 'Altitud',
          'pendiente': 'Pendiente'}
     t.update(textos or {})
+    if traduce is None:
+        # sin traducción (mapa.html): al menos sin «borreguil» (30-11-2026)
+        try:
+            import i18n as _i18n
+            traduce = _i18n.sin_borreguil
+        except ImportError:
+            traduce = None
     tv = traduce or (lambda x: x)
 
     def esc(x):
@@ -4477,3 +4531,15 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def popup_html(*args, **kwargs):
+    """El globo de un punto (_popup_html_crudo), sin «borreguil» en lo que se lee: «pasto
+    húmedo de alta montaña» (i18n.sin_borreguil, 30-11-2026). Los nombres de fichero, de
+    columna o de punto con «borreguil» dentro se quedan como están."""
+    html_ = _popup_html_crudo(*args, **kwargs)
+    try:
+        import i18n as _i18n
+    except ImportError:
+        return html_
+    return _i18n.sin_borreguil(html_)

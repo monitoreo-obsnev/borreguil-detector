@@ -1,7 +1,7 @@
-# Tutorial — primera detección de borreguiles paso a paso
+# Tutorial — primera detección de pastos húmedos de alta montaña paso a paso
 
 Este tutorial te lleva desde cero (sin nada instalado) hasta tu primer mapa de
-borreguiles detectados. **No necesitas saber programar ni instalar Python.**
+pastos húmedos de alta montaña detectados. **No necesitas saber programar ni instalar Python.**
 
 Tiempo estimado: **40–60 minutos**, de los cuales ~30 son la espera del alta en
 Google Earth Engine (que se hace una sola vez).
@@ -12,7 +12,7 @@ Google Earth Engine (que se hace una sola vez).
 
 ## Índice
 
-1. [Qué es un borreguil y qué hace este programa](#1-qué-es-un-borreguil-y-qué-hace-este-programa)
+1. [Qué es un pasto húmedo de alta montaña y qué hace este programa](#1-qué-es-un-borreguil-y-qué-hace-este-programa)
 2. [Instalar el programa](#2-instalar-el-programa)
 3. [Darte de alta en Google Earth Engine](#3-darte-de-alta-en-google-earth-engine)
 4. [Conectar el programa con Earth Engine](#4-conectar-el-programa-con-earth-engine)
@@ -23,9 +23,9 @@ Google Earth Engine (que se hace una sola vez).
 
 ---
 
-## 1. Qué es un borreguil y qué hace este programa
+## 1. Qué es un pasto húmedo de alta montaña y qué hace este programa
 
-Un **borreguil** (o cervunal higroturboso) es un prado húmedo de alta montaña:
+Un **pasto húmedo de alta montaña** (o cervunal higroturboso) es un prado húmedo de alta montaña:
 vegetación densa y verde alimentada por agua permanente, rodeada de roca o pasto
 seco. Son hábitats singulares, pequeños y sensibles al cambio climático, y están
 poco cartografiados.
@@ -38,9 +38,9 @@ El programa los busca automáticamente:
    curvatura del terreno y textura de la imagen aérea.
 3. Un modelo de **inteligencia artificial** (Random Forest), entrenado con 769
    puntos revisados en campo en Sierra Nevada, estima para cada punto la
-   **probabilidad de ser borreguil**.
+   **probabilidad de ser pasto húmedo de alta montaña**.
 4. Te lo muestra en un **mapa**, con tablas y gráficas, y te lo deja descargar.
-5. Revisas los puntos y, con ellos, haces el **mapa de borreguiles** de tu zona.
+5. Revisas los puntos y, con ellos, haces el **mapa de pastos húmedos de alta montaña** de tu zona.
 
 ---
 
@@ -214,7 +214,7 @@ Para volver a la cuenta compartida, deja el campo vacío.
 
 ## 5. Tu primera detección
 
-Vamos a buscar borreguiles en **Sierra Nevada** sin necesidad de aportar datos
+Vamos a buscar pastos húmedos de alta montaña en **Sierra Nevada** sin necesidad de aportar datos
 propios. Sigue el panel lateral **de arriba abajo**.
 
 ### Paso 1 · Idioma
@@ -229,10 +229,10 @@ Elige **🎲 Generar aleatoriamente en el área** y configura:
 |---|---|---|
 | Nº puntos a generar | **150** | Suficiente para ver resultados; rápido. |
 | Estrategia | **Repartidos por altitud** | Reparte los puntos por franjas de altitud. |
-| Elev. mín (m) | **2000** | Los borreguiles son de alta montaña. |
+| Elev. mín (m) | **2000** | Los pastos húmedos de alta montaña son de alta montaña. |
 | Elev. máx (m) | *(vacío)* | Sin límite superior. |
 
-> ¿Tienes una capa de áreas probables de borreguil? Con la estrategia **Por cuartiles
+> ¿Tienes una capa de áreas probables de pasto húmedo de alta montaña? Con la estrategia **Por cuartiles
 > de una capa**, la mayoría de los puntos (75 % de entrada) caen en los polígonos del
 > cuartil 1 y el resto en los demás. Ver el MANUAL, «Datos de entrada».
 >
@@ -303,30 +303,30 @@ puntos»):
 
 | Color | Resultado | Qué significa |
 |---|---|---|
-| 🟢 Verde oscuro | BORREGUIL VERIFICADO | Una persona lo dio por borreguil (fichero de campo, Revisar puntos o añadido en el mapa). |
+| 🟢 Verde oscuro | PASTO HÚMEDO DE ALTA MONTAÑA VERIFICADO | Una persona lo dio por pasto húmedo de alta montaña (fichero de campo, Revisar puntos o añadido en el mapa). |
 | 🟢 Verde | BORREGUIL PROBABLE | Probabilidad **≥ 0,700**. Los más fiables. |
 | 🟩 Verde claro | POSIBLE BORREGUIL | Entre el umbral y 0,700. Merecen revisión. |
 | 🟧 Naranja | INCIERTO | Entre 0,200 y el umbral. Zona dudosa. |
 | 🟨 Ámbar | DUDOSO | Marcado como dudoso en campo: no entrena. |
-| 🔴 Rojo | NO BORREGUIL / NO BORREGUIL VERIFICADO | Probabilidad ≤ 0,200, o una persona lo dio por no borreguil. |
+| 🔴 Rojo | NO ES PASTO HÚMEDO DE ALTA MONTAÑA / NO ES PASTO HÚMEDO DE ALTA MONTAÑA VERIFICADO | Probabilidad ≤ 0,200, o una persona lo dio por no pasto húmedo de alta montaña. |
 
 Haz **clic en un punto** para ver su ficha y poder **quitarlo** del análisis.
 La **leyenda** está abajo a la izquierda. Con **➕ Añadir puntos pinchando en el
-mapa** puedes añadir sitios que conoces: pinchas, contestas debajo si hay borreguil y
+mapa** puedes añadir sitios que conoces: pinchas, contestas debajo si hay pasto húmedo de alta montaña y
 el punto entra como un dato de campo más (borde blanco).
 
 ### Revisar puntos
 
 Todos los puntos con sus coordenadas, probabilidad y variables. Al seleccionar una
 fila, el mapa se centra en ese punto y se despliega su ficha: el valor de las
-variables que más pesan y la gráfica **📈 Este punto frente a los borreguiles
-verdaderos**, que dice en cada una dónde cae el punto entre los borreguiles con los
+variables que más pesan y la gráfica **📈 Este punto frente a los pastos húmedos de alta montaña
+verdaderos**, que dice en cada una dónde cae el punto entre los pastos húmedos de alta montaña con los
 que se entrenó el modelo.
 
 Con puntos seleccionados, junto al mapa del punto (ortofoto, con el píxel de 10 m en
 amarillo) sale la revisión, en dos pasos:
 
-1. **¿Es borreguil?** Sí, No o No estoy seguro, con la certidumbre.
+1. **¿Es pasto húmedo de alta montaña?** Sí, No o No estoy seguro, con la certidumbre.
 2. **Tipo**, solo si es sí: la app propone ambiente, humedad y pureza, y tú los
    aceptas, los corriges o eliges «No lo he podido ver».
 
@@ -342,16 +342,16 @@ gestor/a o investigador/a). Al revisar un punto, indica también la **certidumbr
 
 Lo que ha encontrado la app, de arriba abajo:
 
-1. **Probabilidad de ser borreguil.** **Lo ideal son dos "montañas"** separadas: una
-   baja (no-borreguiles) y otra alta (borreguiles). Si sale una sola masa central, el
+1. **Probabilidad de ser pasto húmedo de alta montaña.** **Lo ideal son dos "montañas"** separadas: una
+   baja (no-borreguiles) y otra alta (pastos húmedos de alta montaña). Si sale una sola masa central, el
    modelo no está distinguiendo bien en esa zona. Debajo de la gráfica, la app explica
    cómo leerla, qué son las dos rayas rojas y cuántos puntos cambiarían si movieras el
    umbral; los del centro son los primeros que conviene revisar.
-2. **Recuento de puntos por categoría de decisión**, de más a menos borreguil, con el
+2. **Recuento de puntos por categoría de decisión**, de más a menos pasto húmedo de alta montaña, con el
    número y el porcentaje, y los colores del mapa de los puntos.
-3. **🌿 Tipos de borreguil**: cuántos hay de cada categoría, cada una con su color (el
+3. **🌿 Tipos de pasto húmedo de alta montaña**: cuántos hay de cada categoría, cada una con su color (el
    mismo en toda la app: arroyo verde, laguna azul, ladera amarillo verdoso), y la
-   **clasificación jerárquica del tipo de borreguil**:
+   **clasificación jerárquica del tipo de pasto húmedo de alta montaña**:
 
 - **Ambiente**: arroyo · laguna · ladera
 - **Humedad**: húmedo · seco
@@ -365,7 +365,7 @@ Lo que ha encontrado la app, de arriba abajo:
 ### Variables del modelo
 
 Qué pesa más en la decisión del modelo (léelo de arriba abajo) y, debajo, cómo son
-esas variables en cada grupo de puntos: borreguil frente a no borreguil, o por humedad
+esas variables en cada grupo de puntos: pasto húmedo de alta montaña frente a no pasto húmedo de alta montaña, o por humedad
 o por ambiente, en cajas, curvas, diferencias o dos variables a la vez.
 
 ### Descargas
@@ -403,7 +403,7 @@ nuevos de GitHub y el proyecto de Earth Engine:
 El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
 
 1. Descarga la **plantilla de datos de puntos** (pantalla de inicio). Una fila por
-   punto: `lon`, `lat` (grados) y `presence` (**1** borreguil, **0** no; `doubtful`
+   punto: `lon`, `lat` (grados) y `presence` (**1** pasto húmedo de alta montaña, **0** no; `doubtful`
    = 1 si no lo sabes). **Incluye ausencias**: la app no se las inventa.
 2. Guárdala como CSV y súbela en **Tus puntos** o en **Opcional: puntos de campo
    para comprobar el modelo**.
@@ -416,11 +416,11 @@ El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
 5. Guárdalo en **💾 Guardar el modelo reentrenado** (debajo de las pestañas):
    «💾 Guardar en la app» o «⬇ Descargar el modelo».
 
-### Hacer el mapa de borreguiles
+### Hacer el mapa de pastos húmedos de alta montaña
 
 La pestaña **🌿 Mapa Modelo RF** (necesita Earth Engine) entrena otro modelo con tus
 puntos revisados y lo aplica a cada píxel de 10 m: **1 · Datos** («¿Son bastantes
-puntos?»: mínimo 100 puntos con 33 borreguiles y 67 ausencias, recomendado 250 con 83
+puntos?»: mínimo 100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias, recomendado 250 con 83
 y 167; «Quitar las variables correlacionadas»: ninguna, con el VIF o con un PCA, con el
 botón «Aplicar», que dice qué variables se quedan y por qué), **2 · Tabla**, **3 · Modelo**
 (con «📈 Calcular la curva con mis puntos», que dice si más puntos mejorarían el mapa

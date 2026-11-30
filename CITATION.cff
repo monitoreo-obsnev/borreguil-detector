@@ -9,7 +9,7 @@
 # El DOI lo sube Bea a mano a Zenodo (ver PUBLICAR.md). En cada versión nueva:
 # actualizar `version` y `date-released`, y añadir el DOI de la versión abajo.
 cff-version: 1.2.0
-title: "Borreguil · Wet Meadow Finder: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows"
+title: "Alpine Wet Meadow Mapper: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows"
 message: "If you use this software in scientific work, please cite it using the DOI of the version you used."
 type: software
 
@@ -46,7 +46,7 @@ identifiers:
     description: "Version 1.0.12."
 
 keywords:
-  - borreguil
+  - alpine wet meadow
   - wet meadow
   - remote sensing
   - random forest
@@ -57,18 +57,18 @@ keywords:
   - habitat mapping
 
 abstract: >-
-  Desktop application for the automatic identification of borreguiles (high-mountain
-  wet meadows) using multi-source remote sensing and
-  machine learning. It combines Sentinel-2 time series (vegetation, moisture and water
-  indices), Sentinel-1 radar, topographic variables derived from the Copernicus digital
-  elevation model (elevation, slope and curvature) and texture descriptors from
-  high-resolution orthophotography. A Random Forest classifier, trained on 769 verified
-  points in Sierra Nevada (Spain; 372 borreguiles and 397 non-borreguiles) and validated
-  with spatial cross-validation by river catchment, estimates the probability that each
-  point is a borreguil. With the reviewed points, it also trains a model for the study
-  area, validates it by zones and produces a 10 m borreguil map in Google Earth Engine.
-  The program also includes a hierarchical classification of borreguil type (environment,
-  moisture and pixel purity), automatic selection of the decision threshold and the
-  option to retrain the model with local field data. It is distributed as a
-  self-contained executable for Windows, macOS and Linux, with no need to install Python
-  or any dependencies.
+  Desktop application for the automatic identification of high-mountain wet meadows
+  (alpine wet meadows) using multi-source remote sensing and machine learning. It
+  combines Sentinel-2 time series (vegetation, moisture and water indices), Sentinel-1
+  radar, topographic variables derived from the Copernicus digital elevation model
+  (elevation, slope and curvature) and texture descriptors from high-resolution
+  orthophotography. A Random Forest classifier, trained on 769 verified points in
+  Sierra Nevada (Spain; 372 alpine wet meadows and 397 absences) and validated with
+  spatial cross-validation by river catchment, estimates the probability that each
+  point is an alpine wet meadow. With the reviewed points, it also trains a model for
+  the study area, validates it by zones and produces a 10 m alpine wet meadow map in
+  Google Earth Engine. The program also includes a hierarchical classification of the
+  wet meadow type (topography, moisture and pixel purity), automatic selection of the
+  decision threshold and the option to retrain the model with local field data. It is
+  distributed as a self-contained executable for Windows, macOS and Linux, with no need
+  to install Python or any dependencies.

@@ -96,15 +96,17 @@ def test_globo_muestra_el_tipo_y_si_esta_revisado():
 def test_decision_en_texto_normal():
     # En la pantalla (tarjetas, Tabla, ficha y globos) la decisión va en texto normal;
     # en los puntos y las descargas sigue en mayúsculas, que es como la lee la app.
-    assert '<b>Borreguil probable</b>' in bp.popup_html(punto())
-    assert '<b>No borreguil verificado</b>' in bp.popup_html(
+    assert '<b>Pasto húmedo de alta montaña probable</b>' in bp.popup_html(punto())
+    assert '<b>No es pasto húmedo de alta montaña verificado</b>' in bp.popup_html(
         punto(decision='NO BORREGUIL VERIFICADO'))
-    assert '<b>Borreguil (auto)</b>' in bp.popup_html(punto(decision='BORREGUIL (auto)'))
+    assert '<b>Pasto húmedo de alta montaña (auto)</b>' in bp.popup_html(
+        punto(decision='BORREGUIL (auto)'))
     import i18n
     try:
         i18n._LANG = 'es'
-        assert i18n.tv_decision('BORREGUIL VERIFICADO') == 'Borreguil verificado'
-        assert i18n.tv_decision('POSIBLE BORREGUIL') == 'Posible borreguil'
+        assert (i18n.tv_decision('BORREGUIL VERIFICADO')
+                == 'Pasto húmedo de alta montaña verificado')
+        assert i18n.tv_decision('POSIBLE BORREGUIL') == 'Posible pasto húmedo de alta montaña'
         i18n._LANG = 'en'
         assert i18n.tv_decision('NO BORREGUIL VERIFICADO') == 'Verified not alpine wet meadow'
         assert i18n.tv_decision('NO BORREGUIL') == 'Not an alpine wet meadow'
@@ -490,11 +492,13 @@ def test_recuento_por_decision_en_texto_normal_y_con_los_colores_del_mapa():
     d = pp.chart_decision_counts(rows).to_dict()
     datos = [x for ds in d['datasets'].values() for x in ds]
     # de más a menos borreguil, no por tamaño
-    assert [x['decision'] for x in datos] == ['Borreguil verificado', 'Borreguil probable',
-                                              'No borreguil', 'No borreguil verificado']
+    assert [x['decision'] for x in datos] == [
+        'Pasto húmedo de alta montaña verificado', 'Pasto húmedo de alta montaña probable',
+        'No es pasto húmedo de alta montaña', 'No es pasto húmedo de alta montaña verificado']
     por = {x['decision']: x for x in datos}
-    assert por['Borreguil probable']['n'] == 3 and por['Borreguil probable']['texto'] == '3 (30 %)'
-    assert por['Borreguil probable']['color'] == bp.decision_color('BORREGUIL PROBABLE')
+    _bp = 'Pasto húmedo de alta montaña probable'
+    assert por[_bp]['n'] == 3 and por[_bp]['texto'] == '3 (30 %)'
+    assert por[_bp]['color'] == bp.decision_color('BORREGUIL PROBABLE')
     assert "'labelLimit': 0" in str(d)                  # el nombre entero, sin cortar
     assert pp.chart_decision_counts([{'decision': 'INCIERTO'}] + [{'decision': 'NO BORREGUIL'}]
                                     * 300).to_dict()['datasets']   # y «<1 %» no rompe nada

@@ -20,7 +20,7 @@ than guessing.
 
 ## presence
 
-- **1 — wet meadow.** A high-mountain wet meadow (in Sierra Nevada, *borreguil*:
+- **1 — wet meadow.** A high-mountain wet meadow (
   hygrophilous *Nardus* grassland / peaty meadow) covers the pixel around the
   point. **[TO DECIDE]**: minimum cover of meadow in the pixel to count as 1
   (proposal: half of the pixel or more).

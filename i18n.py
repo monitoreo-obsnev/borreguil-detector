@@ -24,11 +24,69 @@ def get_lang():
     return _LANG
 
 
+# ============================================================
+# «Borreguil» → «pasto húmedo de alta montaña» en todo lo que se lee (30-11-2026, la
+# autora: «siempre que ponga borreguil cámbialo por pasto húmedo de alta montaña (en
+# singular o plural)»). Se hace al mostrar, en un solo sitio (pick, tr, los valores y
+# las funciones de Streamlit que pintan texto), para no tocar cientos de frases ni los
+# valores internos ('borreguil', 'NO BORREGUIL', la columna «Borreguil»…), que la app
+# compara y guarda tal cual. En las categorías del tipo, «Borreguil húmedo» y
+# «Borreguil seco» quedan «Húmedo» y «Seco», y la ausencia, «No es pasto húmedo de alta
+# montaña». No se toca lo que es un nombre de programa, carpeta, fichero, dirección o
+# código (Borreguil.exe, la carpeta Borreguil, borreguil-detector, `Borreguil`…).
+# ============================================================
+import re as _re
+
+_ANTES = r'(?<![\w`/\\.\-])'          # ni en rutas, direcciones, ficheros ni `código`
+_DESPUES = r'(?![\w`\-]|\.\w)'
+_CAMBIOS_ES = (
+    (r'Borreguil (húmedo|seco)', lambda m: m.group(1).capitalize()),
+    (r'NO BORREGUIL', 'NO ES PASTO HÚMEDO DE ALTA MONTAÑA'),
+    (r'No borreguil', 'No es pasto húmedo de alta montaña'),
+    # la categoría, nombrada entre comillas; en una frase («como no borreguil», «de no
+    # borreguil»), «no pasto húmedo…», que se lee mejor
+    (r'«no borreguil»', '«no es pasto húmedo de alta montaña»'),
+    (r'no borreguil', 'no pasto húmedo de alta montaña'),
+    (r'BORREGUILES', 'PASTOS HÚMEDOS DE ALTA MONTAÑA'),
+    (r'Borreguiles', 'Pastos húmedos de alta montaña'),
+    (r'borreguiles', 'pastos húmedos de alta montaña'),
+    (r'BORREGUIL', 'PASTO HÚMEDO DE ALTA MONTAÑA'),
+    (r'Borreguil', 'Pasto húmedo de alta montaña'),
+    (r'borreguil', 'pasto húmedo de alta montaña'),
+)
+_CAMBIOS_EN = (
+    (r'Borreguiles', 'Alpine wet meadows'), (r'borreguiles', 'alpine wet meadows'),
+    (r'Borreguil', 'Alpine wet meadow'), (r'borreguil', 'alpine wet meadow'),
+)
+_RE_ES = [(_re.compile(_ANTES + a + _DESPUES), b) for a, b in _CAMBIOS_ES]
+_RE_EN = [(_re.compile(_ANTES + a + _DESPUES), b) for a, b in _CAMBIOS_EN]
+# Nombres que se quedan como están: el programa y su carpeta.
+_INTOCABLES = ('carpeta Borreguil', 'Borreguil folder', 'Borreguil --navegador',
+               'Borreguil.exe', 'Borreguil.app', 'app «Borreguil»', '«Borreguil» app')
+
+
+def sin_borreguil(texto, lang=None):
+    """El texto con «borreguil» cambiado por «pasto húmedo de alta montaña» (en inglés,
+    «alpine wet meadow»), en singular o plural. Lo que no es texto se deja igual."""
+    if not isinstance(texto, str) or 'orreguil' not in texto and 'ORREGUIL' not in texto:
+        return texto
+    guardados = []
+    for i, nombre in enumerate(_INTOCABLES):
+        if nombre in texto:
+            guardados.append((f'\x00{i}\x00', nombre))
+            texto = texto.replace(nombre, f'\x00{i}\x00')
+    for patron, nuevo in (_RE_EN if (lang or _LANG) == 'en' else _RE_ES):
+        texto = patron.sub(nuevo, texto)
+    for marca, nombre in guardados:
+        texto = texto.replace(marca, nombre)
+    return texto
+
+
 def tr(s):
     """Traduce una cadena si procede; deja intacto lo que no sea texto conocido."""
     if _LANG == 'en' and isinstance(s, str):
-        return EN.get(s, s)
-    return s
+        return sin_borreguil(EN.get(s, s))
+    return sin_borreguil(s)
 
 
 def pick(es, en):
@@ -37,7 +95,7 @@ def pick(es, en):
     Para los mensajes con datos dentro (f-strings), que no caben en el diccionario
     EN porque su texto cambia en cada ejecución: se escriben en los dos idiomas en
     el punto donde se usan."""
-    return en if _LANG == 'en' else es
+    return sin_borreguil(en if _LANG == 'en' else es)
 
 
 def _wrap_text(fn):
@@ -66,7 +124,52 @@ def _wrap_choice(fn):
     def inner(*args, **kwargs):
         if 'format_func' not in kwargs:
             kwargs['format_func'] = lambda o: tr(o) if isinstance(o, str) else o
+        else:
+            propia = kwargs['format_func']
+            kwargs['format_func'] = lambda o, f=propia: sin_borreguil(f(o))
         return text(*args, **kwargs)
+    return inner
+
+
+def _sin_borreguil_en(obj):
+    """Lo mismo que sin_borreguil, en todos los textos de una especificación de gráfica
+    (títulos, leyendas, valores y expresiones; las claves, que son nombres de campos,
+    no se tocan). Como cambia a la vez los datos, la escala y las condiciones, la
+    gráfica sigue casando."""
+    if isinstance(obj, str):
+        return sin_borreguil(obj)
+    if isinstance(obj, list):
+        return [_sin_borreguil_en(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _sin_borreguil_en(v) for k, v in obj.items()}
+    return obj
+
+
+def _wrap_altair(fn):
+    """st.altair_chart con los textos de la gráfica sin «borreguil» (30-11-2026)."""
+    def inner(chart, *args, **kwargs):
+        try:
+            import json
+            spec = chart.to_dict()
+            if 'orreguil' not in json.dumps(spec, ensure_ascii=False).lower():
+                return fn(chart, *args, **kwargs)
+            chart = type(chart).from_dict(_sin_borreguil_en(spec), validate=False)
+        except Exception:                               # noqa: BLE001
+            pass                                        # tal cual, antes que romperla
+        return fn(chart, *args, **kwargs)
+    return inner
+
+
+def _wrap_vega(fn):
+    """st.vega_lite_chart, igual: la especificación sin «borreguil»."""
+    def inner(*args, **kwargs):
+        if isinstance(kwargs.get('spec'), dict):
+            kwargs['spec'] = _sin_borreguil_en(kwargs['spec'])
+        elif len(args) >= 2 and isinstance(args[1], dict):
+            args = (args[0], _sin_borreguil_en(args[1])) + tuple(args[2:])
+        elif args and isinstance(args[0], dict) and 'mark' in str(args[0])[:4000]:
+            args = (_sin_borreguil_en(args[0]),) + tuple(args[1:])
+        return fn(*args, **kwargs)
     return inner
 
 
@@ -74,10 +177,17 @@ def install(st):
     """Parchea las funciones de texto de Streamlit. Idempotente por ejecución."""
     if getattr(st, '_i18n_installed', False):
         return
+    if hasattr(st, 'altair_chart'):
+        st.altair_chart = _wrap_altair(st.altair_chart)
+    if hasattr(st, 'vega_lite_chart'):
+        st.vega_lite_chart = _wrap_vega(st.vega_lite_chart)
     text_fns = ['title', 'header', 'subheader', 'markdown', 'caption', 'write',
                 'info', 'warning', 'error', 'success', 'button', 'download_button',
                 'form_submit_button', 'metric', 'text_input', 'number_input',
-                'slider', 'checkbox', 'file_uploader', 'expander', 'tabs', 'toggle']
+                'slider', 'checkbox', 'file_uploader', 'expander', 'tabs', 'toggle',
+                # el HTML propio (tarjetas, leyendas, explicaciones): solo por
+                # sin_borreguil, que no toca clases, rutas ni direcciones (30-11-2026)
+                'html', 'popover']
     choice_fns = ['radio', 'selectbox', 'multiselect']
     for name in text_fns:
         if hasattr(st, name):
@@ -155,12 +265,12 @@ def tv(valor):
     (p. ej. 'ladera · seco · puro') traduciendo cada parte.
     """
     if _LANG != 'en' or not isinstance(valor, str) or not valor.strip():
-        return valor
+        return sin_borreguil(valor)
     if valor in VALORES:
         return VALORES[valor]
     if ' · ' in valor:
         return ' · '.join(VALORES.get(p.strip(), p.strip()) for p in valor.split(' · '))
-    return valor
+    return sin_borreguil(valor)
 
 
 def frase(texto):
@@ -168,7 +278,7 @@ def frase(texto):
     verificado». Solo para verlo; el valor guardado no cambia."""
     if not isinstance(texto, str) or not texto:
         return texto
-    return texto[:1].upper() + texto[1:].lower()
+    return sin_borreguil(texto[:1].upper() + texto[1:].lower())
 
 
 def tv_decision(valor):

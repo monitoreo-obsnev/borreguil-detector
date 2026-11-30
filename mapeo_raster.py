@@ -1325,8 +1325,10 @@ def guion_globo(html, donde):
     if (!c) { return; }
     var html = %s, donde = %s;
     if (!html || !donde) { c.mapa.closePopup(); return; }
-    L.popup({maxWidth: 360, className: 'mrf-globo'}).setLatLng(donde).setContent(html)
-        .openOn(c.mapa);
+    // con margen a la derecha, para que no quede debajo del recuadro de capas
+    L.popup({maxWidth: 360, className: 'mrf-globo', autoPanPaddingTopLeft: [50, 20],
+             autoPanPaddingBottomRight: [250, 20]})
+        .setLatLng(donde).setContent(html).openOn(c.mapa);
 })();""" % (json.dumps(str(html or '')), json.dumps([float(x) for x in donde] if donde else None))
 
 

@@ -393,6 +393,69 @@ def test_reentrenar_un_modelo_del_pnoa_sigue_siendo_del_pnoa():
     assert info_e['model_bundle']['imagenes'] == 'esri'
 
 
+# --- Entrenar desde cero solo con tus puntos (paso 5, 30-11-2026) --------------------
+def test_desde_cero_entrena_solo_con_tus_puntos_y_las_variables_del_de_partida():
+    rows = etiquetar(puntos(120, semilla=5), n_si=30, n_no=30)
+    proba, info = bp.train_rf(rows, default_model_path=CON_SENAL, propio=True,
+                              entrenamiento=tabla(), desde_cero=True)
+    assert info['mode'] == 'trained' and info['desde_cero'] and info['sumado']
+    assert info['n_tabla'] == 0 and info['n_train'] == 60, (info['n_tabla'], info['n_train'])
+    assert info['zona_tabla'] is None
+    b = info['model_bundle']
+    assert b['features'] == [SENAL]                 # las del modelo de partida
+    assert b['desde_cero'] and b['training_zone'] == bp.NOMBRE_DESDE_CERO
+    assert len(b['puntos_usuario']) == 60 and len(proba) == 120
+    # la señal está en SENAL: con 30 y 30 acierta (validación por zonas)
+    assert info['auc'] > 0.9, info['auc']
+
+
+def test_desde_cero_con_pocos_puntos_se_queda_el_de_partida():
+    rows = etiquetar(puntos(60, semilla=6), n_si=10, n_no=30)
+    proba, info = bp.train_rf(rows, default_model_path=CON_SENAL, propio=True,
+                              entrenamiento=tabla(), desde_cero=True)
+    assert info['mode'] == 'pretrained' and info['motivo'] == 'pocos_para_cero'
+    assert (info['n_cero_si'], info['n_cero_no']) == (10, 30)
+    assert proba is not None and len(proba) == 60
+
+
+def test_uno_guardado_desde_cero_se_reentrena_desde_cero_con_sus_puntos_y_los_nuevos():
+    rows1 = etiquetar(puntos(120, semilla=5), n_si=30, n_no=30)
+    _, info1 = bp.train_rf(rows1, default_model_path=CON_SENAL, propio=True,
+                           entrenamiento=tabla(), desde_cero=True)
+    b1 = dict(info1['model_bundle'])
+    b1['training_zone'] = 'Mi valle'                # como «Guardar en la app»
+    ruta = TMP / 'mi_valle.joblib'
+    bp.save_model_bundle(b1, ruta)
+    # otro día: «Reentrenar» (no desde cero) ese modelo, con 20 puntos nuevos lejos
+    rows2 = _lejos(etiquetar(puntos(60, semilla=7), n_si=10, n_no=10))
+    _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
+                           entrenamiento=tabla())
+    assert info2['desde_cero'] and info2['n_tabla'] == 0           # sin la tabla
+    assert info2['n_previos'] == 60 and info2['n_train'] == 80
+    assert info2['zona_partida'] == 'Mi valle'
+    assert len(info2['model_bundle']['puntos_usuario']) == 80
+
+
+def test_desde_cero_con_un_modelo_de_la_lista_apunta_su_tipo():
+    app = Path(__file__).resolve().parent.parent
+    ruta = app / 'rf_sierra_nevada_pnoa.joblib'
+    feats = bp.load_model_bundle(ruta)['features']
+    rng = np.random.default_rng(8)
+    rows = []
+    for i in range(80):
+        es = i % 2 == 0
+        r = {'ID': f'q{i}', 'lon': -3.40 + rng.uniform(0, 0.18),
+             'lat': 37.00 + rng.uniform(0, 0.12), 'Borreguil': 'si' if es else 'no'}
+        for f in feats:
+            r[f] = float(rng.normal(1.0 if (es and f == feats[0]) else 0.0, 0.5))
+        rows.append(r)
+    _, info = bp.train_rf(rows, default_model_path=str(ruta), propio=True,
+                          entrenamiento=tabla(), desde_cero=True)
+    b = info['model_bundle']
+    assert info['tipo'] == 'pnoa' and b['tipo'] == 'pnoa'
+    assert b['imagenes'] == 'pnoa' and b['features'] == feats
+
+
 def test_la_tabla_del_pnoa_es_la_de_la_app_con_la_foto_del_pnoa():
     app = Path(__file__).resolve().parent.parent
     t_e = bp.leer_tabla_entrenamiento(app / bp.TABLA_ENTRENAMIENTO)

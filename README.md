@@ -1,8 +1,8 @@
-# 🌿 Borreguil - Alpine wet meadows finder
+# 🌿 Alpine Wet Meadow Mapper
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24571286.svg)](https://doi.org/10.5281/zenodo.24571286)
 
-*Buscador y mapa de borreguiles*
+*Buscador y mapa de pastos húmedos de alta montaña*
 
 > **Se abre en su propia ventana.** El programa abre la app en una ventana suya, sin
 > navegador, con [pywebview](https://pywebview.flowrl.com/) y el motor web del sistema:
@@ -11,7 +11,7 @@
 > GTK ni Qt), se abre el navegador. Con `Borreguil --navegador` se abre siempre en el
 > navegador.
 
-App (Streamlit) para identificar **borreguiles** (mountain wet meadows /
+App (Streamlit) para identificar **pastos húmedos de alta montaña** (mountain wet meadows /
 cervunales higroturbosos) en cualquier zona de alta montaña y hacer su mapa.
 
 Combina ortofoto (ESRI World Imagery o, en España, PNOA), modelo digital del terreno
@@ -25,13 +25,13 @@ de datos posibles:
   Earth Engine no está disponible, la app usa esta.
 
 Un **Random Forest preentrenado en Sierra Nevada** sirve como modelo de partida. Se
-entrenó con 769 puntos revisados en campo (372 borreguiles y 397 no borreguiles; de
+entrenó con 769 puntos revisados en campo (372 pastos húmedos de alta montaña y 397 no pastos húmedos de alta montaña; de
 los 796, los 27 dudosos quedaron fuera). Su acierto con validación espacial por
 cuencas (AUC) es **0,847** (27 variables) y **0,945** en la variante con ortofoto
 infrarroja (32 variables). Sin radar (Planetary Computer), la app usa sola sus
 versiones sin radar (0,833 y 0,937). Por defecto el modelo se usa tal cual; con
 **«Sumar mis puntos a los del modelo y reentrenarlo»** se vuelve a entrenar con sus
-769 puntos más tus puntos con etiqueta (borreguil sí o no).
+769 puntos más tus puntos con etiqueta (pasto húmedo de alta montaña sí o no).
 
 ---
 
@@ -130,11 +130,11 @@ Se abre en `http://localhost:8501`.
      Natural" para mejores resultados).
 3. **Fuente de datos**: GEE (por defecto) o MPC (sin cuenta, más lento y sin radar).
 4. **Puntos de campo** (opcional, fichero aparte): sitios donde ya sabes si hay
-   borreguil, con `presence` (1 = borreguil, 0 = no) y, si quieres, `doubtful`, el
+   pasto húmedo de alta montaña, con `presence` (1 = pasto húmedo de alta montaña, 0 = no) y, si quieres, `doubtful`, el
    tipo, `observer`, `expertise` y `certainty`. Plantilla:
    `plantilla/point_data_template.xlsx` (botón «⬇ Descargar la plantilla de datos
    de puntos (Excel)» en la pantalla de inicio). **Incluye ausencias**: la app no se
-   las inventa. Un fichero sin ninguna columna se toma como todo borreguil: sirve para
+   las inventa. Un fichero sin ninguna columna se toma como todo pasto húmedo de alta montaña: sirve para
    medir cuántos acierta el modelo, pero no aporta ausencias.
 5. **▶ Ejecutar pipeline** → cinco pestañas: Mapa de los puntos, Revisar puntos,
    Resumen de los puntos (decisiones, probabilidades y tipos), Variables del modelo
@@ -146,9 +146,9 @@ Se abre en `http://localhost:8501`.
 En **Revisar puntos**, selecciona una o varias filas. El **último punto
 seleccionado** centra el mapa y abre su ficha: la ortofoto con, en amarillo, el
 píxel de 10 m del punto (capas Google Satélite, Relieve LiDAR y curvas de nivel), las
-variables que más pesan, la gráfica «📈 Este punto frente a los borreguiles
+variables que más pesan, la gráfica «📈 Este punto frente a los pastos húmedos de alta montaña
 verdaderos» y un enlace a Google Maps. Junto al mapa del punto está la **revisión, en
-dos pasos**: **¿Es borreguil?** (sí, no o no estoy seguro, con su **certidumbre**) y,
+dos pasos**: **¿Es pasto húmedo de alta montaña?** (sí, no o no estoy seguro, con su **certidumbre**) y,
 si es sí, su **tipo**, con la propuesta de la app puesta; un solo botón,
 **«💾 Guardar la revisión»**, lo guarda todo, y **«🗑 Quitar del análisis»** quita
 puntos. Encima de las pestañas se indica **quién revisa** y su **perfil**
@@ -164,12 +164,12 @@ persona lo confirma o corrige mirando la ortofoto. Lo revisado queda marcado, no
 se pisa al reentrenar y se guarda en `puntos.geojson`, que puede volver a cargarse
 en otra sesión. Detalles en el [manual](MANUAL.md#10-clasificación-jerárquica-del-tipo).
 
-## Mapa de borreguiles («🌿 Mapa Modelo RF»)
+## Mapa de pastos húmedos de alta montaña («🌿 Mapa Modelo RF»)
 
 Con los puntos revisados, la app entrena otro Random Forest y lo aplica a cada píxel
-de 10 m (necesita **Earth Engine**). Eliges qué cartografiar (borreguil sí o no,
+de 10 m (necesita **Earth Engine**). Eliges qué cartografiar (pasto húmedo de alta montaña sí o no,
 humedad, o ambiente y humedad) y sigues los pasos: **1 · Datos** (aviso
-**«¿Son bastantes puntos?»**: mínimo 100 puntos con 33 borreguiles y 67 ausencias,
+**«¿Son bastantes puntos?»**: mínimo 100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias,
 recomendado 250 con 83 y 167; **«Quitar las variables correlacionadas»**: ninguna, con el
 VIF o con un PCA, que se aplican con un botón y dicen qué variables se quedan y por qué),
 **2 · Tabla**, **3 · Modelo** (validación por zonas y curva con tus puntos: si más
@@ -208,7 +208,7 @@ Detalles (versión sin radar, quitar un modelo, otro repositorio): `PUBLICAR.md`
 ## Probar sin datos propios
 
 Lo más rápido: en la pantalla de inicio, **«▶ Probar con 20 puntos de ejemplo de
-Sierra Nevada»** (12 borreguiles y 8 no).
+Sierra Nevada»** (12 pastos húmedos de alta montaña y 8 no).
 
 O genera puntos aleatorios y usa el modelo de Sierra Nevada:
 - Origen: 🎲 Generar aleatoriamente
@@ -251,7 +251,7 @@ Para volver a la cuenta compartida, deja el campo vacío.
 | `entrenamiento_sierra_nevada.csv` | Los 796 puntos de entrenamiento, para reentrenar sumando los tuyos |
 | `lagunas_sierra_nevada.kml`, `cauces_sierra_nevada.geojson` | Lagunas, ríos y arroyos de Sierra Nevada |
 | `plantilla/` | Plantilla de puntos de campo y ejemplo de 20 puntos |
-| `examples/` | Datos de ejemplo (borreguiles verificados de Sierra Nevada) |
+| `examples/` | Datos de ejemplo (pastos húmedos de alta montaña verificados de Sierra Nevada) |
 
 ## Uso en un servidor
 
@@ -286,7 +286,7 @@ Texto de agradecimiento de los proyectos (el mismo que va en Zenodo):
 Si usas este programa en un trabajo científico, cítalo con su DOI de Zenodo
 ([ficha](https://zenodo.org/records/24583966)). Para la versión 1.0.12:
 
-> Cazorla, B. P., Alcaraz-Segura, D., & Martínez-López, J. (2026). *Borreguil · Wet Meadow Finder: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows* (Version 1.0.12) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24583966
+> Cazorla, B. P., Alcaraz-Segura, D., & Martínez-López, J. (2026). *Alpine Wet Meadow Mapper: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows* (Version 1.0.12) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24583966
 
 El DOI **10.5281/zenodo.24571286** vale para todas las versiones (lleva siempre a la última);
 **10.5281/zenodo.24583966** es el de la versión 1.0.12 (y **10.5281/zenodo.24571287**, el de
