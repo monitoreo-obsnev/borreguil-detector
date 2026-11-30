@@ -1,30 +1,30 @@
 {
   "formato": 1,
   "nota": "Código publicado que los programas instalados descargan solos al abrirse. No se edita a mano: usar publicar_codigo.py.",
-  "version": "1.0.11",
-  "commit": "b840e586b24eb0dd4d602d6fce95bf500510955e",
-  "fecha": "2026-11-28",
+  "version": "1.0.12",
+  "commit": "72c569c3fac1c02a8c86dfb4059e42e69c248e43",
+  "fecha": "2026-11-30",
   "instalador_minimo": 1,
   "ficheros": [
     {
       "ruta": "app.py",
-      "sha256": "5610a70063e7f13803ab4638b24b9de464b21546d95004ea0c43c7878a0cbcd4",
-      "bytes": 813546
+      "sha256": "bfdd562113b1d47723940f9c86bf050bf257418812ae4dabb61bf70af4bf90bd",
+      "bytes": 852612
     },
     {
       "ruta": "borreguil_pipeline.py",
-      "sha256": "556a59957e91c091d4cc1fcd51976835e2d5860d6d75564ffa10661bf1a70176",
-      "bytes": 195331
+      "sha256": "2f9ab0ffd7f98b945ccaa43e9b077d5a568c6868e474dc48b7e5879215c62966",
+      "bytes": 198271
     },
     {
       "ruta": "point_profile.py",
-      "sha256": "7cf8cdcbb86c2c6969d987dc0c73b111c67ad13f159f49712bbc0eedcc14d27b",
-      "bytes": 68306
+      "sha256": "501adee8b4321cb015f79d99ee659076eda42423789c6121c3a86b3b52b94423",
+      "bytes": 68927
     },
     {
       "ruta": "i18n.py",
-      "sha256": "e23f499387b53cf353509e867c6bae7efa439e472848bbe661b8e6ac24647b17",
-      "bytes": 41377
+      "sha256": "9f8cf8c42ed4309a002388e4a7e627006638360432bebc8206f606360274cdc1",
+      "bytes": 41909
     },
     {
       "ruta": "gee_backend.py",
@@ -33,8 +33,8 @@
     },
     {
       "ruta": "random_points.py",
-      "sha256": "c6c02ccba562d1807e6f4b448c96dcca48cae90d9db6855465ff47963092eab2",
-      "bytes": 30664
+      "sha256": "3c76b0e90190908f83728f667b7929acdc1b35f7213253aeb28798491e3ecaae",
+      "bytes": 39863
     },
     {
       "ruta": "study_area.py",
@@ -43,8 +43,8 @@
     },
     {
       "ruta": "mapeo_rf.py",
-      "sha256": "3b703c72c7f80a6bed64d80aadbb72eacf79def9a73bd13375d4937c2028cf4f",
-      "bytes": 124578
+      "sha256": "6d5136a5a53df91ce79bcb40a93c555ba2b8b73dc462319c8ea83f411934f4aa",
+      "bytes": 124678
     },
     {
       "ruta": "mapeo_raster.py",
@@ -58,7 +58,7 @@
     },
     {
       "ruta": "mapeo_ambiente.py",
-      "sha256": "35b5624e56886fd3ea0a77b985682e5f124c497728701d770bbba1d5497bde6b",
+      "sha256": "565b8b47a6981775bc5dd4cf0785e5c6a1c6a60d58877d5bcafe4ddec945ad62",
       "bytes": 17480
     },
     {
@@ -68,13 +68,13 @@
     },
     {
       "ruta": "registros.py",
-      "sha256": "2cad2f4a416a1d978f53162e8ad7d1af0b06fcd351b038a7c5d458c4b9f0e78e",
-      "bytes": 27812
+      "sha256": "0fc3b3e9610a94ead2bdf40856831b1aecfd133146f386d4f11122d06c61d532",
+      "bytes": 27824
     },
     {
       "ruta": "MANUAL.md",
-      "sha256": "69c4a61f825d3808588e44857bd4f458b0c68a63b39f11b3faec49338b5096fb",
-      "bytes": 121498
+      "sha256": "dc0191d5be6825d0d392a40aa26b73fb6555ef462201a975f67333aab3fe27b8",
+      "bytes": 121505
     },
     {
       "ruta": "TUTORIAL.md",
@@ -83,7 +83,7 @@
     },
     {
       "ruta": "CITATION.cff",
-      "sha256": "80ea3307f9f4319b0f70347631d15eff79087bf7815bc907c9a5b5c6553397fb",
+      "sha256": "98f8dd716d2373656d6b07a53b87299a8869eee17527be5d9aee070e333048a0",
       "bytes": 3923
     },
     {
@@ -100,6 +100,11 @@
       "ruta": "cauces_sierra_nevada.geojson",
       "sha256": "624986eb838f2712fb4a6dae26f7a9e3c81cfd021fa81dd66ad980f6e7e11292",
       "bytes": 5353392
+    },
+    {
+      "ruta": "areas_deciles.csv",
+      "sha256": "c917d537670bdb93c9f89d244232959675d4ba17e3381bebd3245db9564066e0",
+      "bytes": 3197960
     },
     {
       "ruta": "plantilla/definitions_EN.md",
@@ -150,6 +155,11 @@
       "ruta": "imagenes/logo_ugr.png",
       "sha256": "954a0e2d478c9d15170beb012fdad340f6597ef9adcc1add5d010f203c598b70",
       "bytes": 20376
+    },
+    {
+      "ruta": "textos/textos_ayuda.xlsx",
+      "sha256": "f39dea69ef657646fdeeb8fbe7f949ba913091816411b6e7989396557464f959",
+      "bytes": 32307
     }
   ]
 }
