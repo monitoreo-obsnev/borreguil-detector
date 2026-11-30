@@ -431,17 +431,16 @@ def mensaje(item, en=False, traduce=None, nivel=None):
     if clave == 'pocas_categorias':
         if item[1] == 0 and nivel == NIVEL_SI_NO:
             return ('There are no samples yet. Mark some points as verified alpine wet '
-                    'meadows and others as verified "not an alpine wet meadow" in the Review '
-                    'points tab, or add them by '
-                    'clicking on the map (Points map tab).' if en else
+                    'meadows and others as verified "not an alpine wet meadow" under '
+                    '"2 · Review", or add them by clicking on the map (Results → Map).' if en else
                     'Todavía no hay ninguna muestra. Marca algunos puntos como borreguil '
-                    'verificado y otros como no borreguil verificado en la pestaña Revisar puntos, o '
-                    'añádelos pinchando en el mapa (pestaña Mapa de los puntos).')
+                    'verificado y otros como no borreguil verificado en «2 · Revisar», o '
+                    'añádelos pinchando en el mapa (Resultados → Mapa).')
         if item[1] == 0:
-            return ('There are no samples yet. Review the type of some alpine wet meadows in the '
-                    'Review points tab: only reviewed points count.' if en else
+            return ('There are no samples yet. Review the type of some alpine wet meadows '
+                    'under "2 · Review": only reviewed points count.' if en else
                     'Todavía no hay ninguna muestra. Revisa el tipo de algunos borreguiles '
-                    'en la pestaña Revisar puntos: solo cuentan los puntos revisados.')
+                    'en «2 · Revisar»: solo cuentan los puntos revisados.')
         return ('Only one category has samples; at least two are needed.' if en else
                 'Solo hay muestras de una categoría; hacen falta al menos dos.')
     if clave == 'pocas_muestras':

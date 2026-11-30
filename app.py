@@ -1755,6 +1755,59 @@ def _sin_crs_subida(partes, idioma='es'):
         shutil.rmtree(carpeta, ignore_errors=True)
 
 
+# ---- La zona dibujada en el mapa (la autora, 29-11-2026: «que en tu área deje dibujar un
+# polígono»). Se dibuja en el mapa de «Tus puntos y tu zona» con la herramienta de dibujo de
+# Leaflet; st_folium la devuelve en «all_drawings» y aquí se guarda en
+# st.session_state['zona_dibujada'] (la geometría GeoJSON, en grados). A partir de ahí la
+# app la trata como un polígono subido: un GeoJSON (_ZonaDibujada) en lugar del fichero.
+class _ZonaDibujada:
+    """La zona dibujada con la forma de un fichero subido (name y getvalue()), para que
+    el resto de la app (la zona previa, los deciles, el análisis) la use sin cambios."""
+
+    def __init__(self, geometria):
+        import json as _json
+        self.name = i18n.pick('zona_dibujada.geojson', 'drawn_area.geojson')
+        self._datos = _json.dumps({'type': 'FeatureCollection', 'features': [
+            {'type': 'Feature', 'properties': {'name': self.name[:-8]},
+             'geometry': geometria}]}).encode('utf-8')
+
+    def getvalue(self):
+        return self._datos
+
+
+def _recoger_dibujo():
+    """Si en el mapa se acaba de dibujar un polígono (o un rectángulo), lo guarda como
+    zona. Lee lo que devolvió el mapa en la ejecución anterior (su clave queda en
+    '_clave_mapa_previo'); si se dibujaron varios, vale el último. No vuelve a coger el
+    mismo dibujo después de borrarlo ('_dibujo_visto')."""
+    import json as _json
+    clave = st.session_state.get('_clave_mapa_previo')
+    estado = st.session_state.get(clave) if clave else None
+    dibujos = (estado or {}).get('all_drawings') if isinstance(estado, dict) else None
+    polis = [d.get('geometry') for d in (dibujos or [])
+             if isinstance(d, dict) and (d.get('geometry') or {}).get('type') == 'Polygon']
+    if not polis:
+        return
+    firma = _json.dumps(polis[-1], sort_keys=True)
+    if firma != st.session_state.get('_dibujo_visto'):
+        st.session_state['_dibujo_visto'] = firma
+        st.session_state['zona_dibujada'] = polis[-1]
+
+
+def _borrar_dibujo():
+    st.session_state.pop('zona_dibujada', None)
+
+
+def _km2_de(geometria):
+    """La superficie de la zona dibujada, en km² (sobre el elipsoide WGS84)."""
+    try:
+        from pyproj import Geod
+        from shapely.geometry import shape
+        return abs(Geod(ellps='WGS84').geometry_area_perimeter(shape(geometria))[0]) / 1e6
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
 @st.cache_data(show_spinner=False, ttl=3600)
 def _zona_previa(wdpa, nombre, partes):
     """La zona elegida, buscada antes de analizar para verla en el mapa: el código WDPA
@@ -2319,6 +2372,45 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
 if st.session_state.get('ui_lang') not in ('Español', 'English'):
     st.session_state['ui_lang'] = 'Español'
 _lang_choice = st.session_state['ui_lang']
+
+# Al cambiar de idioma se perdía lo elegido en los selectores (la autora, 29-11-2026: «Sí,
+# arréglalo»). El navegador devuelve cada selector con el RÓTULO de lo elegido en el idioma
+# de antes («Upload or draw a polygon»); con los rótulos nuevos Streamlit no lo encuentra y
+# el selector vuelve a su opción de entrada («Tu zona» → «Alrededor de los puntos»), o la
+# app recibe el rótulo en vez de la opción (en «Tus puntos» salían los controles de generar
+# con «Subir un archivo» marcado). En esta primera pasada con el idioma nuevo, el VALOR de
+# cada selector aún se lee bien (con los rótulos de antes), así que se le vuelve a poner
+# antes de dibujar nada; también a las respuestas de «¿Es borreguil?» de «2 · Revisar».
+_SERDES_DE_OPCIONES = ('RadioSerde', 'SelectboxSerde', 'MultiSelectSerde', 'SelectSliderSerde',
+                       '_SingleSelectButtonGroupSerde', '_MultiSelectButtonGroupSerde')
+
+
+def _claves_de_selectores():
+    """Las claves de los selectores con opciones (radio, desplegable, selección múltiple,
+    botones de opciones) de la pasada anterior. Lee el estado interno de Streamlit: si en
+    otra versión no se puede, no devuelve ninguna (no se arregla, pero tampoco falla)."""
+    try:
+        from streamlit.runtime.state import get_session_state
+        estado = get_session_state()._state
+        metas = estado._new_widget_state.widget_metadata
+        claves = []
+        for clave, wid in list(estado._key_id_mapper._key_id_mapping.items()):
+            serde = getattr(getattr(metas.get(wid), 'deserializer', None), '__self__', None)
+            if type(serde).__name__ in _SERDES_DE_OPCIONES and clave != 'ui_lang':
+                claves.append(clave)
+        return claves
+    except Exception:                                   # noqa: BLE001
+        return []
+
+
+if st.session_state.get('_idioma_anterior') not in (None, _lang_choice):
+    for _k_sel in _claves_de_selectores():
+        try:
+            if _k_sel in st.session_state:
+                st.session_state[_k_sel] = st.session_state[_k_sel]
+        except Exception:                               # noqa: BLE001
+            pass
+st.session_state['_idioma_anterior'] = _lang_choice
 i18n.set_lang('en' if _lang_choice == 'English' else 'es')
 i18n.install(st)   # traduce todos los st.* a partir de aquí (fallback a ES)
 _vigilar_errores()  # cada st.error, al registro, y con «Enviar los registros» si es de Python
@@ -2375,11 +2467,52 @@ def ir_a_luego(pantalla):
     st.rerun()
 
 
+# Los textos de las «?» se pueden corregir en un Excel (la autora, 29-11-2026: «¿me
+# recomiendas ponérmelo en un fichero de variables para yo corregirlos más fácilmente?»):
+# textos/textos_ayuda.xlsx, una fila por caja (Clave, Pantalla, Dónde, Español, English).
+# Si la celda está vacía, o falta el fichero, vale el texto que hay aquí, en el código.
+TEXTOS_XLSX = APP_DIR / 'textos' / 'textos_ayuda.xlsx'
+
+
+@st.cache_data(show_spinner=False)
+def _textos_del_excel(ruta, cuando):
+    """{clave: (español, inglés)} del Excel de textos. `cuando` (la fecha del fichero) entra
+    en la caché: al guardar el Excel se vuelve a leer. (Sin guion bajo delante: Streamlit no
+    mira los parámetros que empiezan por «_», y entonces se quedaba con la primera lectura.)
+    Si falla, lanza el error: así no se guarda en la caché una lectura fallida."""
+    import openpyxl
+    wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
+    try:
+        ws = wb['Textos'] if 'Textos' in wb.sheetnames else wb.worksheets[0]
+        filas = ws.iter_rows(values_only=True)
+        cab = [str(c or '').strip().lower() for c in next(filas)]
+        i_c, i_es, i_en = cab.index('clave'), cab.index('español'), cab.index('english')
+        salida = {}
+        for f in filas:
+            if not f or len(f) <= max(i_c, i_es, i_en) or not f[i_c]:
+                continue
+            salida[str(f[i_c]).strip()] = (str(f[i_es] or '').strip(),
+                                           str(f[i_en] or '').strip())
+        return salida
+    finally:
+        wb.close()
+
+
+def ayuda(clave, es, en):
+    """El texto de una «?»: el del Excel de textos si lo hay; si no, el de aquí."""
+    try:
+        tabla = _textos_del_excel(str(TEXTOS_XLSX), TEXTOS_XLSX.stat().st_mtime)
+    except Exception:                                   # noqa: BLE001
+        tabla = {}
+    es_x, en_x = tabla.get(clave, ('', ''))
+    return i18n.pick(es_x or es, en_x or en)
+
+
 def ayuda_q(key, texto_es, texto_en):
     """La «?» de la demo junto a un botón o un enlace (que no tienen la «?» de Streamlit):
-    un botón redondo que, al pincharlo, abre el texto de ayuda."""
+    un botón redondo que, al pincharlo, abre el texto de ayuda (también del Excel)."""
     with st.popover('?', key=key):
-        st.markdown(i18n.pick(texto_es, texto_en))
+        st.markdown(ayuda(key, texto_es, texto_en))
 
 
 # El logo de la demo (hierba verde sobre agua). st.html quita las <svg> en línea, así
@@ -2581,7 +2714,7 @@ with st.container(key='cabecera', horizontal=True, vertical_alignment='center'):
                       width='content', gap='medium'):
         st.button(i18n.pick('Sugerencias y errores', 'Suggestions and errors'),
                   key='ir_sugerencias', type='tertiary', on_click=ir_a, args=('ayuda',),
-                  help=i18n.pick('Sugerir un cambio o informar de un error',
+                  help=ayuda('ayuda_ir_sugerencias', 'Sugerir un cambio o informar de un error',
                                  'Suggest a change or report an error'))
         st.button(i18n.pick('Ayuda', 'Help'), key='ir_ayuda', type='tertiary',
                   on_click=ir_a, args=('ayuda',))
@@ -2759,8 +2892,10 @@ with col_panel, st.container(key='panel_analizar'):
             '🔤  Nombre del área protegida': i18n.pick('Área protegida',
                                                       'A protected area'),
             '🆔  WDPA ID (protectedplanet.net)': i18n.pick('Código WDPA', 'WDPA code'),
-            '🗺  Vector (subir KML/Shp/GeoJSON)': i18n.pick('Subir un polígono',
-                                                           'Upload a polygon'),
+            # Subir o dibujar, en el mismo botón (la autora, 29-11-2026: «quizás podría
+            # meterlo en alguna categoría de las que ya hay»).
+            '🗺  Vector (subir KML/Shp/GeoJSON)': i18n.pick('Subir o dibujar un polígono',
+                                                           'Upload or draw a polygon'),
             '⨯  Sin área (bbox de los puntos)': i18n.pick('Alrededor de los puntos',
                                                          'Around the points')}
         area_mode = st.radio('Modo', list(_modos_zona), index=3, horizontal=True,
@@ -2769,13 +2904,14 @@ with col_panel, st.container(key='panel_analizar'):
 
         f_area = None; wdpa_id = ''; pa_name = ''
         _zona_sin_crs = False
+        _puede_dibujar = False          # el mapa trae la herramienta para dibujar la zona
         if area_mode.startswith('🗺'):
             # Con su «?»: tiene que tener proyección (la autora, 27-11-2026).
             f_area = st.file_uploader(
                 i18n.pick('Tu polígono', 'Your polygon'),
                 type=['kml','geojson','json','gpkg', 'shp','shx','dbf','prj','cpg','zip'],
                 accept_multiple_files=True, key='area_file',
-                help=i18n.pick(
+                help=ayuda('ayuda_area_file', 
                     'Tiene que tener proyección (sistema de referencia). Vale cualquiera, por '
                     'ejemplo ETRS89 / UTM 30N o WGS84: la app la pasa sola a grados. Si es un '
                     'Shapefile, sube también su .prj (o todo en un .zip); sin él no se deja '
@@ -2792,13 +2928,39 @@ with col_panel, st.container(key='panel_analizar'):
                 if _aviso_crs:
                     st.error(_aviso_crs)
                     _zona_sin_crs = True
+            else:
+                # Sin archivo, se puede dibujar en el mapa grande de la derecha (la autora,
+                # 29-11-2026: «que en tu área deje dibujar un polígono»). Si hay archivo,
+                # manda el archivo y el mapa no trae la herramienta de dibujo.
+                _puede_dibujar = True
+                _recoger_dibujo()
+                _dibujada = st.session_state.get('zona_dibujada')
+                if _dibujada:
+                    _km2 = _km2_de(_dibujada)
+                    _sup = f' ({_km2:.3f} km²)' if _km2 is not None else ''
+                    st.caption(i18n.pick(
+                        f'Polígono dibujado en el mapa{_sup}. Para cambiarlo, dibuja otro o '
+                        'bórralo.',
+                        f'Polygon drawn on the map{_sup}. To change it, draw a new one or '
+                        'delete it.'))
+                    st.button(i18n.pick('Borrar el polígono', 'Delete the polygon'),
+                              key='borrar_dibujo', on_click=_borrar_dibujo, type='tertiary')
+                    f_area = [_ZonaDibujada(_dibujada)]
+                else:
+                    st.caption(i18n.pick(
+                        'O dibújalo en el mapa de la derecha: pulsa el botón del polígono (o '
+                        'el del rectángulo), a la izquierda del mapa, y haz clic en cada '
+                        'esquina. Para cerrarlo, pulsa el primer punto.',
+                        'Or draw it on the map on the right: choose the polygon (or '
+                        'rectangle) tool on the left side of the map and click each corner. '
+                        'Click the first point to close the shape.'))
         elif area_mode.startswith('🆔'):
             # Se consulta la base mundial de espacios protegidos (WDPA) en Earth Engine con
             # la cuenta compartida de MonitorEO, sin clave de Protected Planet (la autora,
             # 27-11-2026: «que el campo WDPA ID haga la consulta por monitoreo»).
             wdpa_id = st.text_input(
                 i18n.pick('Código WDPA', 'WDPA code'), placeholder='389011',
-                help=i18n.pick('Código numérico del espacio protegido en la base mundial de '
+                help=ayuda('ayuda_codigo_wdpa', 'Código numérico del espacio protegido en la base mundial de '
                                'espacios protegidos (WDPA, protectedplanet.net). Ejemplos: '
                                '389011 Parque Nacional de Sierra Nevada, 71213 Picos de Europa, '
                                '893 Ordesa y Monte Perdido.',
@@ -2810,7 +2972,7 @@ with col_panel, st.container(key='panel_analizar'):
             pa_name = st.text_input(
                 i18n.pick('Nombre del área protegida', 'Name of the protected area'),
                 placeholder='Parque Nacional de Sierra Nevada', key='nombre_zona',
-                help=i18n.pick('Búsqueda en Nominatim (OpenStreetMap). Cuanto más específico, '
+                help=ayuda('ayuda_nombre_zona', 'Búsqueda en Nominatim (OpenStreetMap). Cuanto más específico, '
                                'mejor: incluir «Parque Nacional» o «Parque Natural» suele ayudar.',
                                'Searches Nominatim (OpenStreetMap). Be as specific as you can: '
                                'adding "National Park" or "Natural Park" usually helps.'))
@@ -2862,7 +3024,7 @@ with col_panel, st.container(key='panel_analizar'):
                 i18n.pick('Puntos pendientes de verificar', 'Points to be verified'),
                 type=FORMATOS_PUNTOS,
                 accept_multiple_files=True, key='subir_puntos',
-                help=i18n.pick(
+                help=ayuda('ayuda_subir_puntos', 
                     'KML, GeoJSON o CSV (con columnas lon y lat). Si es un Shapefile, '
                     'selecciona a la vez todos sus ficheros (.shp, .dbf, .shx y .prj) o '
                     'súbelo en un .zip.',
@@ -2895,7 +3057,7 @@ with col_panel, st.container(key='panel_analizar'):
             gen_mode = st.selectbox(
                 i18n.pick('Cómo se reparten', 'Sampling strategy'), list(_nombre_estrategia),
                 index=0, format_func=_nombre_estrategia.get, key='estrategia',
-                help=i18n.pick(
+                help=ayuda('ayuda_estrategia', 
                     '**Puntos al azar**: sin ninguna regla.\n\n**Al azar, separados una '
                     'distancia mínima**: ningún par de puntos queda más cerca de la distancia '
                     'que elijas, para que no salgan puntos pegados.\n\n**Al azar, '
@@ -2968,7 +3130,7 @@ with col_panel, st.container(key='panel_analizar'):
                     i18n.pick('Distancia mínima entre puntos (m)',
                               'Minimum distance between points (m)'),
                     min_value=10, max_value=500, value=50, step=10,
-                    help=i18n.pick(
+                    help=ayuda('ayuda_distancia_minima_entre_puntos_m', 
                         'Ningún par de puntos quedará más cerca de esta distancia. Los puntos '
                         'se ajustan además al centro del píxel Sentinel-2 (10 m).',
                         'No two points will be closer than this. Points are also snapped to the '
@@ -2983,7 +3145,7 @@ with col_panel, st.container(key='panel_analizar'):
                 with st.container(key='tit_altitud'):
                     st.markdown(i18n.pick('Altitud mínima y máxima (m)',
                                           'Minimum and maximum elevation (m)'),
-                                help=i18n.pick(
+                                help=ayuda('ayuda_altitud_minima_y_maxima_m', 
                                     'Opcional: el rango de altitud que se reparte en franjas, '
                                     'con el modelo de elevación SRTM de 30 m. Vacío, sin límite.',
                                     'Optional: the elevation range to divide into bands, based on '
@@ -3005,7 +3167,7 @@ with col_panel, st.container(key='panel_analizar'):
                 i18n.pick('A una distancia a tus puntos ya verificados (m)',
                           'Minimum distance from previously verified points (m)'),
                 min_value=0, max_value=5000, value=0, step=50,
-                help=i18n.pick(
+                help=ayuda('ayuda_a_una_distancia_a_tus', 
                     'Si subes tus puntos ya verificados (debajo), los puntos al azar quedan al menos a '
                     'esta distancia de ellos: caen en sitios que todavía no has muestreado, para '
                     'buscar allí ausencias (o algún borreguil nuevo) que revisas tú en la tabla. '
@@ -3020,7 +3182,7 @@ with col_panel, st.container(key='panel_analizar'):
             gen_seed = st.number_input(
                 i18n.pick('Semilla (para repetirlo igual)', 'Random seed (for reproducibility)'),
                 0, 99999, 42,
-                help=i18n.pick(
+                help=ayuda('ayuda_semilla_para_repetirlo_igual', 
                     'La semilla es el número con el que empieza el sorteo de los puntos al '
                     'azar. Con la misma semilla, la misma zona y las mismas opciones, la app '
                     'saca exactamente los mismos puntos, así que el análisis se puede repetir o '
@@ -3035,7 +3197,7 @@ with col_panel, st.container(key='panel_analizar'):
             i18n.pick('Puntos ya verificados para validación externa :gray[(opcional)]',
                       'Points already verified for external validation :gray[(optional)]'),
             type=FORMATOS_PUNTOS, accept_multiple_files=True, key='subir_campo',
-            help=i18n.pick(
+            help=ayuda('ayuda_subir_campo', 
                 'Sitios donde ya sabes si hay borreguil, en un fichero aparte. Sirven para '
                 'medir cuánto acierta el modelo y, si quieres, para reentrenarlo. Si esa '
                 'información ya va en «Tus puntos» (columna presence: 1 = borreguil, 0 = no), '
@@ -3057,7 +3219,7 @@ with col_panel, st.container(key='panel_analizar'):
                       'de descarga.',
                       'Do not show them on the map, table or downloads'),
             value=False, disabled=(f_truth is None),
-            help=i18n.pick(
+            help=ayuda('ayuda_no_mostrar_estos_puntos_en', 
                 'Con la casilla o sin ella, tus puntos ya verificados sirven igual para medir '
                 'cuánto acierta el modelo (y, si marcas «Añadir mis puntos a los del modelo y '
                 'volver a entrenarlo», para entrenarlo). Marcada, además no salen en el mapa, la '
@@ -3085,7 +3247,7 @@ with col_panel, st.container(key='panel_analizar'):
         # Como en la demo: la «?» en el título, el desplegable con el nombre de cada modelo
         # y una sola nota gris con el enlace a «Qué modelo elegir».
         st.subheader(i18n.pick('Modelos para obtener puntos de entrenamiento candidatos',
-                                'Models to get candidate training points'), help=i18n.pick(
+                                'Models to get candidate training points'), help=ayuda('ayuda_modelos_para_obtener_puntos_de', 
             'Es el que da la probabilidad de cada punto, aunque tus puntos traigan etiquetas de '
             'campo (con ellas la app mide cuánto acierta). Para entrenar además uno con tus '
             'puntos, marca la casilla de abajo. Un modelo entrenado en tu zona se puede guardar '
@@ -3159,7 +3321,7 @@ with col_panel, st.container(key='panel_analizar'):
         st.checkbox(
             i18n.pick('Añadir mis puntos a los del modelo y volver a entrenarlo', "Add my points to the model's and retrain it"),
             value=False, key='entrenar_propio',
-            help=i18n.pick(
+            help=ayuda('ayuda_entrenar_propio', 
                 'Sin marcar, la app usa el modelo de arriba tal cual y, si tus puntos traen '
                 'etiquetas de campo, te dice cuántas acierta. Marcada, vuelve a entrenarlo '
                 'con los 769 puntos de Sierra Nevada con los que se hizo MÁS todos tus puntos '
@@ -3180,7 +3342,7 @@ with col_panel, st.container(key='panel_analizar'):
         with st.container(key='titb_umbral'):
             st.markdown(i18n.pick('Umbral de presencia de borreguil',
                                   'Threshold for alpine wet meadow presence'),
-                        help=i18n.pick(
+                        help=ayuda('ayuda_umbral_de_presencia_de_borreguil', 
                 'Para qué: el modelo da a cada punto una probabilidad de ser borreguil, de 0 a '
                 '1, y el umbral es el corte. Por encima, el punto sale como borreguil; por '
                 'debajo, como no borreguil. Decide el resultado de cada punto, los recuentos y '
@@ -3236,7 +3398,7 @@ with col_panel, st.container(key='panel_analizar'):
         else:
             threshold = st.session_state.get('umbral_manual', 0.50)
     with st.container(key='seccion_satelite'):
-        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=i18n.pick('Cuenta compartida: la app calcula en Earth Engine con la cuenta compartida de MonitorEO (cuenta UGR), sin iniciar sesión ni tener cuenta propia. Es para uso no comercial.\n\nMi cuenta: con tu proyecto de Google Cloud registrado en Earth Engine (por ejemplo ee-tunombre), calcula con tu cuenta de Google y gasta la cuota de ese proyecto. Se recuerda para la próxima vez. «Entrar con Google» abre el navegador; solo hace falta una vez en cada ordenador. «Probar conexión» comprueba que funciona; no es obligatorio.\n\nMicrosoft Planetary Computer: sin cuenta, más lento y sin radar.',
+        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=ayuda('ayuda_datos_de_satelite', 'Cuenta compartida: la app calcula en Earth Engine con la cuenta compartida de MonitorEO (cuenta UGR), sin iniciar sesión ni tener cuenta propia. Es para uso no comercial.\n\nMi cuenta: con tu proyecto de Google Cloud registrado en Earth Engine (por ejemplo ee-tunombre), calcula con tu cuenta de Google y gasta la cuota de ese proyecto. Se recuerda para la próxima vez. «Entrar con Google» abre el navegador; solo hace falta una vez en cada ordenador. «Probar conexión» comprueba que funciona; no es obligatorio.\n\nMicrosoft Planetary Computer: sin cuenta, más lento y sin radar.',
             'Shared account: the app runs the calculations in Earth Engine using the MonitorEO '
             'shared account (a UGR account), so you do not need to sign in or have an account of '
             'your own. For non-commercial use only.\n\nMy account: uses your Google Cloud project '
@@ -3317,7 +3479,7 @@ with col_panel, st.container(key='panel_analizar'):
             with st.container(key='titb_anios'):
                 st.markdown(i18n.pick('Años de las imágenes de satélite',
                                       'Years of the satellite images'),
-                            help=i18n.pick(
+                            help=ayuda('ayuda_anos_de_las_imagenes_de', 
                     'Para qué: las imágenes de Óptico Sentinel-2 de los veranos (1 jun – 30 sep) de estos años son con las '
                     'que se calculan las variables de satélite de cada punto: el verdor, la humedad '
                     'de la vegetación, el agua. Cada variable junta todos los veranos (por ejemplo, '
@@ -3381,7 +3543,7 @@ with col_panel, st.container(key='panel_analizar'):
     with st.container(key='seccion_imagenes'):
         # Un solo título, con su «?» (la autora, 29-11-2026: «aerial images está puesto dos
         # veces, deja solo el título general y ponle ahí la ?»).
-        st.subheader(i18n.pick('Imágenes aéreas', 'Aerial images'), help=i18n.pick(
+        st.subheader(i18n.pick('Imágenes aéreas', 'Aerial images'), help=ayuda('ayuda_imagenes_aereas', 
                 'Para qué: de cada punto se descarga una foto de su zona (de unos 500 m de '
                 'lado, centrada en él), y de ella se calculan las variables de la imagen aérea '
                 'que usa el modelo: la roca de alrededor, la densidad de bordes, la fracción '
@@ -3662,12 +3824,79 @@ def _zoom_para(caja, ancho=800, alto=680, margen=60):
     return int(max(3, min(16, math.floor(z))))
 
 
-def _mapa_previo(puntos, rectangulo, zona=None, caja_zona=None):
+def _herramienta_de_dibujo(m):
+    """La herramienta para dibujar la zona (polígono o rectángulo) en el mapa, con sus
+    letreros en español si la app está en español. Sin editar ni borrar en el mapa: para
+    cambiarla se dibuja otra, y se borra con «Borrar el polígono» del panel."""
+    from branca.element import MacroElement
+    from folium.plugins import Draw
+    from jinja2 import Template
+    if i18n.get_lang() != 'en':
+        # Los letreros de Leaflet.draw (L.drawLocal), antes de crear la herramienta.
+        js = ('if(window.L&&L.drawLocal){var d=L.drawLocal.draw;'
+              'd.toolbar.actions={title:"Cancelar el dibujo",text:"Cancelar"};'
+              'd.toolbar.finish={title:"Terminar el dibujo",text:"Terminar"};'
+              'd.toolbar.undo={title:"Borrar el último punto dibujado",'
+              'text:"Borrar el último punto"};'
+              'd.toolbar.buttons.polygon="Dibujar un polígono";'
+              'd.toolbar.buttons.rectangle="Dibujar un rectángulo";'
+              'd.handlers.polygon.tooltip={start:"Haz clic para empezar a dibujar la zona.",'
+              'cont:"Haz clic para seguir dibujando.",'
+              'end:"Haz clic en el primer punto para cerrarla."};'
+              'd.handlers.polyline.error="<strong>Error:</strong> los lados no se pueden '
+              'cruzar.";'
+              'd.handlers.rectangle.tooltip={start:"Haz clic y arrastra para dibujar un '
+              'rectángulo."};'
+              'd.handlers.simpleshape.tooltip={end:"Suelta para terminar."};}')
+
+        class _Letreros(MacroElement):
+            _template = Template('{% macro script(this, kwargs) %}' + js
+                                 + '{% endmacro %}')
+        _Letreros().add_to(m)
+    # Los botones, oscuros como los del zoom y con sus dibujos en claro (los de Leaflet.draw
+    # son oscuros y con el fondo oscuro de capas_oscuras no se veían).
+    from urllib.parse import quote
+
+    def _icono(cuerpo, color):
+        return quote(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' "
+                     f"stroke='{color}' stroke-width='1.8' stroke-linejoin='round'>{cuerpo}"
+                     "</svg>")
+    _poli = "<path d='M12 3.5l8.2 6-3.1 10H6.9l-3.1-10z'/>"
+    _rect = "<rect x='4' y='6.5' width='16' height='11' rx='1'/>"
+    css = ''
+    for clase, cuerpo in (('polygon', _poli), ('rectangle', _rect)):
+        sel = f'.leaflet-draw-toolbar.leaflet-bar a.leaflet-draw-draw-{clase}'
+        css += (f'{sel},{sel}:hover{{background:#2E2A2B url("data:image/svg+xml,'
+                f'{_icono(cuerpo, "#ECEFF1")}") center/22px 22px no-repeat!important}}'
+                f'{sel}:hover{{background-color:#393335!important;background-image:'
+                f'url("data:image/svg+xml,{_icono(cuerpo, "#7CC496")}")!important}}')
+    css += ('.leaflet-draw-actions a{background:#2E2A2B!important;color:#ECEFF1!important;'
+            'border-left:1px solid #60575A!important;font:12px/28px Inter,system-ui,'
+            'sans-serif!important;height:28px!important}'
+            '.leaflet-draw-actions a:hover{background:#393335!important;color:#7CC496!important}'
+            '.leaflet-draw-actions{left:46px!important}'
+            '.leaflet-draw-tooltip{background:#282526E6;border:1px solid #524A4D;'
+            'color:#ECEFF1;font:12px Inter,system-ui,sans-serif}'
+            '.leaflet-draw-tooltip:before{border-right-color:#282526E6}')
+    m.get_root().header.add_child(folium.Element(f'<style>{css}</style>'))
+    forma = {'color': '#7CC496', 'weight': 2.5, 'fillColor': '#7CC496', 'fillOpacity': 0.1}
+    Draw(position='topleft', show_geometry_on_click=False,
+         draw_options={'polyline': False, 'circle': False, 'marker': False,
+                       'circlemarker': False,
+                       'polygon': {'allowIntersection': False, 'showArea': False,
+                                   'shapeOptions': forma},
+                       # showArea falla con los rectángulos en Leaflet.draw 1.0.2
+                       'rectangle': {'showArea': False, 'shapeOptions': forma}},
+         edit_options={'edit': False, 'remove': False}).add_to(m)
+
+
+def _mapa_previo(puntos, rectangulo, zona=None, caja_zona=None, dibujar=False):
     """El mapa de «Tus puntos y tu zona»: la ortofoto de fondo (ESRI de entrada; PNOA,
     Google u OpenStreetMap en el panel «Capas»), tus puntos (círculos blancos), tu zona si es
     el rectángulo que los rodea (verde, discontinuo) y la leyenda dentro del mapa. Sin
     puntos, Sierra Nevada. `zona`: la zona elegida (GeoJSON) y `caja_zona`, su caja: se
-    dibuja y el mapa se acerca a ella y a los puntos."""
+    dibuja y el mapa se acerca a ella y a los puntos. `dibujar`: con la herramienta para
+    dibujar la zona (_herramienta_de_dibujo)."""
     if puntos:
         lons = [p[0] for p in puntos]
         lats = [p[1] for p in puntos]
@@ -3709,6 +3938,8 @@ def _mapa_previo(puntos, rectangulo, zona=None, caja_zona=None):
     for lon, lat in puntos:
         folium.CircleMarker([lat, lon], radius=6, color='#221F20', weight=2,
                             fill=True, fill_color='#ECEFF1', fill_opacity=1).add_to(m)
+    if dibujar:
+        _herramienta_de_dibujo(m)
     folium.LayerControl(collapsed=False).add_to(m)
     capas_oscuras(m)                # el panel «Capas» oscuro, como en Resultados
     # La leyenda, dentro del mapa (abajo a la izquierda), como en la demo.
@@ -3771,11 +4002,18 @@ with col_principal:
                                                    (pa_name or '').strip(), _partes_zona)
     if PANTALLA == 'analizar':
         # La clave cambia con la zona y los puntos: si no, el mapa no se vuelve a dibujar.
+        # Con «Subir o dibujar un polígono» y sin archivo, el mapa trae la herramienta de
+        # dibujo y devuelve lo dibujado; _recoger_dibujo lo lee en la siguiente ejecución
+        # por su clave.
+        _dibujar = _puede_dibujar
         _firma_mapa = abs(hash((len(_pts_vista), tuple(_pts_vista[:3]),
-                                area_mode.startswith('⨯'), _zona_caja))) % 10 ** 8
+                                area_mode.startswith('⨯'), _zona_caja, _dibujar,
+                                i18n.get_lang()))) % 10 ** 8
+        st.session_state['_clave_mapa_previo'] = f'mapa_previo_{_firma_mapa}'
         st_folium(_mapa_previo(tuple(_pts_vista), area_mode.startswith('⨯'),
-                               _zona_gj, _zona_caja), height=680,
-                  use_container_width=True, returned_objects=[],
+                               _zona_gj, _zona_caja, dibujar=_dibujar), height=680,
+                  use_container_width=True,
+                  returned_objects=['all_drawings'] if _dibujar else [],
                   key=f'mapa_previo_{_firma_mapa}')
     if _zona_buscada and _zona_gj is None:
         st.warning(i18n.pick(
@@ -3877,7 +4115,7 @@ def render_ayuda():
         for m, con, sin, u in _modelos_tabla)
     _q_auc = (
         '<span class="q-html" tabindex="0">?<span class="globo">'
-        + i18n.pick(
+        + ayuda('ayuda_auc', 
             'El AUC dice lo bien que el modelo distingue un borreguil de lo que no lo es: '
             '0,5 es como echarlo a cara o cruz y 1 es acertar siempre. Se ha medido en '
             'zonas que el modelo no había visto al entrenar. «Sin radar» es lo que acierta '
@@ -5720,7 +5958,7 @@ with pant_resultados:
             st.rerun()
 
         # La «?» de la certidumbre al añadir puntos, en líneas como en la demo
-        _CERT_AYUDA_MAPA = i18n.pick(
+        _CERT_AYUDA_MAPA = ayuda('ayuda_mapa_certidumbre', 
             'Lo segura que es la respuesta.\n\n**Alta**: no hay duda.  \n**Media**: hay '
             'alguna duda.  \n**Baja**: es lo más probable, pero hay bastante duda.\n\nSi no '
             'sabes decir si es borreguil, no lo verifiques. Si no eliges ninguna, se queda '
@@ -6018,7 +6256,7 @@ with pant_resultados:
                     i18n.pick('Añadir puntos pinchando en el mapa',
                               'Add points by clicking on the map'),
                     key='modo_anadir',
-                    help=i18n.pick(
+                    help=ayuda('ayuda_modo_anadir', 
                         'Para quien conoce el sitio: pincha donde sepas si hay borreguil y '
                         'contesta debajo del mapa. El punto queda como un dato de campo más '
                         '(method = local knowledge) y se guarda en las descargas.',
@@ -6663,7 +6901,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     _c = _col.get(_k)
                     if _c not in df_show.columns or _k in _peso_de:
                         continue
-                    _ayuda = i18n.pick(_a_es, _a_en)
+                    _ayuda = ayuda(f'columna_{_k}', _a_es, _a_en)
                     if pd.api.types.is_numeric_dtype(df_show[_c]):
                         _cfg_tabla[_c] = st.column_config.NumberColumn(help=_ayuda)
                     else:
@@ -7045,7 +7283,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                        'How sure are you? *(optional)*'),
                              list(bp.CERTIDUMBRES), index=0, horizontal=True,
                              format_func=_CERT_TXT.get, key='rev_certidumbre',
-                             help=i18n.pick(
+                             help=ayuda('ayuda_rev_certidumbre', 
                                  'Lo segura que es la respuesta.\n\n'
                                  'Alta: no hay duda.  \nMedia: hay alguna duda.  \n'
                                  'Baja: es lo más probable, pero hay bastante duda.\n\n'
@@ -7401,15 +7639,15 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                            'lon'):
                 _c = _nombre_columna(_k_int) if _k_int not in ('lat', 'lon') else _k_int
                 if _c in df_t.columns and _k_int in _ay_rev:
-                    _cfg_t[_c] = st.column_config.Column(help=i18n.pick(*_ay_rev[_k_int]))
-            _cfg_t[i18n.pick('Origen', 'Origin')] = st.column_config.Column(help=i18n.pick(
+                    _cfg_t[_c] = st.column_config.Column(help=ayuda(f'columna_{_k_int}', *_ay_rev[_k_int]))
+            _cfg_t[i18n.pick('Origen', 'Origin')] = st.column_config.Column(help=ayuda('ayuda_de_donde_viene_el_punto', 
                 'De dónde viene el punto: tu fichero, tu fichero de puntos de campo («campo») '
                 'o pinchando en el mapa («mapa»).',
                 'Where the point comes from: your file, your field points file ("field"), or a '
                 'click on the map ("map").'))
             _cfg_t[i18n.pick('Punto', 'Point')] = st.column_config.Column(pinned=True)
             for k in _clave_t:
-                _cfg_t[_col_var[k['feat']]] = st.column_config.Column(help=i18n.pick(
+                _cfg_t[_col_var[k['feat']]] = st.column_config.Column(help=ayuda('ayuda_una_de_las_3_variables', 
                     'Una de las 3 variables que más pesan en el modelo, con el peso de su '
                     'grupo de variables parecidas.',
                     'One of the 3 variables that carry the most weight in the model, shown with '
@@ -8492,7 +8730,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             _nivel = st.selectbox(
                 i18n.pick('Qué quieres cartografiar', 'What to map'),
                 _NIVELES_APP, key='mrf_nivel', format_func=lambda n: _niv_txt[n],
-                help=i18n.pick(
+                help=ayuda('ayuda_mrf_nivel', 
                     'Se entrena un modelo por cada opción.\n\n'
                     'Borreguil sí o no decide solo si hay borreguil. Aprende de todos los '
                     'puntos marcados en campo como borreguil o no, tengan o no el tipo '
@@ -8815,7 +9053,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'La humedad, de los borreguiles con la humedad revisada; el ambiente '
                         'lo pone el mapa por cercanía a lagunas y cauces.',
                         'The moisture, from the alpine wet meadows whose moisture has been '
-                        'reviewed; the environment is set by the map from closeness to lakes and '
+                        'reviewed; the environment is set by the map from proximity to lakes and '
                         'watercourses.'))
                 else:
                     st.markdown(i18n.pick(
@@ -8841,6 +9079,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                        '**These points are not enough to train yet:**')
                              + ''.join('\n- ' + mr.mensaje(e, _en, i18n.tv, nivel=_nivel_mod)
                                        for e in _res['errores']))
+                    # 29-11-2026, la autora: «cuando te diga esto, que te dé un botón para
+                    # volver a seleccionar los puntos»: lleva a «2 · Revisar».
+                    st.button(i18n.pick('Volver a seleccionar los puntos',
+                                        'Go back and select points'),
+                              key='mrf_volver_puntos', on_click=ir_a, args=('revisar',),
+                              help=ayuda('ayuda_mrf_volver_puntos', 
+                                  'Lleva a «2 · Revisar», donde puedes marcar más puntos como '
+                                  'borreguil o no (y su tipo). Cada punto que revises es una '
+                                  'muestra más.',
+                                  'Takes you to "2 · Review", where you can mark more points as '
+                                  'alpine wet meadow or not (and their type). Each point you '
+                                  'review is one more sample.'))
                 _otros = [a for a in _res['avisos'] if a[0] != 'sin_ausencia']
                 if _otros:
                     st.warning(''.join('- ' + mr.mensaje(a, _en, i18n.tv) + '\n'
@@ -8967,7 +9217,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'Who decides whether a pixel is an alpine wet meadow'),
                         list(_quien_txt), key='mrf_quien_decide',
                         format_func=lambda q: _quien_txt[q],
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_quien_decide', 
                             'El modelo «Borreguil sí o no»: este modelo aprende solo el '
                             'tipo, de los borreguiles con el tipo revisado. En el mapa, si un '
                             'píxel es borreguil lo decide el modelo de «Borreguil sí o no», '
@@ -9396,7 +9646,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'Remove the correlated variables'),
                         list(_met_txt), format_func=_met_txt.get, key='mrf_seleccion',
                         horizontal=True,
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_seleccion', 
                             'Muchas variables dicen casi lo mismo (los índices de verdor, por '
                             'ejemplo). Hay dos formas de quedarse con menos:\n\n'
                             'Con VIF: el VIF de una variable dice qué parte de ella se '
@@ -9468,7 +9718,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             _vif_u = _vq1.number_input(
                                 i18n.pick('Umbral del VIF', 'VIF threshold'),
                                 min_value=1.5, max_value=100.0, step=0.5, key='mrf_vif_umbral',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_vif_umbral', 
                                     'Se quitan variables mientras alguna tenga un VIF mayor '
                                     'que este. Con 10, ninguna de las que quedan se explica '
                                     'en más del 90 % con las demás; con 5, en más del 80 %. '
@@ -9484,7 +9734,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Correlación mínima con el eje',
                                           'Minimum correlation with the axis'),
                                 min_value=0.3, max_value=0.95, step=0.05, key='mrf_pca_carga',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_pca_carga', 
                                     'De cada eje se elige entre las variables cuya '
                                     'correlación con él (en valor absoluto) llega a esta. '
                                     'Cuanto más alta, menos candidatas y más claro qué '
@@ -9500,7 +9750,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             i18n.pick('Variables que se quedan siempre',
                                       'Variables that always stay'),
                             _predictores, key='mrf_vif_fijas', format_func=_var_m,
-                            help=i18n.pick(
+                            help=ayuda('ayuda_mrf_vif_fijas', 
                                 'Estas no se quitan nunca (con el VIF, sí cuentan al calcular '
                                 'el de las demás; con el PCA, quedan fuera de él y se '
                                 'añaden). Viene la altitud: en cualquier sitio, los '
@@ -9817,6 +10067,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                        '**This table is not enough to train yet:**')
                              + ''.join('\n- ' + mr.mensaje(e, _en, i18n.tv, nivel=_nivel_mod)
                                        for e in _tab['errores']))
+                    # 29-11-2026, la autora: «cuando te diga esto, que te dé un botón para
+                    # volver a seleccionar los puntos»: lleva a «2 · Revisar».
+                    st.button(i18n.pick('Volver a seleccionar los puntos',
+                                        'Go back and select points'),
+                              key='mrf_volver_puntos_tabla', on_click=ir_a, args=('revisar',),
+                              help=ayuda('ayuda_mrf_volver_puntos_tabla', 
+                                  'Lleva a «2 · Revisar», donde puedes marcar más puntos como '
+                                  'borreguil o no (y su tipo). Cada punto que revises es una '
+                                  'muestra más.',
+                                  'Takes you to "2 · Review", where you can mark more points as '
+                                  'alpine wet meadow or not (and their type). Each point you '
+                                  'review is one more sample.'))
 
                 # Control de calidad de las variables: avisa, no quita nada
                 _hall = mr.calidad(_tab)
@@ -9896,7 +10158,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _p_arboles = _pa.number_input(
                         i18n.pick('Nº de árboles', 'Number of trees'), 50, 2000,
                         mr.PARAMS_DEFECTO['n_estimators'], 50, key='mrf_p_arboles',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_arboles', 
                             'El modelo es un conjunto de árboles de decisión que votan. '
                             'Con más árboles el resultado es más estable (cambia menos de '
                             'una ejecución a otra), pero tarda más; a partir de unos '
@@ -9912,7 +10174,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         i18n.pick('Profundidad máxima (0 = sin límite)',
                                   'Maximum depth (0 = no limit)'), 0, 50, 0, 1,
                         key='mrf_p_prof',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_prof', 
                             'Cuántas preguntas seguidas puede hacer cada árbol antes de '
                             'decidir. Sin límite, el árbol crece hasta separar del todo las '
                             'muestras, que es lo habitual en un Random Forest.\n\n'
@@ -9929,7 +10191,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _p_hoja = _pa.number_input(
                         i18n.pick('Muestras mínimas por hoja', 'Minimum samples per leaf'),
                         1, 20, mr.PARAMS_DEFECTO['min_samples_leaf'], 1, key='mrf_p_hoja',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_hoja', 
                             'Cada árbol va repartiendo las muestras en grupos cada vez más '
                             'pequeños. Este es el tamaño mínimo del grupo final («hoja»). '
                             'Con 1, el árbol puede aprenderse de memoria cada muestra, '
@@ -9948,7 +10210,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _p_semilla = _pb.number_input(
                         i18n.pick('Semilla', 'Seed'), 0, 99999,
                         mr.PARAMS_DEFECTO['random_state'], 1, key='mrf_p_semilla',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_semilla', 
                             'El modelo usa el azar para elegir qué muestras y qué '
                             'variables ve cada árbol. La semilla fija ese azar: con la '
                             'misma semilla y los mismos datos sale exactamente el mismo '
@@ -9968,7 +10230,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         i18n.pick('Variables probadas en cada división',
                                   'Variables tried at each split'),
                         list(_mf_txt), key='mrf_p_maxfeat', format_func=lambda o: _mf_txt[o],
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_maxfeat', 
                             'En cada división, el árbol no mira todas las variables: '
                             'prueba solo unas cuantas, elegidas al azar, y se queda con la '
                             'mejor. Así los árboles salen distintos entre sí, que es lo '
@@ -9988,7 +10250,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'If some categories have many more samples'),
                         list(mr.ESTRATEGIAS), key='mrf_p_balance',
                         format_func=lambda o: _est_txt[o],
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_balance', 
                             'Si una categoría tiene muchas más muestras que las demás, el '
                             'modelo tiende a elegirla siempre.\n\n'
                             'Dar más peso a las escasas (recomendado): cada muestra de una '
@@ -10018,7 +10280,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   '(if you use fewer samples of the abundant ones)'),
                         1.0, 10.0, mr.RAZON_MAXIMA, 0.5, key='mrf_p_razon',
                         disabled=_p_bal not in ('submuestreo', 'ambas'), width=200,
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_p_razon', 
                             'Tope de muestras de cada categoría abundante, como múltiplo '
                             'de la más escasa. Con 3 y una categoría escasa de 10 '
                             'muestras, de las demás se usan como mucho 30, elegidas al '
@@ -10118,7 +10380,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                       'Alpine wet meadow or not? How the threshold is chosen'),
                             list(mr.CRITERIOS), key='mrf_umbral_modo', horizontal=True,
                             format_func=lambda c: _crit_txt[c],
-                            help=i18n.pick(
+                            help=ayuda('ayuda_mrf_umbral_modo', 
                                 'El modelo da a cada píxel la probabilidad de cada '
                                 'categoría. Para decidir si es borreguil se suman las de los '
                                 'tipos (es lo mismo que 1 − la de «no borreguil») y se '
@@ -10155,7 +10417,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             _u_manual = float(st.slider(
                                 i18n.pick('Umbral', 'Threshold'), 0.10, 0.90, 0.5, 0.025,
                                 key='mrf_umbral_valor', format='%.3f',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_umbral_valor', 
                                     'Probabilidad de ser borreguil a partir de la cual un '
                                     'píxel se da por borreguil. Más bajo: se encuentran más '
                                     'borreguiles y se cuelan más cosas que no lo son. Más '
@@ -10709,7 +10971,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             type=['kml', 'geojson', 'json', 'gpkg', 'shp', 'shx', 'dbf', 'prj',
                                   'cpg', 'zip'],
                             accept_multiple_files=True, key='mrf_mascara_fich',
-                            help=i18n.pick(
+                            help=ayuda('ayuda_mrf_mascara_fich', 
                                 'Polígonos de las zonas donde puede haber borreguil (por '
                                 'ejemplo, una cartografía de hábitats). Un único KML, '
                                 'GeoJSON o GeoPackage, o un shapefile (.shp + .shx + .dbf + '
@@ -10767,7 +11029,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             i18n.pick('Calcular la pureza de cada píxel de borreguil',
                                       'Compute the purity of each alpine wet meadow pixel'),
                             value=True, key='mrf_pureza_si',
-                            help=i18n.pick(
+                            help=ayuda('ayuda_mrf_pureza_si', 
                                 'Añade al mapa una capa y dos ficheros más: la pureza de cada '
                                 'píxel de borreguil y el verde estimado de cada píxel. Solo '
                                 'usa Sentinel-2 y no alarga el mapa.\n\n'
@@ -10783,7 +11045,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('NDVI sin verde', 'NDVI no green'),
                                 0.0, 0.5, mr.PUREZA_DEFECTO['sin_verde'], 0.01, format='%.3f',
                                 key='mrf_pureza_sin',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_pureza_sin', 
                                     'El NDVI que tiene la roca o el suelo desnudo. Por debajo '
                                     'de este valor se cuenta un 0 % de verde.\n\n'
                                     'Recomendado: 0,080, lo habitual en roca y suelo de alta '
@@ -10796,7 +11058,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('NDVI todo verde', 'NDVI all green'),
                                 0.2, 1.0, min(1.0, max(0.2, round(_tv_prop, 3))), 0.01,
                                 format='%.3f', key='mrf_pureza_todo',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_pureza_todo', 
                                     'El NDVI de un píxel cubierto entero por borreguil. A '
                                     'partir de este valor se cuenta un 100 % de verde; entre '
                                     'los dos, en proporción.\n\n'
@@ -10813,7 +11075,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Puro desde (%)', 'Pure from (%)'),
                                 50, 95, int(round(100 * mr.PUREZA_DEFECTO['puro_desde'])), 5,
                                 key='mrf_pureza_corte',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_pureza_corte', 
                                     'Con menos verde que este, el píxel es mixto.\n\n'
                                     'Recomendado: 75 %. El verde se estima con un error de '
                                     'unos 10 puntos, así que un corte muy alto dejaría casi '
@@ -10912,7 +11174,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                               'Give the environment of each pixel (stream, '
                                               'lake or slope)'),
                                     value=True, key='mrf_amb_si_no',
-                                    help=i18n.pick(*_ay_amb))
+                                    help=ayuda('q_mapa_ambiente', *_ay_amb))
                             else:
                                 with st.container(horizontal=True, vertical_alignment='center',
                                                   gap='small'):
@@ -10939,7 +11201,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                               'Lake in the layer · Sierra Nevada only (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_capa_m'], 10.0,
                                     format='%.0f', key='mrf_amb_capa',
-                                    help=i18n.pick(
+                                    help=ayuda('ayuda_mrf_amb_capa', 
                                         'Un píxel es de laguna si está a esta distancia o '
                                         'menos de un punto de la capa de lagunas de la app '
                                         '(65 lagunas de Sierra Nevada). El punto es el centro '
@@ -10962,7 +11224,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     i18n.pick('Agua de Sentinel-2 (m)', 'Sentinel-2 water (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_agua_m'], 10.0,
                                     format='%.0f', key='mrf_amb_agua',
-                                    help=i18n.pick(
+                                    help=ayuda('ayuda_mrf_amb_agua', 
                                         'Un píxel es de laguna si está a esta distancia o '
                                         'menos de la orilla de una laguna que se ve en '
                                         'Sentinel-2: píxeles con NDWI medio de verano (1 jun – 29 sep) mayor de '
@@ -10981,7 +11243,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                               'Stream: distance to a watercourse (m)'),
                                     0.0, 500.0, mam.DEFECTO['arroyo_m'], 10.0, format='%.0f',
                                     key='mrf_amb_arroyo',
-                                    help=i18n.pick(
+                                    help=ayuda('ayuda_mrf_amb_arroyo', 
                                         'Un píxel que no es de laguna es de arroyo si está a '
                                         'esta distancia o menos de un río o arroyo de '
                                         'OpenStreetMap (o de tu capa de cauces, si la '
@@ -11005,7 +11267,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     type=['kml', 'geojson', 'json', 'gpkg', 'shp', 'shx', 'dbf',
                                           'prj', 'cpg', 'zip'],
                                     accept_multiple_files=True, key='mrf_cauces_fich',
-                                    help=i18n.pick(
+                                    help=ayuda('ayuda_mrf_cauces_fich', 
                                         'Las líneas de los cauces (por ejemplo, la red '
                                         'hidrográfica oficial). Un único KML, GeoJSON o '
                                         'GeoPackage, o un shapefile (.shp + .shx + .dbf + .prj '
@@ -11065,7 +11327,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Quitar el agua de laguna (no es borreguil)',
                                           'Remove lake water (it is not an alpine wet meadow)'),
                                 value=True, key='mrf_quitar_agua',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_quitar_agua', 
                                     'El agua abierta de una laguna se parece a un borreguil '
                                     'muy húmedo, y el modelo la puede dar por borreguil. Con '
                                     'esto, los píxeles de agua que se ven en Sentinel-2 (NDWI '
@@ -11113,7 +11375,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             i18n.pick('Zona a cartografiar', 'Zone to map'), list(_zonas),
                             index=list(_zonas).index('rect'),
                             key='mrf_zona', format_func=lambda z: _zonas[z],
-                            help=i18n.pick(
+                            help=ayuda('ayuda_mrf_zona', 
                                 'Earth Engine sirve unos 6 km² por minuto. Conviene empezar '
                                 'por un rectángulo pequeño, ver cómo sale y ampliar después. '
                                 'Debajo se indica lo que tardará lo que elijas.\n\n'
@@ -11147,7 +11409,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             _r_lon = _r1.number_input(
                                 i18n.pick('Longitud del centro', 'Centre longitude'),
                                 -180.0, 180.0, step=0.005, format='%.5f', key='mrf_rect_lon',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_rect_lon', 
                                     'En grados decimales (oeste, negativo). También puedes '
                                     'pinchar en el mapa.',
                                     'In decimal degrees (west is negative). You can also '
@@ -11155,19 +11417,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             _r_lat = _r2.number_input(
                                 i18n.pick('Latitud del centro', 'Centre latitude'),
                                 -90.0, 90.0, step=0.005, format='%.5f', key='mrf_rect_lat',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_rect_lat', 
                                     'En grados decimales. También puedes pinchar en el mapa.',
                                     'In decimal degrees. You can also click on the map.'))
                             _r_w = _r1.number_input(
                                 i18n.pick('Ancho (km)', 'Width (km)'), 0.1, 200.0, step=0.5,
                                 key='mrf_rect_ancho',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_rect_ancho', 
                                     'De oeste a este. Recomendado para empezar: 2 km.',
                                     'From west to east. Recommended starting value: 2 km.'))
                             _r_h = _r2.number_input(
                                 i18n.pick('Alto (km)', 'Height (km)'), 0.1, 200.0, step=0.5,
                                 key='mrf_rect_alto',
-                                help=i18n.pick(
+                                help=ayuda('ayuda_mrf_rect_alto', 
                                     'De sur a norte. Recomendado para empezar: 2 km.',
                                     'From south to north. Recommended starting value: 2 km.'))
                             st.session_state['_mrf_rect'] = (_r_lon, _r_lat, _r_w, _r_h)
@@ -11803,7 +12065,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'Also show the probability of a category'),
                         [''] + _nombres_m, key='mrf_ver_prob',
                         format_func=lambda c: _cat(c) if c else i18n.pick('Ninguna', 'None'),
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_ver_prob', 
                             'Añade al recuadro de capas del mapa una capa más, con la '
                             'probabilidad que el modelo da a esa categoría en cada píxel, la '
                             'elija o no. Sirve para ver dónde ve ese tipo de borreguil y las '
@@ -11818,7 +12080,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _v2.slider(
                         i18n.pick('Opacidad de las capas', 'Layer opacity'), 0.2, 1.0, 0.7, 0.1,
                         key='mrf_opacidad',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_opacidad', 
                             'Con menos opacidad se ve la ortofoto por debajo.\n\n'
                             'Recomendado: 0,7.',
                             'Lower opacity lets you see the orthophoto underneath.\n\n'
@@ -12196,7 +12458,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         i18n.pick('Qué medida dibujar', 'Measure to plot'), list(_med_txt),
                         key='mrf_peso_medida', format_func=lambda m: _med_txt[m],
                         horizontal=True, width='content',
-                        help=i18n.pick(
+                        help=ayuda('ayuda_mrf_peso_medida', 
                             'Lo que pierde el modelo sin ella se mide con muestras que el '
                             'modelo no ha visto (las de la validación): dice qué variables '
                             'necesita para acertar en sitios nuevos.\n\n'
@@ -12250,7 +12512,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     format_func=lambda k: (i18n.pick('Variable', 'Variable')
                                            if k == 'variable' else
                                            i18n.pick('Grupo de EBVs', 'EBV group')),
-                    help=i18n.pick(
+                    help=ayuda('ayuda_mrf_peso_por', 
                         'Variable: cada variable del modelo por separado (por ejemplo, el NDVI '
                         'de inicio de verano (15 jun – 24 jul) o la altitud), con su peso.\n\n'
                         'Grupo de EBVs: las variables juntas según la variable esencial de '

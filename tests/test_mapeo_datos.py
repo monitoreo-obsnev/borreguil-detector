@@ -185,7 +185,7 @@ def test_en_el_nivel_si_no_cuenta_lo_dicho_en_campo_aunque_no_haya_tipo():
 def test_sin_muestras_o_con_una_sola_categoria_no_se_puede_seguir():
     res = mr.muestras([punto(0), punto(1)], 'humedad', es_borreguil=es_borreguil)
     assert not res['listo'] and res['errores'] == [('pocas_categorias', 0)]
-    assert 'pestaña Revisar puntos' in mr.mensaje(res['errores'][0])
+    assert '«2 · Revisar»' in mr.mensaje(res['errores'][0])
     assert res['avisos'] == []               # sin muestras, sobran los demás avisos
     rows = [revisado(i, humedad='seco') for i in range(6)]
     res = mr.muestras(rows, 'humedad', es_borreguil=es_borreguil)

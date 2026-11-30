@@ -121,7 +121,8 @@ VALORES = {
     'Dudoso': 'Doubtful',
     'Incierto': 'Uncertain',
     'No borreguil': 'Not an alpine wet meadow',
-    # clase de ausencia en el mapeo por Random Forest
+    # clases del mapeo por Random Forest: la presencia (nivel sí o no) y la ausencia
+    'borreguil': 'alpine wet meadow',
     'no borreguil': 'not an alpine wet meadow',
 }
 

@@ -299,8 +299,10 @@ def clases_del_mapeo(at):
             et = _h.unescape(et)
             if et in ('Total de muestras', 'Total samples'):
                 continue
-            if et in ('Presencias (borreguil)', 'Presences (alpine wet meadow)'):
+            if et == 'Presencias (borreguil)':
                 out['borreguil'] = int(n)
+            elif et == 'Presences (alpine wet meadow)':
+                out['alpine wet meadow'] = int(n)
             elif et == 'Ausencias (no borreguil)':
                 out['no borreguil'] = int(n)
             elif et == 'Absences (not an alpine wet meadow)':
@@ -613,8 +615,8 @@ def guion(lang):
     _sin_ayuda = ([] if _df_res is None else
                   [c for c in _df_res.columns if not (_cfg_res.get(c) or {}).get('help')])
     comprobar(_df_res is not None and not _sin_ayuda
-              and T('«mapa»: lo añadiste pinchando en el mapa',
-                    '"map": you added it by clicking on the map')
+              and T('«mapa»: punto añadido directamente en el mapa',
+                    '“map”: a point added directly on the map')
               in ((_cfg_res.get(T('Origen', 'Origin')) or {}).get('help') or '')
               and set(_df_res[T('Origen', 'Origin')]) == {T('tu fichero', 'your file')},
               'cada columna de la tabla de «Revisar puntos» se explica al pasar el ratón',
@@ -688,7 +690,7 @@ def guion(lang):
     # Sin nada marcado como borreguil en campo solo cuenta la ausencia de campo, y con
     # eso no se puede entrenar. (Viene elegido el primer paso, «borreguil sí o no».)
     comprobar(clases_del_mapeo(at) == {T('no borreguil', 'not an alpine wet meadow'): 1,
-                                       'borreguil': 0},
+                                       T('borreguil', 'alpine wet meadow'): 0},
               'mapeo: recuento por categoría antes de revisar nada',
               str(clases_del_mapeo(at)))
     # ¿Son bastantes puntos? (curva de Sierra Nevada, 24-11): con 1 muestra no hay
@@ -764,8 +766,8 @@ def guion(lang):
                   for a in ayudas.values()),
               'cada parámetro del modelo explica qué es y qué valor se recomienda',
               str({k: a[:30] for k, a in ayudas.items()}))
-    comprobar(T('Con «todas», los árboles se parecen mucho entre sí',
-                'With "All", the trees end up very similar') in ayudas['mrf_p_maxfeat'],
+    comprobar(T('Con «todas», los árboles son más similares entre sí',
+                'With “All”, trees become more similar') in ayudas['mrf_p_maxfeat'],
               'la ayuda de «variables por división» es la de la demo',
               ayudas['mrf_p_maxfeat'][-200:])
     # (27-11-2026, la demo: cuatro tarjetas de resumen, la última, «Modelo usado», se
@@ -826,8 +828,8 @@ def guion(lang):
     # deben mirar lo que hay dentro del píxel, no solamente el punto»)
     comprobar(hay(at, T('Decide por lo que hay <b>dentro del recuadro amarillo</b>',
                         'Decide by what is <b>inside the yellow square</b>'))
-              and hay(at, T('en todo el recuadro amarillo y no solo en el punto',
-                            'at the whole yellow square, not just the point')),
+              and hay(at, T('considerando todo el recuadro amarillo y no solo el punto',
+                            'considering the entire yellow square rather than just the point')),
               'la revisión dice que se mire todo el píxel, no solo el punto (y su «?»)')
     _ley = (at.session_state['_rev_leyenda_mapa']
             if '_rev_leyenda_mapa' in at.session_state else '')
@@ -1135,7 +1137,7 @@ def guion(lang):
     comprobar(hay(at, T('La humedad, de los borreguiles con la humedad revisada; el ambiente '
                         'lo pone el mapa por cercanía a lagunas y cauces.',
                         'The moisture, from the alpine wet meadows whose moisture has been reviewed; '
-                        'the environment is set by the map from closeness to lakes and '
+                        'the environment is set by the map from proximity to lakes and '
                         'watercourses.')),
               'y se explica que el ambiente no sale del modelo')
     control(at, 'selectbox', 'mrf_nivel').select('ambiente_humedad')
@@ -1733,7 +1735,7 @@ def guion_tabla(lang):
     r = control(at, 'radio', 'mrf_peso_medida')
     comprobar(r is not None and r.value == 'permutacion' and len(r.options) == 2
               and T('Recomendado: la primera',
-                    'Recommended: use the first to decide which variables matter')
+                    'Recommended: the first measure to identify the most relevant variables')
               in (r.help or ''),
               'se puede elegir la medida que se dibuja; la ayuda dice cuál conviene',
               str(r.options) if r else 'no está')
@@ -1996,7 +1998,7 @@ def guion_tabla(lang):
     comprobar(umbral is not None and umbral.value == 10.0 and fijas is not None
               and fijas.value == ['elev_dem_m']
               and T('Recomendado: 10', 'Recommended: 10') in (umbral.help or '')
-              and T('Recomendado: la altitud', 'Recommended: elevation') in (fijas.help or ''),
+              and T('Recomendado: altitud', 'Recommended: elevation') in (fijas.help or ''),
               'con el umbral 10 y la altitud fija, cada uno con lo que es y lo recomendado')
     # Desde el 25-11-2026 se aplica con un botón, y lo que sale se ve en «1 · Datos»
     boton = control(at, 'button', 'mrf_aplicar_sel')
@@ -2455,7 +2457,7 @@ def _pasos_del_mapa(at, T, en):
                                          T('Un rectángulo que elijo yo', 'A rectangle I choose')],
               'se puede elegir un rectángulo propio o el de las muestras',
               str(zona.options) if zona else 'no está')
-    comprobar(T('Recomendado para empezar', 'Recommended to start') in (zona.help or ''),
+    comprobar(T('Recomendado para empezar', 'Recommended starting area') in (zona.help or ''),
               'la zona explica qué conviene elegir para empezar')
     ancho, alto = control(at, 'number_input', 'mrf_rect_ancho'), control(
         at, 'number_input', 'mrf_rect_alto')
@@ -2465,7 +2467,8 @@ def _pasos_del_mapa(at, T, en):
               and any(abs(m['lon'] - lon0) < 1e-5 and abs(m['lat'] - lat0) < 1e-5
                       for m in mod['muestras']),
               'el rectángulo arranca en 2 × 2 km, centrado en una muestra', f'{lon0}, {lat0}')
-    comprobar(all(T('Recomendado', 'Recommended') in (c.help or '') for c in (ancho, alto)),
+    comprobar(all(T('recomendado: 2 km', 'Recommended starting value: 2 km') in (c.help or '')
+                  for c in (ancho, alto)),
               'el ancho y el alto dicen qué valor conviene')
     comprobar(hay(at, T('4,000 km² · tardará ', '4.000 km² · it will take '))
               and hay(at, T('(Earth Engine sirve unos 6 km² por minuto)',
@@ -2496,7 +2499,8 @@ def _pasos_del_mapa(at, T, en):
               'con ausencias de campo no se exige máscara')
     agua = control(at, 'checkbox', 'mrf_quitar_agua')
     comprobar(agua is not None and agua.value is True
-              and T('Recomendado: marcado', 'Recommended: ticked') in (agua.help or ''),
+              and T('Recomendado: activar esta opción', 'Recommended: enable this option')
+              in (agua.help or ''),
               'se ofrece quitar el agua de laguna, marcado de entrada')
     # Lo que sigue compara el mapa con lo que dice el modelo, píxel a píxel: sin quitar
     # el agua (eso lo prueba tests/test_mapeo_mapa.py).
@@ -2759,7 +2763,7 @@ def _pasos_del_mapa(at, T, en):
     comprobar(capa is not None and capa.value == '' and list(capa.options) == [
         T('Ninguna', 'None'), T('No borreguil', 'Not an alpine wet meadow'),
         T('Húmedo', 'Wet'), T('Seco', 'Dry')]
-        and T('recuadro de capas del mapa', "the map's layer panel") in (capa.help or ''),
+        and T('panel de capas del mapa', 'to the map panel') in (capa.help or ''),
         'además se puede pedir la probabilidad de una categoría concreta',
         str(capa.options) if capa else 'no está')
     comprobar(any(all(x in str(c.value) for x in (
@@ -3684,8 +3688,73 @@ def guion_sin_puntos(lang):
         comprobar(nombre_dec not in est.options and est.value == 'uniform',
                   'si la zona sale de los 13 espacios, la opción se retira y se vuelve a '
                   '«Puntos al azar»', f'{est.options} / {est.value}')
+        # Dibujada en el mapa, sin archivo (29-11-2026): el mapa devuelve lo dibujado
+        # («all_drawings») y en la siguiente ejecución vale como un polígono subido.
+        zona['f'] = None
+        at.run()
+        sin_error(at, 'Z3 · sin archivo')
+        comprobar(hay(at, T('O dibújalo en el mapa de la derecha',
+                            'Or draw it on the map on the right')),
+                  'sin archivo, se explica cómo dibujar la zona en el mapa')
+        _ordesa = _json.loads(_geojson((-0.15, 42.5, 0.2, 42.72)))['features'][0]
+        at.session_state['_clave_mapa_previo'] = 'mapa_de_prueba'
+        at.session_state['mapa_de_prueba'] = {'all_drawings': [_ordesa]}
+        at.run()
+        sin_error(at, 'Z3 · dibujada')
+        est = at.selectbox(key='estrategia')
+        comprobar(at.session_state['zona_dibujada'] == _ordesa['geometry']
+                  and hay(at, T('Polígono dibujado en el mapa (', 'Polygon drawn on the map ('))
+                  and nombre_dec in est.options,
+                  'un polígono dibujado en el mapa sobre Ordesa vale como uno subido: se dice '
+                  'su superficie y aparece «por clase de probabilidad»', str(est.options))
+        at.button(key='borrar_dibujo').click()
+        at.run()
+        sin_error(at, 'Z3 · borrada')
+        est = at.selectbox(key='estrategia')
+        comprobar('zona_dibujada' not in at.session_state and nombre_dec not in est.options
+                  and hay(at, T('O dibújalo en el mapa de la derecha',
+                                'Or draw it on the map on the right')),
+                  '«Borrar el polígono» la quita y no vuelve a coger el mismo dibujo',
+                  str(est.options))
     finally:
         _st.file_uploader = subir
+
+    # Al cambiar de idioma, el navegador (y AppTest) devuelve cada selector con el rótulo
+    # del idioma de antes; la app vuelve a poner lo elegido (29-11-2026: «Tu zona» volvía a
+    # «Alrededor de los puntos» y en «Tus puntos» salían los controles de generar con
+    # «Subir un archivo» marcado).
+    print('  Z4 · al cambiar de idioma no se pierde lo elegido en los selectores')
+    otro = 'Español' if en else 'English'
+    T_otro = (lambda es_, en_: es_ if en else en_)
+    ai = AppTest.from_file(str(APP / 'app.py'), default_timeout=600)
+    ai.session_state['ui_lang'] = lang
+    ai.run()
+    _vector, _generar = '🗺  Vector (subir KML/Shp/GeoJSON)', '🎲  Generar aleatoriamente en el área'
+    ai.radio(key='zona_modo').set_value(_vector)
+    ai.radio(key='origen_puntos').set_value(_generar)
+    ai.run()
+    for idioma, T_ in ((otro, T_otro), (lang, T), (otro, T_otro)):
+        ai.session_state['ui_lang'] = idioma
+        ai.run()
+        sin_error(ai, f'Z4 · {idioma}')
+        zm, op = ai.radio(key='zona_modo'), ai.radio(key='origen_puntos')
+        comprobar(zm.value == _vector and op.value == _generar
+                  and control(ai, 'slider', 'cuantos_puntos') is not None
+                  and hay(ai, T_('O dibújalo en el mapa de la derecha',
+                                 'Or draw it on the map on the right')),
+                  f'al pasar a {idioma}, «Tu zona» sigue en «Subir o dibujar un polígono» y '
+                  '«Tus puntos» en «Generar puntos aleatorios»', f'{zm.value!r} · {op.value!r}')
+        # AppTest manda siempre el rótulo del idioma en curso; el navegador, el último que
+        # recibió. Por eso hay que mandarle el rótulo nuevo: si no, al volver al otro
+        # idioma devolvía el viejo y se perdía lo elegido.
+        comprobar(zm.proto.set_value and op.proto.set_value
+                  and zm.proto.raw_value == T_('Subir o dibujar un polígono',
+                                               'Upload or draw a polygon')
+                  and op.proto.raw_value == T_('Generar puntos aleatorios',
+                                               'Generate random points'),
+                  f'y se lo manda al navegador con el rótulo en {idioma}',
+                  f'{zm.proto.set_value} {zm.proto.raw_value!r} · {op.proto.set_value} '
+                  f'{op.proto.raw_value!r}')
 
 
 def guion_anadir(lang):

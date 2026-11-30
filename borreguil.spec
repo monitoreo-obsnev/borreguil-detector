@@ -154,7 +154,7 @@ for name in ('MANUAL.md', 'TUTORIAL.md', 'LICENSE', 'CITATION.cff'):
 
 # Plantilla de datos de campo para quien sube sus puntos (Excel, ejemplo y definiciones),
 # y las imágenes de la pantalla de inicio (foto del borreguil y logos del pie).
-for sub in ('plantilla', 'imagenes'):
+for sub in ('plantilla', 'imagenes', 'textos'):
     for p in (APP_DIR / sub).glob('*'):
         if p.is_file() and not p.name.startswith('.'):
             datas.append((str(p), sub))
