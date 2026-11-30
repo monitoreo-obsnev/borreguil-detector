@@ -291,7 +291,10 @@ def clases_del_mapeo(at):
     import re
     for m in at.markdown:
         v = str(m.value)
-        if 'class="mapa-cifras"' not in v:
+        # (desde el 30-11-2026 hay otra tarjeta igual encima, la de los puntos de la
+        # sesión: la de las muestras es la que lleva el total de muestras)
+        if 'class="mapa-cifras"' not in v or not any(
+                x in v for x in ('Total de muestras', 'Total samples')):
             continue
         out = {}
         for et, n in re.findall(r'<span class="et">(.*?)</span><span class="n">(\d+)</span>',
@@ -1286,7 +1289,7 @@ def guion(lang):
     sin_error(at, 'I')
     _ap = activo(at, 'aplicar_casilla')
     comprobar(_ap is not None and any(p in _ap.label for p in ('Reentrenar ahora',
-                                                               'Retrain now'))
+                                                               'Fine-tune now'))
               and hay(at, T('pulsa el botón de abajo', 'press the button below')),
               'al marcar la casilla con los resultados en pantalla, se ofrece reentrenar '
               'en el momento', _ap.label if _ap is not None else 'sin botón')
@@ -1295,7 +1298,7 @@ def guion(lang):
         inf = at.session_state['iter_history'][-1].get('info') or {}
         comprobar(inf.get('sumado') and inf.get('n_tabla', 0) > 700
                   and hay(at, T('reentrenado sumando tus puntos',
-                                'retrained adding your points')),
+                                'fine-tuned with your points')),
                   'reentrena UN modelo: la tabla de entrenamiento más tus puntos',
                   str({k: inf.get(k) for k in ('mode', 'sumado', 'n_tabla', 'n_pos')}))
         comprobar(activo(at, 'aplicar_casilla') is None,
@@ -1398,7 +1401,7 @@ def guion(lang):
     comprobar(any(T('2 puntos marcados como no borreguil verificado',
                     '2 points marked as verified: not an alpine wet meadow') in m
                   and T('Modelo reentrenado sumando tus puntos',
-                        'Model retrained adding your points') in m for m in msgs_m),
+                        'Model fine-tuned with your points') in m for m in msgs_m),
               'al marcar como no borreguil con la casilla, el aviso dice que ha reentrenado',
               str([m[:120] for m in msgs_m if 'erifi' in m][:3]))
     por_id = {r['ID']: r for r in filas(at)}
@@ -1454,7 +1457,7 @@ def guion(lang):
         inf = at.session_state['iter_history'][-1].get('info') or {}
         comprobar(inf.get('sumado') and inf.get('n_tabla', 0) > 700
                   and any(T('Modelo reentrenado sumando tus puntos',
-                            'Model retrained adding your points') in m for m in msgs_n),
+                            'Model fine-tuned with your points') in m for m in msgs_n),
                   'al volver a marcarla y pulsar, reentrena sumando y lo dice')
     else:
         comprobar(False, 'al volver a marcarla se ofrece reentrenar')
@@ -1676,9 +1679,10 @@ def guion_tabla(lang):
               and [c['categoria'] for c in mod['categorias']] == ['no borreguil', 'húmedo', 'seco'],
               'la matriz de confusión reparte las 21 muestras entre las tres categorías')
     comprobar(mod is not None and mod['validacion']['tipo'] == 'espacial'
-              and hay(at, T(f"Validado por zonas: {mod['validacion']['particiones']} partes",
-                            f"Validated by zones: {mod['validacion']['particiones']} folds")),
-              'la validación se ha hecho por zonas, y se dice',
+              and not hay(at, T('Validado por zonas', 'Validated by zones'))
+              and hay(at, T('Rendimiento:', 'Performance:')),
+              'la validación se ha hecho por zonas; arriba, «Rendimiento:» (sin la línea '
+              '«Validado por zonas…», 30-11-2026)',
               str(mod['validacion']) if mod else 'no')
     _eu = (mod.get('regla') or {}).get('en_umbral') if mod else None
     comprobar(_eu is not None
@@ -1837,9 +1841,6 @@ def guion_tabla(lang):
               str({k: regla[k] for k in ('criterio', 'umbral')}))
     eu = regla['en_umbral']
     comprobar(eu['vp'] + eu['fn'] == n_borr == 13 and eu['vn'] + eu['fp'] == 8
-              and hay(at, T(f"Umbral: {N(regla['umbral'], en)} (el de mayor F1).",
-                            f"Threshold: {N(regla['umbral'], en)} (the one with the highest "
-                            'F1).'))
               and hay(at, f"<b>F1 {N(eu['f1'], en)}</b>")
               and hay(at, T(f"Sensibilidad {N(eu['sensibilidad'], en)}",
                             f"Sensitivity {N(eu['sensibilidad'], en)}"))
@@ -1884,7 +1885,6 @@ def guion_tabla(lang):
               and T('Recomendado', 'Recommended') in (desl.help or '')
               and mod['regla']['criterio'] == 'manual' and mod['regla']['umbral'] == 0.5
               and mod['modelo'] is bosque
-              and hay(at, T('Umbral: 0,500 (puesto a mano).', 'Threshold: 0.500 (set by hand).'))
               and not any(T('algo optimistas', 'somewhat optimistic') in str(c.value)
                           for c in at.caption),
               'a mano aparece el deslizador, en 0.5, y se aplica sin entrenar otra vez',
@@ -2467,9 +2467,9 @@ def _pasos_del_mapa(at, T, en):
     print('  P2 · la zona: un rectángulo de 2 × 2 km por defecto')
     zona = control(at, 'selectbox', 'mrf_zona')
     comprobar(zona is not None and zona.value == 'rect'
-              and list(zona.options) == [T('El rectángulo que ocupan las muestras',
-                                           'The rectangle the samples occupy'),
-                                         T('Un rectángulo que elijo yo', 'A rectangle I choose')],
+              and list(zona.options) == [T('Rectángulo de las muestras',
+                                           'Rectangle of the samples'),
+                                         T('Un rectángulo que eliges tú', 'A rectangle you choose')],
               'se puede elegir un rectángulo propio o el de las muestras',
               str(zona.options) if zona else 'no está')
     comprobar(T('Recomendado para empezar', 'Recommended starting area') in (zona.help or ''),
@@ -3074,7 +3074,8 @@ def _pasos_del_mapa(at, T, en):
     at.run()
     sin_error(at, 'P10b')
     zona = control(at, 'selectbox', 'mrf_zona')
-    comprobar(T('El área de estudio', 'The study area') in zona.options,
+    comprobar(T('Área de estudio (la que elegiste en 1 · Analizar)',
+                'Study area (the one chosen in 1 · Analyse)') in zona.options,
               'con un área de estudio, aparece como zona posible', str(zona.options))
     zona.set_value('area')
     at.run()

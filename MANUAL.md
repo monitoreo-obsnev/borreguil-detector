@@ -1415,7 +1415,7 @@ muestras o las variables, la app avisa de que el modelo es de la tabla anterior
 hasta que vuelvas a entrenar.
 
 **¿Mejoraría con más puntos?** El mínimo y lo recomendado de **1 · Datos** salen de
-Sierra Nevada. Debajo del modelo final, **📈 Calcular la curva con mis puntos** hace
+Sierra Nevada. Debajo del modelo final, **📈 Calcular la curva de rendimiento** hace
 esa curva con **tus** puntos y tu modelo:
 
 1. Repite la validación por zonas del modelo, con las mismas partes.
@@ -1469,9 +1469,9 @@ a entrenar).
 
 | Zona | Cuándo aparece |
 |---|---|
-| **Un rectángulo que elijo yo** | Siempre. Se da el centro (también pinchando en el mapa de debajo) y el ancho y el alto en km |
-| **El rectángulo que ocupan las muestras** | Siempre. Con 100 m de margen |
-| **El área de estudio** | Si la ejecución tenía un área de estudio. Solo se clasifica lo que cae dentro |
+| **Un rectángulo que eliges tú** | Siempre. Se da el centro (también pinchando en el mapa de debajo) y el ancho y el alto en km |
+| **Rectángulo de las muestras** | Siempre. Con 100 m de margen |
+| **Área de estudio (la que elegiste en 1 · Analizar)** | Si la ejecución tenía un área de estudio. Solo se clasifica lo que cae dentro |
 | **Todo lo que cubre la máscara** | Si has subido una máscara |
 
 Antes de lanzarlo, la app dice **cuánta superficie es y cuánto tardará** (y, en

@@ -315,7 +315,9 @@ def test_el_modelo_reentrenado_recuerda_tus_puntos_y_la_vez_siguiente_los_suma()
     rows2 = _lejos(etiquetar(puntos(60, semilla=2), n_si=10, n_no=10))
     _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
                            entrenamiento=tabla())
-    assert info2['n_previos'] == 20 and info2['n_tabla'] == 220, info2['n_tabla']
+    # 200 de la tabla, 20 tuyos de otras veces y 20 de ahora (cada grupo, por su lado)
+    assert info2['n_previos'] == 20 and info2['n_tabla'] == 200, info2['n_tabla']
+    assert info2['n_previos_si'] == 10 and info2['n_previos_cambiados'] == 0
     assert info2['n_train'] == 240
     b2 = info2['model_bundle']
     assert len(b2['puntos_usuario']) == 40
@@ -333,7 +335,8 @@ def test_un_punto_nuevo_en_el_sitio_de_uno_guardado_manda_el_nuevo():
     rows2.append(dict(antes, ID='otra_vez', Borreguil='no'))   # lo mismo, ahora «no»
     _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
                            entrenamiento=tabla())
-    assert info2['n_previos'] == 19
+    assert info2['n_previos'] == 19 and info2['n_previos_cambiados'] == 1
+    assert info2['n_tabla_quitados'] == 0          # el cambiado no es de la tabla
     guardados = info2['model_bundle']['puntos_usuario']
     assert len(guardados) == 40
     assert [q['borreguil'] for q in guardados if q['ID'] == 'otra_vez'] == ['no']
@@ -341,6 +344,27 @@ def test_un_punto_nuevo_en_el_sitio_de_uno_guardado_manda_el_nuevo():
     en_el_sitio = [q['borreguil'] for q in guardados
                    if abs(q['lon'] - antes['lon']) < 1e-9 and abs(q['lat'] - antes['lat']) < 1e-9]
     assert en_el_sitio == ['no'], en_el_sitio
+
+
+def test_guardado_con_el_nombre_de_tu_zona_la_tabla_sigue_siendo_la_de_sierra_nevada():
+    """Al guardarlo, la app le pone el nombre de tu zona (training_zone); al reentrenarlo
+    otra vez, la tabla se sigue llamando por su zona y el modelo, por el tuyo."""
+    rows1 = etiquetar(puntos(60, semilla=1), n_si=10, n_no=10)
+    _, info1 = bp.train_rf(rows1, default_model_path=CON_SENAL, propio=True,
+                           entrenamiento=tabla())
+    assert info1['zona_tabla'] == 'Sierra Nevada (prueba)'
+    b1 = dict(info1['model_bundle'])
+    b1['training_zone'] = 'Picos de Europa'          # como «Guardar en la app»
+    ruta = TMP / 'picos_de_europa.joblib'
+    bp.save_model_bundle(b1, ruta)
+    rows2 = _lejos(etiquetar(puntos(60, semilla=2), n_si=10, n_no=10))
+    _, info2 = bp.train_rf(rows2, default_model_path=str(ruta), propio=True,
+                           entrenamiento=tabla())
+    assert info2['zona_tabla'] == 'Sierra Nevada (prueba)', info2['zona_tabla']
+    assert info2['zona_partida'] == 'Picos de Europa'
+    b2 = info2['model_bundle']
+    assert b2['training_zone'] == 'Picos de Europa + tus puntos'
+    assert b2['zona_tabla'] == 'Sierra Nevada (prueba)'
 
 
 def test_sin_puntos_nuevos_reentrena_con_los_guardados():

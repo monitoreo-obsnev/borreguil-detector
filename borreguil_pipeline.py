@@ -2946,13 +2946,17 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
     Si el modelo de partida ya se había reentrenado con puntos de quien usa la app y se
     guardó, trae esos puntos dentro ('puntos_usuario', 30-11-2026): se suman a la tabla
     (si uno está en el mismo sitio que uno de la sesión, vale el de la sesión) y el
-    modelo nuevo los guarda también, con los de esta sesión."""
+    modelo nuevo los guarda también, con los de esta sesión.
+
+    La zona de la tabla ('zona_tabla', p. ej. Sierra Nevada) va dentro del modelo: al
+    guardarlo se le pone el nombre de tu zona, pero la tabla sigue siendo la misma."""
     lab = [i for i, r in enumerate(rows)
            if not _es_si(r.get('Duda')) and _txt(r.get('Borreguil')).lower() in ('si', 'no')]
     b_partida = (info_p or {}).get('model_bundle') or {}
     zona = (info_p or {}).get('training_zone') or 'Sierra Nevada'
     while zona.endswith(SUFIJO_TUS_PUNTOS):
         zona = zona[:-len(SUFIJO_TUS_PUNTOS)]
+    zona_tabla = b_partida.get('zona_tabla') or zona
     previos = [dict(q) for q in (b_partida.get('puntos_usuario') or [])
                if q.get('borreguil') in ('si', 'no')]
     if not lab and not previos:
@@ -2970,7 +2974,9 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
         D = np.zeros((len(t_ok), 0))
     dmin = D.min(axis=1) if D.size else np.full(len(t_ok), np.inf)
     t_usa = [t for t, d in zip(t_ok, dmin) if d >= CERCA_M]
-    n_quitados = len(t_ok) - len(t_usa)
+    _ids_previos = {id(q) for q in previos}
+    n_quitados = sum(1 for t, d in zip(t_ok, dmin)
+                     if d < CERCA_M and id(t) not in _ids_previos)
 
     y_t = np.array([1 if t['borreguil'] == 'si' else 0 for t in t_usa], dtype=np.int8)
     y_s = np.array([1 if _txt(rows[i].get('Borreguil')).lower() == 'si' else 0 for i in lab],
@@ -2989,11 +2995,14 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
         return A
 
     n_si_s, n_no_s = int(y_s.sum()), int(len(y_s) - y_s.sum())
-    previos_usados = [t for t in t_usa if any(t is q for q in previos)]
-    print(f'  → Reentrenando con {len(t_usa)} puntos de {zona.split(" (")[0]} '
-          f'({int(y_t.sum())} borreguiles'
-          + (f'; {len(previos_usados)} tuyos de otras veces' if previos_usados else '')
-          + f') + {len(lab)} tuyos ({n_si_s} borreguiles, '
+    previos_usados = [t for t in t_usa if id(t) in _ids_previos]
+    n_prev = len(previos_usados)
+    n_prev_si = sum(1 for t in previos_usados if t['borreguil'] == 'si')
+    n_tab, n_tab_si = len(t_usa) - n_prev, int(y_t.sum()) - n_prev_si
+    print(f'  → Reentrenando con {n_tab} puntos de {zona_tabla.split(" (")[0]} '
+          f'({n_tab_si} borreguiles)'
+          + (f' + {n_prev} tuyos de otras veces ({n_prev_si} borreguiles)' if n_prev else '')
+          + f' + {len(lab)} tuyos ({n_si_s} borreguiles, '
           f'{n_no_s} no)' + (f'; {n_quitados} de la tabla coinciden con tuyos'
                              if n_quitados else ''))
     clf = _rf_sierra_nevada().fit(imputa(X), y)
@@ -3037,14 +3046,17 @@ def _entrenar_sumando(rows, tabla, feats, proba_p, info_p, y_campo, cv_arboles=1
               'n_negatives': int(len(y) - y.sum()), 'auc_groupkfold': auc_cv,
               'ref_stats': b_partida.get('ref_stats') if info_p else None,
               'imagenes': b_partida.get('imagenes', 'esri'),
+              'zona_tabla': zona_tabla,
               'puntos_usuario': guardar}
     info = {'mode': 'trained', 'sumado': True, 'model_bundle': bundle,
             'evaluacion': ev, 'comparacion': None, 'zona_partida': zona,
             'auc': auc_cv if auc_cv is not None else float('nan'), 'cv': cv_label,
             'n_train': int(len(y)), 'n_pos': n_si_s, 'n_neg': n_no_s,
-            'n_tabla': len(t_usa), 'n_tabla_si': int(y_t.sum()),
-            'n_tabla_no': int(len(y_t) - y_t.sum()), 'n_tabla_quitados': n_quitados,
-            'n_previos': len(previos_usados), 'n_guardados': len(guardar)}
+            'zona_tabla': zona_tabla,
+            'n_tabla': n_tab, 'n_tabla_si': n_tab_si, 'n_tabla_no': n_tab - n_tab_si,
+            'n_tabla_quitados': n_quitados,
+            'n_previos': n_prev, 'n_previos_si': n_prev_si,
+            'n_previos_cambiados': len(previos) - n_prev, 'n_guardados': len(guardar)}
     return proba, info
 
 

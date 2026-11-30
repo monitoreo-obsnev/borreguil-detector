@@ -124,7 +124,8 @@ for name in MODULOS_APP:
 # reentrenarlo sumando los puntos de quien usa la app.
 for pattern in ('*.joblib', 'lagunas_sierra_nevada.kml', 'cauces_sierra_nevada.geojson',
                 'areas_deciles.csv',
-                'entrenamiento_sierra_nevada.csv'):
+                'entrenamiento_sierra_nevada.csv',
+                'entrenamiento_sierra_nevada_pnoa.csv'):
     for p in APP_DIR.glob(pattern):
         # Los ficheros «._algo» son restos de macOS (AppleDouble), no modelos:
         # empaquetarlos los haria aparecer en el desplegable del ejecutable.

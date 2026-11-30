@@ -1258,6 +1258,34 @@ def barrido_umbral(p_borr, es_borr, umbrales=UMBRALES):
     return [_binarias(p_borr, es_borr, u) for u in umbrales]
 
 
+def umbral_por_parte(mod):
+    """El umbral de «¿borreguil o no?» que mejor funciona en cada parte de la validación
+    (30-11-2026, la autora: «el threshold para cada uno»), con el criterio de la regla del
+    modelo (F1 o TSS; con uno puesto a mano, el de mayor F1). {parte: umbral}, o {} si el
+    modelo no tiene «no borreguil». Una parte con una sola de las dos clases no tiene
+    umbral (None)."""
+    import numpy as np
+    v = mod.get('_validacion')
+    if not v or CODIGO_AUSENCIA not in set(int(c) for c in v['presentes']):
+        return {}
+    y = np.asarray(v['y'], dtype=int)
+    es_borr = y != CODIGO_AUSENCIA
+    p_borr = np.asarray(v['p_borr'], dtype=np.float32)
+    parte = np.asarray(v['parte'], dtype=int)
+    criterio = (mod.get('regla') or {}).get('criterio') or CRITERIO_DEFECTO
+    if criterio not in ('f1', 'tss'):
+        criterio = 'f1'
+    salida = {}
+    for k in sorted(set(int(x) for x in parte)):
+        m = parte == k
+        if es_borr[m].all() or not es_borr[m].any():
+            salida[k] = None
+        else:
+            salida[k] = float(elegir_umbral(barrido_umbral(p_borr[m], es_borr[m]),
+                                            criterio)['umbral'])
+    return salida
+
+
 def elegir_umbral(barrido, criterio=CRITERIO_DEFECTO):
     """La fila del barrido con el mejor `criterio` ('tss' o 'f1').
 

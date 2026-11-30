@@ -213,12 +213,18 @@ def _es_sin_radar(info):
                            + str(info.get('zona_partida', ''))).lower()
 
 
+TABLA_ENTRENAMIENTO_PNOA = 'entrenamiento_sierra_nevada_pnoa.csv'
+
+
 @st.cache_resource(show_spinner=False)
-def tabla_entrenamiento():
+def tabla_entrenamiento(foto='esri'):
     """Los puntos con los que se entrenó el modelo de Sierra Nevada (796, con sus
     variables), o None si la tabla no está. Sirven para verlos en el mapa y para
-    reentrenar el modelo sumando los puntos de quien usa la app. No se modifican."""
-    p = APP_DIR / bp.TABLA_ENTRENAMIENTO
+    reentrenar el modelo sumando los puntos de quien usa la app. No se modifican.
+    `foto`: con 'pnoa', la misma tabla con las variables de la foto aérea medidas en el
+    PNOA (30-11-2026): la de los modelos del PNOA, para que al reentrenarlos todos los
+    puntos estén medidos en la misma foto."""
+    p = APP_DIR / (TABLA_ENTRENAMIENTO_PNOA if foto == 'pnoa' else bp.TABLA_ENTRENAMIENTO)
     try:
         return bp.leer_tabla_entrenamiento(p) if p.exists() else None
     except Exception:
@@ -922,7 +928,7 @@ def render_docs(con_sugerencias=True):
         'probaron otras proporciones. En **3 · Hacer el mapa → 1 · Datos** la app te dice '
         'dónde estás en esta curva y cuántos borreguiles y ausencias te faltan.\n\n'
         'En tu zona, lo que vale es la curva con **tus** puntos: en **3 · Hacer el mapa → '
-        '3 · Modelo**, después de entrenar, **📈 Calcular la curva con mis puntos** repite '
+        '3 · Modelo**, después de entrenar, **📈 Calcular la curva de rendimiento** repite '
         'la validación del modelo aprendiendo con el 25, el 50 y el 75 % de tus puntos. Si '
         'de la mitad a todos (el doble) el acierto todavía sube, más puntos mejorarán el '
         'mapa; si ya casi no sube, más puntos parecidos apenas lo cambiarán.',
@@ -956,7 +962,7 @@ def render_docs(con_sugerencias=True):
         'you where you are on this curve and how many alpine wet meadows and absences you '
         'still need.\n\n'
         'In your area, what counts is the curve with **your** points: under **3 · Make the '
-        'map → 3 · Model**, after training, **📈 Compute the curve with my points** repeats '
+        'map → 3 · Model**, after training, **📈 Compute the performance curve** repeats '
         "the model's validation learning from 25, 50 and 75 % of your points. If accuracy "
         'still rises from half of them to all (twice as many), more points will improve the '
         'map; if it has almost stopped rising, more similar points will hardly change it.'))
@@ -987,7 +993,7 @@ def render_docs(con_sugerencias=True):
         '(con quién revisa, su perfil y la certidumbre) y revisa su tipo; en **Mapa de '
         'los puntos** puedes añadir puntos pinchando. Descarga Excel, CSV o '
         '`puntos.geojson` en **Descargas**.\n'
-        '5. *(Opcional)* si tienes puntos de campo de tu zona, marca **«Añadir mis puntos a los del modelo y volver a entrenarlo»**: '
+        '5. *(Opcional)* si tienes puntos de campo de tu zona, marca **«Reentrenar el modelo con mis puntos»**: '
         'la app vuelve a entrenar el modelo con sus 769 puntos de Sierra Nevada y los '
         'tuyos juntos, y te dice cuánto acierta en tus puntos.\n'
         f'6. En **3 · Hacer el mapa**, con tus puntos revisados (mínimo unos {_mn}, con '
@@ -1005,7 +1011,7 @@ def render_docs(con_sugerencias=True):
         '(who is reviewing, their profile and how certain you are) and review their type; '
         'on the **Results** map you can add points by clicking. Download Excel, CSV or '
         '`puntos.geojson` under **Downloads**.\n'
-        '5. *(Optional)* if you have field points from your area, tick **"Add my points to the model\'s and retrain it"**: '
+        '5. *(Optional)* if you have field points from your area, tick **"Fine-tune the model with my points"**: '
         'the app retrains the model with its 769 Sierra Nevada points and yours '
         'together, and tells you how well it does on your points.\n'
         f'6. Under **3 · Make the map**, with your reviewed points (at least {_mn}, '
@@ -1019,6 +1025,14 @@ def render_docs(con_sugerencias=True):
 
 
 # ---- Qué modelo ha dado la probabilidad y cuánto acierta con los puntos de campo ----
+def _frase_con_partes(inicio, y, partes):
+    """«inicio a, b y c.» con las partes que no están vacías."""
+    partes = [x for x in partes if x]
+    if len(partes) > 1:
+        return inicio + ', '.join(partes[:-1]) + y + partes[-1] + '.'
+    return inicio + ''.join(partes) + '.'
+
+
 def _zona_partida(info):
     z = (info or {}).get('training_zone')
     if not z or z == 'usuario':
@@ -1250,30 +1264,46 @@ def mostrar_modelo(info, threshold, casilla=None):
         _n_t, _n_s = info.get('n_tabla', 0), info.get('n_pos', 0) + info.get('n_neg', 0)
         _q = info.get('n_tabla_quitados', 0)
         _nm = _nombre_partida(info)
+        # La tabla es siempre la de Sierra Nevada, aunque el modelo de partida sea uno
+        # guardado con el nombre de tu zona (30-11-2026)
+        zt = str(info.get('zona_tabla') or z).split(' (')[0]
+        _np, _np_si = info.get('n_previos') or 0, info.get('n_previos_si') or 0
+        _np_c = info.get('n_previos_cambiados') or 0
         st.markdown(pick(
             f'«{_nm}»' + (' (versión sin radar)' if sr else '')
             + ' reentrenado sumando tus puntos. ',
             f'"{_nm}"' + (' (version without radar)' if sr else '')
-            + ' retrained adding your points. ') + pick(
-            f'Un solo modelo con todos los puntos: {_n_t} de {z} '
-            f'({info.get("n_tabla_si", 0)} borreguiles y {info.get("n_tabla_no", 0)} no) y '
-            f'{_n_s} tuyos ({info.get("n_pos", 0)} borreguiles y {info.get("n_neg", 0)} '
-            'ausencias).'
-            + (f' {_q} de los de {z} estaban en el mismo sitio que alguno tuyo: cuenta el '
-               'tuyo.' if _q else ''),
-            f'A single model with all the points: {_n_t} from {z} '
-            f'({info.get("n_tabla_si", 0)} alpine wet meadows and {info.get("n_tabla_no", 0)} '
-            'not) '
-            f'and {_n_s} of yours ({info.get("n_pos", 0)} alpine wet meadows and '
-            f'{info.get("n_neg", 0)} absences).'
-            + (f' {_q} of the {z} ones were at the same place as one of yours: yours '
-               'counts.' if _q else '')))
+            + ' fine-tuned with your points. ') + pick(
+            _frase_con_partes('Un solo modelo con todos los puntos: ', ' y ', [
+                f'{_n_t} de {zt} ({info.get("n_tabla_si", 0)} borreguiles y '
+                f'{info.get("n_tabla_no", 0)} no)',
+                (f'{_np} tuyos de otras veces, que guarda el modelo ({_np_si} borreguiles '
+                 f'y {_np - _np_si} ausencias)') if _np else '',
+                (f'{_n_s} tuyos{" de ahora" if _np else ""} ({info.get("n_pos", 0)} '
+                 f'borreguiles y {info.get("n_neg", 0)} ausencias)')
+                if _n_s or not _np else ''])
+            + (f' {_q} de los de {zt} estaban en el mismo sitio que alguno tuyo: cuenta el '
+               'tuyo.' if _q else '')
+            + (f' {_np_c} de los de otras veces estaban en el mismo sitio que uno de ahora: '
+               'cuenta el de ahora.' if _np_c else ''),
+            _frase_con_partes('A single model with all the points: ', ' and ', [
+                f'{_n_t} from {zt} ({info.get("n_tabla_si", 0)} alpine wet meadows and '
+                f'{info.get("n_tabla_no", 0)} not)',
+                (f'{_np} of yours from earlier times, which the model keeps ({_np_si} '
+                 f'alpine wet meadows and {_np - _np_si} absences)') if _np else '',
+                (f'{_n_s} of yours{" from now" if _np else ""} ({info.get("n_pos", 0)} '
+                 f'alpine wet meadows and {info.get("n_neg", 0)} absences)')
+                if _n_s or not _np else ''])
+            + (f' {_q} of the {zt} ones were at the same place as one of yours: yours '
+               'counts.' if _q else '')
+            + (f' {_np_c} of the earlier ones were at the same place as one from now: the '
+               'one from now counts.' if _np_c else '')))
     elif modo == 'pretrained' and motivo == 'sin_puntos':
         st.warning(titulo + '. ' + pick(
-            'Has marcado «Añadir mis puntos a los del modelo», pero ninguno de tus puntos '
+            'Has marcado «Reentrenar el modelo con mis puntos», pero ninguno de tus puntos '
             'dice si es borreguil o no: se usa el modelo tal cual. Verifica puntos en la '
             'pantalla «2 · Revisar» o añádelos pinchando en el mapa de Resultados.',
-            'You ticked "Add my points to the model\'s", but none of your points says '
+            'You ticked "Fine-tune the model with my points", but none of your points says '
             'whether it is an alpine wet meadow: the model is used as it is. Verify points in the '
             '"2 · Review" screen or add them by clicking on the Results map.'))
     elif modo == 'pretrained':
@@ -1305,17 +1335,17 @@ def mostrar_modelo(info, threshold, casilla=None):
             # La casilla está marcada pero el modelo aún no se ha reentrenado: el
             # botón para hacerlo va justo debajo.
             st.markdown(pick(
-                f'El de partida ({_z_es}). Has marcado «Añadir mis puntos a los del modelo y '
-                'volver a entrenarlo»: pulsa el botón de abajo para reentrenarlo ahora.',
-                f'The starting one ({_z_en}). You ticked "Add my points to the model\'s and '
-                'retrain it": press the button below to retrain it now.'))
+                f'El de partida ({_z_es}). Has marcado «Reentrenar el modelo '
+                'con mis puntos»: pulsa el botón de abajo para reentrenarlo ahora.',
+                f'The starting one ({_z_en}). You ticked \"Fine-tune the model '
+                'with my points\": press the button below to retrain it now.'))
         elif casilla == 'sin_puntos':
             st.markdown(pick(
-                f'El de partida ({_z_es}). Has marcado «Añadir mis puntos a los del modelo y '
-                'volver a entrenarlo», pero ninguno de tus puntos dice todavía si es borreguil o '
+                f'El de partida ({_z_es}). Has marcado «Reentrenar el modelo '
+                'con mis puntos», pero ninguno de tus puntos dice todavía si es borreguil o '
                 'no. Revisa puntos en «2 · Revisar» o añádelos pinchando en el mapa.',
-                f'The starting one ({_z_en}). You ticked "Add my points to the model\'s and '
-                'retrain it", but none of your points says yet whether it is an alpine wet meadow. '
+                f'The starting one ({_z_en}). You ticked \"Fine-tune the model '
+                'with my points\", but none of your points says yet whether it is an alpine wet meadow. '
                 'Review points in "2 · Review" or add them by clicking on the map.'))
         else:
             st.markdown(pick(
@@ -2811,6 +2841,25 @@ export default function(component) {
 """
 
 
+def _revisar_mal_clasificada(mal):
+    """Al pinchar una muestra mal clasificada (3 · Modelo): queda elegida en la tabla de
+    «2 · Revisar», que enseña su mapa, y se pasa a esa pantalla (la autora, 30-11-2026:
+    «que pinches y te lleve al mapa»)."""
+    try:
+        filas = st.session_state['mrf_tabla_mal']['selection']['rows']
+    except (KeyError, TypeError):
+        return
+    if not filas or not (0 <= filas[0] < len(mal)):
+        return
+    indice = mal[filas[0]].get('indice')
+    if indice is None:
+        return
+    st.session_state['results_table'] = {
+        'selection': {'rows': [int(indice)], 'columns': [], 'cells': []}}
+    st.session_state['pantalla'] = 'revisar'
+    st.session_state['_subir_a'] = ''
+
+
 def _subir_si_hace_falta():
     """Si un botón «Siguiente» lo ha pedido, sube la página (una sola vez)."""
     destino = st.session_state.pop('_subir_a', None)
@@ -3863,15 +3912,15 @@ with col_panel, st.container(key='panel_analizar'):
             value=False, disabled=(f_truth is None),
             help=ayuda('ayuda_no_mostrar_estos_puntos_en', 
                 'Con la casilla o sin ella, tus puntos ya verificados sirven igual para medir '
-                'cuánto acierta el modelo (y, si marcas «Añadir mis puntos a los del modelo y '
-                'volver a entrenarlo», para entrenarlo). Marcada, además no salen en el mapa, la '
+                'cuánto acierta el modelo (y, si marcas «Reentrenar el modelo '
+                'con mis puntos», para entrenarlo). Marcada, además no salen en el mapa, la '
                 'tabla ni las descargas: solo verás los puntos que estás revisando. Útil '
                 'cuando subes muchos borreguiles verificados y no quieres que tapen el '
                 'resultado. Los puntos tuyos que caigan a menos de 20 m de uno verificado sí '
                 'se marcan como verificados y se muestran.',
                 'Ticked or not, your already verified points are still used to measure how '
-                'accurate the model is (and to train it, if you tick "Add my points to the '
-                'model\'s and retrain it"). When ticked, they are also hidden from the map, table '
+                'accurate the model is (and to train it, if you tick \"Fine-tune the model with '
+                'my points\"). When ticked, they are also hidden from the map, table '
                 'and downloads, so you only see the points you are reviewing. Useful when you '
                 'upload many verified alpine wet meadows and do not want them to crowd out the '
                 'result. Any of your points within 20 m of a verified one are still marked as '
@@ -3941,6 +3990,34 @@ with col_panel, st.container(key='panel_analizar'):
                             + ('' if _sr is None else ' With Microsoft Planetary Computer its '
                                'version trained without radar is used' + ('' if _auc_sr is None
                                else f' (AUC {_n3(_auc_sr)})') + '.')))
+                    elif _mb.get('puntos_usuario'):
+                        # Uno que guardaste reentrenado (30-11-2026): con qué puntos y que
+                        # los guarda para la próxima vez
+                        _pu = _mb['puntos_usuario']
+                        _pu_si = sum(1 for q in _pu if q.get('borreguil') == 'si')
+                        _zt = str(_mb.get('zona_tabla') or 'Sierra Nevada').split(' (')[0]
+                        _n_tb = max(0, int(_n_m or 0) - len(_pu))
+                        _auc_u = _mb.get('auc_groupkfold')
+                        _es_pnoa = _mb.get('imagenes') == 'pnoa'
+                        st.caption(i18n.pick(
+                            f'Reentrenado con tus puntos: {_n_tb} de {_zt} y {len(_pu)} tuyos '
+                            f'({_pu_si} borreguiles y {len(_pu) - _pu_si} ausencias), que '
+                            'guarda para la próxima vez.'
+                            + (f' AUC {_n3(_auc_u)} en tus puntos (validación por zonas).'
+                               if _auc_u is not None else '')
+                            + (' Usa la foto del PNOA: solo sirve en España.' if _es_pnoa
+                               else '')
+                            + ' Si lo vuelves a reentrenar, tus puntos de ahora se suman a '
+                              'los que guarda.',
+                            f'Fine-tuned with your points: {_n_tb} from {_zt} and {len(_pu)} '
+                            f'of yours ({_pu_si} alpine wet meadows and {len(_pu) - _pu_si} '
+                            'absences), which it keeps for next time.'
+                            + (f' AUC {_n3(_auc_u)} on your points (validation by areas).'
+                               if _auc_u is not None else '')
+                            + (' It uses the PNOA photo: it only works in Spain.' if _es_pnoa
+                               else '')
+                            + ' If you fine-tune it again, your new points are added to the '
+                              'ones it keeps.'))
                     else:
                         st.caption(i18n.pick(
                         (f'Modelo entrenado con {_n_m} puntos de {_zona_m}. ' if _n_m else
@@ -3994,7 +4071,7 @@ with col_panel, st.container(key='panel_analizar'):
         # etiquetas de campo (con ellas se mide cuánto acierta). Entrenar uno propio es
         # una decisión de quien usa la app, no algo que pase solo al subir 15 borreguiles.
         st.checkbox(
-            i18n.pick('Añadir mis puntos a los del modelo y volver a entrenarlo', "Add my points to the model's and retrain it"),
+            i18n.pick('Reentrenar el modelo con mis puntos', 'Fine-tune the model with my points'),
             value=False, key='entrenar_propio',
             help=ayuda('ayuda_entrenar_propio', 
                 'Sin marcar, la app usa el modelo de arriba tal cual y, si tus puntos traen '
@@ -4003,14 +4080,18 @@ with col_panel, st.container(key='panel_analizar'):
                 'con etiqueta: los de campo, los que verificas en «Revisar» y los que añades '
                 'pinchando en el mapa. Es un solo modelo con todos los puntos, y la app te dice '
                 'cuánto acierta en los tuyos (validación por zonas). Se aplica al analizar y al '
-                'verificar o añadir puntos; no hace falta volver a analizar.',
+                'verificar o añadir puntos; no hace falta volver a analizar. Si el modelo de '
+                'arriba es uno que guardaste reentrenado, también suma los puntos con los que '
+                'lo reentrenaste: así lo vas mejorando de una vez para otra.',
                 'Unticked, the app uses the model above as it is and, if your points have field '
                 'labels, tells you how many it gets right. Ticked, the app retrains it with the '
                 '769 Sierra Nevada points it was built on PLUS all your labelled points: field '
                 'points, points you verify in "2 · Review" and points you add by clicking on the '
                 'map. The result is a single model trained on all the points, and the app tells '
                 'you how accurate it is on yours (spatial validation). It takes effect when you '
-                'analyse and whenever you verify or add points; you do not need to analyse again.'))
+                'analyse and whenever you verify or add points; you do not need to analyse again. '
+                'If the model above is one you saved after fine-tuning it, the points you used '
+                'then are added too: this way you keep improving it from one time to the next.'))
 
         # El umbral es el corte del modelo: va en esta tarjeta, «Modelo» (27-11-2026).
         st.html('<hr class="separador">')
@@ -5591,7 +5672,7 @@ with col_principal:
                 st.session_state.radar_leido)
             proba, info = bp.train_rf(rows, default_model_path=_smp,
                                       propio=bool(st.session_state.get('entrenar_propio')),
-                                      entrenamiento=tabla_entrenamiento())
+                                      entrenamiento=tabla_entrenamiento(foto_del_modelo(_smp)))
             if proba is not None:
                 for i, r in enumerate(rows):
                     r['rf_proba'] = float(proba[i])
@@ -5818,7 +5899,7 @@ with pant_resultados:
             la sesión al día. Devuelve la información del modelo usado."""
             info2 = bp.run_rf_and_decide(rows2, threshold=threshold,
                                          default_model_path=MODEL_PATH, propio=_propio,
-                                         entrenamiento=tabla_entrenamiento())
+                                         entrenamiento=tabla_entrenamiento(foto_del_modelo(MODEL_PATH)))
             for r in rows2:
                 if (r.get('ID') in new_base
                         and bp._txt(r.get('Duda')).lower() != 'si'):
@@ -6227,7 +6308,8 @@ with pant_resultados:
         _zm = _nombre_partida(_im)
         if _sumado:
             _tit_m = i18n.pick(f'{_zm} + tus puntos', f'{_zm} + your points')
-            _n_m = (_im.get('n_tabla') or 0) + (_im.get('n_pos') or 0) + (_im.get('n_neg') or 0)
+            _n_m = ((_im.get('n_tabla') or 0) + (_im.get('n_previos') or 0)
+                    + (_im.get('n_pos') or 0) + (_im.get('n_neg') or 0))
             _auc_m = _im.get('auc')
         elif _im.get('mode') == 'trained':
             _tit_m = i18n.pick('Tus puntos', 'Your points')
@@ -6288,20 +6370,20 @@ with pant_resultados:
                     'If you tick or untick the box to add your points with results on screen, '
                     'the change is applied without analysing again:'))
                 if st.button(
-                        i18n.pick(f'Reentrenar ahora sumando mis {_n_etq} puntos',
-                                  f'Retrain now adding my {_n_etq} points') if not _sumado
+                        i18n.pick(f'Reentrenar ahora con mis {_n_etq} puntos',
+                                  f'Fine-tune now with my {_n_etq} points') if not _sumado
                         else i18n.pick('Volver al modelo de partida, sin mis puntos',
                                        'Back to the starting model, without my points'),
                         type='primary', key='aplicar_casilla', width='content',
                         disabled=not (_pendiente and (_n_etq or not _propio))):
-                    with st.spinner(i18n.pick('Reentrenando…', 'Retraining…') if _propio
+                    with st.spinner(i18n.pick('Reentrenando…', 'Fine-tuning…') if _propio
                                     else i18n.pick('Calculando…', 'Computing…')):
                         _inf = _recalcular_y_guardar(
                             [dict(r) for r in rows], set(base_truth_ids),
                             'sumar tus puntos' if _propio else 'modelo de partida', 0)
                     st.session_state['_msg_modelo'] = (
                         i18n.pick('Modelo reentrenado sumando tus puntos.',
-                                  'Model retrained adding your points.')
+                                  'Model fine-tuned with your points.')
                         if (_inf or {}).get('sumado') else
                         i18n.pick('Probabilidades calculadas de nuevo con el modelo de '
                                   'partida, sin tus puntos.',
@@ -7788,7 +7870,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 _espera = (i18n.pick('Guardando y reentrenando…', 'Saving and retraining…')
                            if _propio else i18n.pick('Guardando…', 'Saving…'))
                 _reentrenado = i18n.pick(' Modelo reentrenado sumando tus puntos.',
-                                         ' Model retrained adding your points.')
+                                         ' Model fine-tuned with your points.')
                 colL, colR = st.columns([0.64, 0.36], gap='medium')
                 with colL:
                     # El nombre del punto y la frase de su resultado (la demo)
@@ -8115,8 +8197,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             type='primary', key='rev_guardar', width='stretch')
                         ayuda_q('q_rev_guardar',
                                 'Guarda a la vez si es borreguil, la certidumbre, quién revisa '
-                                'y el tipo. Si has marcado «Añadir mis puntos a los del modelo y '
-                                'volver a entrenarlo» (en el panel de Analizar, en «Modelo») y cambia '
+                                'y el tipo. Si has marcado «Reentrenar el modelo '
+                                'con mis puntos» (en el panel de Analizar, en «Modelo») y cambia '
                                 'el sí o el no, el modelo se reentrena.',
                                 'Saves everything at once: whether it is an alpine wet meadow, the '
                                 'certainty, the reviewer and the type. If you ticked "Add my '
@@ -8633,16 +8715,18 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             _puede_guardar = bool(bundle) and _info_ult.get('mode') == 'trained'
             with _dl2, st.container(key='res_tarjeta_guardar', gap='small'):
                 st.markdown('<span class="res-t">' + i18n.pick(
-                    'Guardar el modelo reentrenado', 'Save the retrained model')
+                    'Guardar el modelo reentrenado', 'Save the fine-tuned model')
                     + '</span>', unsafe_allow_html=True)
                 # Mensaje PERSISTENTE: sobrevive al st.rerun que sigue a guardar.
                 if _saved_msg:
                     st.success(_saved_msg)
                 st.caption(i18n.pick(
-                    'Solo si has sumado tus puntos al modelo. Lo podrás elegir otro día en '
-                    '«Modelo».',
-                    'Only if you have added your points to the model. You will be able to '
-                    'choose it another day in "Model".'))
+                    'Solo si has reentrenado el modelo con tus puntos. Lo podrás elegir otro '
+                    'día en «Modelo», y guarda también tus puntos: si lo vuelves a reentrenar, '
+                    'se suman a los nuevos.',
+                    'Only if you have fine-tuned the model with your points. You will be able '
+                    'to choose it another day in "Model", and it also keeps your points: if you '
+                    'fine-tune it again, they are added to the new ones.'))
                 # Con el nombre del área de estudio, sin sufijos largos tipo «, Comarca
                 # de…, Andalucía, España»
                 _si = st.session_state.get('study_info') or {}
@@ -9279,7 +9363,8 @@ _CSS_MAPA = '''
 .mapa-cifras .tot .et{color:#AEB6BE}.mapa-cifras .tot .n{color:#F5F7F8}
 /* El F1 grande */
 .mapa-f1{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;font-size:13px;color:#CDD3D9}
-.mapa-f1 b{font-family:Montserrat,Inter,sans-serif;font-size:30px;font-weight:700;color:#7CC496}
+.mapa-f1 b{font-family:Montserrat,Inter,sans-serif;font-size:20px;font-weight:700;color:#7CC496}
+.mapa-rend{font-size:14px;font-weight:600;color:#ECEFF1;margin-bottom:2px}
 /* Los avisos con los colores de la demo */
 .st-key-mapa_pantalla [data-testid="stAlertContainer"]{border-radius:12px;color:#CDD3D9}
 .st-key-mapa_pantalla [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){
@@ -11180,9 +11265,14 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'Recommended: "Square root", the usual choice for classification. With '
                             '"All", '
                             'the trees end up very similar and the result is usually worse.'))
+                    # Lo de compensar las categorías, junto y abajo, en la misma fila (la
+                    # autora, 30-11-2026): a la derecha «Balancear el número de muestras»
+                    # (antes «Si unas categorías tienen muchas más muestras») y a su lado el
+                    # tope, con un nombre más corto.
+                    _pa, _pb = st.columns(2)
                     _p_bal = _pb.selectbox(
-                        i18n.pick('Si unas categorías tienen muchas más muestras',
-                                  'If some categories have many more samples'),
+                        i18n.pick('Balancear el número de muestras',
+                                  'Balance the number of samples'),
                         list(mr.ESTRATEGIAS), key='mrf_p_balance',
                         format_func=lambda o: _est_txt[o],
                         help=ayuda('ayuda_mrf_p_balance', 
@@ -11208,23 +11298,24 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'samples.\n\n'
                             'No artificial samples are ever created, and validation always uses '
                             'all the samples.'))
-                    _p_razon = st.number_input(
-                        i18n.pick('Como mucho, cuántas veces la categoría más escasa (si usas '
-                                  'menos muestras de las abundantes)',
-                                  'At most, how many times the size of the scarcest category '
-                                  '(if you use fewer samples of the abundant ones)'),
+                    _p_razon = _pa.number_input(
+                        i18n.pick('Proporción máxima (× la más escasa)',
+                                  'Maximum ratio (× the scarcest)'),
                         1.0, 10.0, mr.RAZON_MAXIMA, 0.5, key='mrf_p_razon',
-                        disabled=_p_bal not in ('submuestreo', 'ambas'), width=200,
-                        help=ayuda('ayuda_mrf_p_razon', 
+                        disabled=_p_bal not in ('submuestreo', 'ambas'),
+                        help=ayuda('ayuda_mrf_p_razon',
                             'Tope de muestras de cada categoría abundante, como múltiplo '
                             'de la más escasa. Con 3 y una categoría escasa de 10 '
                             'muestras, de las demás se usan como mucho 30, elegidas al '
-                            'azar con la semilla.\n\n'
+                            'azar con la semilla. Solo cuenta si en «Balancear el número '
+                            'de muestras» eliges usar menos muestras de las abundantes o '
+                            'las dos cosas.\n\n'
                             'Recomendado: 3.',
                             'Maximum number of samples for each abundant category, as a multiple '
                             'of the scarcest one. With 3 and a scarce category of 10 samples, at '
                             'most 30 samples of each other category are used, picked at random '
-                            'using the seed.\n\n'
+                            'using the seed. It only applies if, under "Balance the number of '
+                            'samples", you choose fewer samples of the abundant ones or both.\n\n'
                             'Recommended: 3.'))
                 _params = {'n_estimators': int(_p_arboles),
                            'max_features': None if _p_mf == 'todas' else _p_mf,
@@ -11473,48 +11564,11 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 f" · Aciertos sobre el total {_num(_mod['exactitud'])}",
                                 f"Balanced accuracy {_num(_mod['exactitud_equilibrada'])}"
                                 f" · Overall accuracy {_num(_mod['exactitud'])}")
-                        st.markdown(f'<div class="mapa-f1"><b>{_f1_txt}</b>'
+                        st.markdown('<div class="mapa-rend">' + i18n.pick('Rendimiento:', 'Performance:')
+                                    + f'</div><div class="mapa-f1"><b>{_f1_txt}</b>'
                                     f'<span>{_met_txt}</span></div>', unsafe_allow_html=True)
-                        _np_v = _val['particiones']
-                        if _val['tipo'] == 'espacial':
-                            _nz = _val['n_zonas']
-                            if _nz == _np_v:
-                                if not _zi.get('con_celda'):
-                                    _cada = i18n.pick('cada una con una cuenca apartada',
-                                                      'each with one basin held out')
-                                elif not _zi.get('con_cuenca'):
-                                    _cada = i18n.pick(
-                                        'cada una con una celda de unos 5 km apartada',
-                                        'each with one cell of about 5 km held out')
-                                else:
-                                    _cada = i18n.pick(
-                                        'cada una con una zona apartada (una cuenca o una '
-                                        'celda de unos 5 km)',
-                                        'each with one zone held out (a basin or a cell of '
-                                        'about 5 km)')
-                            else:
-                                _cada = i18n.pick(
-                                    f'con {_nz} zonas apartadas por turnos (cuencas o celdas '
-                                    'de unos 5 km)',
-                                    f'with {_nz} zones held out in turn (basins or cells of '
-                                    'about 5 km)')
-                            _validado = i18n.pick(f'Validado por zonas: {_np_v} partes, {_cada}.',
-                                                  f'Validated by zones: {_np_v} folds, {_cada}.')
-                        else:
-                            _validado = i18n.pick(
-                                f'Validado sin zonas: {_np_v} partes al azar, respetando la '
-                                'proporción de cada categoría.',
-                                f'Validated without zones: {_np_v} random folds, keeping the '
-                                'proportion of each category.')
-                        if _crit:
-                            _de_umbral = {'f1': i18n.pick('el de mayor F1', 'the one with the '
-                                                          'highest F1'),
-                                          'tss': i18n.pick('el de mayor TSS', 'the one with '
-                                                           'the highest TSS'),
-                                          'manual': i18n.pick('puesto a mano', 'set by hand')}
-                            _validado += i18n.pick(f' Umbral: {_u_txt} ({_de_umbral[_crit]}).',
-                                                   f' Threshold: {_u_txt} ({_de_umbral[_crit]}).')
-                        st.markdown(_validado)
+                        # (Sin la línea «Validado por zonas: … Umbral: …»: la autora,
+                        # 30-11-2026, «esto elimínalo».)
                         if _val['avisos']:
                             st.warning(''.join('- ' + mr.mensaje_validacion(a, _en, i18n.tv)
                                                + '\n' for a in _val['avisos']))
@@ -11571,8 +11625,15 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                                'Result of each fold')):
                         _k_f1 = 'macro-F1'
                         _k_ba = i18n.pick('Exactitud equilibrada', 'Balanced accuracy')
+                        # El umbral de cada parte (la autora, 30-11-2026): el que mejor
+                        # funciona en sus muestras, con el criterio del modelo. El modelo usa
+                        # uno solo, el de todas las partes juntas.
+                        _k_um_p = i18n.pick('Umbral de la parte', 'Fold threshold')
+                        _umb_p = mr.umbral_por_parte(_mod)
                         st.dataframe(_con_coma(pd.DataFrame([{
                             i18n.pick('Parte', 'Fold'): p['parte'],
+                            **({_k_um_p: float('nan') if _umb_p.get(p['parte']) is None
+                                 else _umb_p[p['parte']]} if _umb_p else {}),
                             i18n.pick('Zona apartada', 'Held-out zone'):
                                 ', '.join(_cat(z.replace('cuenca', i18n.pick('cuenca', 'basin'))
                                                .replace('celda', i18n.pick('celda', 'cell')))
@@ -11581,7 +11642,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             i18n.pick('Valida', 'Validates'): p['n_valida'],
                             _k_f1: p['macro_f1'], _k_ba: p['exactitud_equilibrada']}
                             for p in _mod['pliegues']])), hide_index=True, width='stretch',
-                            column_config={_k_f1: _c4, _k_ba: _c4})
+                            column_config={_k_f1: _c4, _k_ba: _c4, _k_um_p: _c4}, placeholder='—')
+                        if _umb_p:
+                            st.caption(i18n.pick(
+                                'Umbral de la parte: el de «¿borreguil o no?» que mejor funciona '
+                                'en las muestras de esa parte, con el mismo criterio que el del '
+                                'modelo. El modelo usa uno solo, el de todas las partes juntas; '
+                                'si cambia mucho de una parte a otra, el umbral es poco estable.',
+                                'Fold threshold: the "alpine wet meadow or not?" threshold that '
+                                'works best on the samples of that fold, with the same criterion '
+                                'as the model. The model uses a single one, from all the folds '
+                                'together; if it varies a lot between folds, the threshold is not '
+                                'very stable.'))
                     _mal = [p for p in _mod['predicciones'] if not p['acierta']]
                     if _mal:
                         with st.expander(i18n.pick(
@@ -11601,12 +11673,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     [_cat(p['predicha']) for p in _mod['predicciones']],
                                 _k_conf: [p['confianza'] for p in _mod['predicciones']],
                             })[[not p['acierta'] for p in _mod['predicciones']]]),
-                                hide_index=True, width='stretch', column_config={_k_conf: _c4})
+                                hide_index=True, width='stretch', column_config={_k_conf: _c4},
+                                key='mrf_tabla_mal',
+                                on_select=lambda m=_mal: _revisar_mal_clasificada(m),
+                                selection_mode='single-row')
                             st.caption(i18n.pick(
                                 'Merece la pena mirarlas: una muestra mal clasificada puede '
-                                'ser un fallo del modelo o una etiqueta que conviene revisar.',
+                                'ser un fallo del modelo o una etiqueta que conviene revisar. '
+                                'Pincha en una para verla en «2 · Revisar», con su mapa.',
                                 'They are worth a look: a misclassified sample may be a model '
-                                'error or a label worth reviewing.'))
+                                'error or a label worth reviewing. Click one to see it in '
+                                '"2 · Review", with its map.'))
 
                     # ---- ¿Mejoraría con más puntos? La curva con los puntos de esta zona
                     # (25-11-2026, la autora: «¿los puntos mínimos son solo para Sierra
@@ -11619,8 +11696,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         with st.container(key='mapa_curva'):
                             st.markdown('**' + i18n.pick('¿Mejoraría con más puntos?',
                                                          'Would more points help?') + '**')
-                            _calc = st.button(i18n.pick('Calcular la curva con mis puntos',
-                                                        'Compute the curve with my points'),
+                            _calc = st.button(i18n.pick('Calcular la curva de rendimiento',
+                                                        'Compute the performance curve'),
                                               key='mrf_curva', width='stretch')
                             if _calc:
                                 _barra = barra_progreso(i18n.pick(
@@ -11762,8 +11839,6 @@ with tab_tipos, st.container(key='mapa_pantalla'):
         # derecha, con lo que ocupa cada categoría y las descargas debajo.
         with _t_mapa:
             import math
-            'This map was made with a different "alpine wet meadow or not?" '
-            'threshold ('
             import mapeo_ambiente as mam
             import mapeo_raster as mra
             _mm = st.session_state.pop('_mrf_mapa_msg', None)
@@ -12284,11 +12359,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     with _hueco_zona:
                         _zonas = {}
                         if sg is not None:
-                            _zonas['area'] = i18n.pick('El área de estudio', 'The study area')
-                        _zonas['muestras'] = i18n.pick('El rectángulo que ocupan las muestras',
-                                                       'The rectangle the samples occupy')
-                        _zonas['rect'] = i18n.pick('Un rectángulo que elijo yo',
-                                                   'A rectangle I choose')
+                            _zonas['area'] = i18n.pick('Área de estudio (la que elegiste en 1 · Analizar)',
+                                                       'Study area (the one chosen in 1 · Analyse)')
+                        _zonas['muestras'] = i18n.pick('Rectángulo de las muestras',
+                                                       'Rectangle of the samples')
+                        _zonas['rect'] = i18n.pick('Un rectángulo que eliges tú',
+                                                   'A rectangle you choose')
                         if _masc is not None:
                             _zonas['mascara'] = i18n.pick('Todo lo que cubre la máscara',
                                                           'Everything the mask covers')
@@ -12298,7 +12374,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         # (lo que recomienda la ayuda): el área de estudio o las muestras
                         # pueden ser cientos de km² y horas de Earth Engine.
                         _zona = st.selectbox(
-                            i18n.pick('Zona a cartografiar', 'Zone to map'), list(_zonas),
+                            i18n.pick('Área a cartografiar', 'Area to map'), list(_zonas),
                             index=list(_zonas).index('rect'),
                             key='mrf_zona', format_func=lambda z: _zonas[z],
                             help=ayuda('ayuda_mrf_zona', 
