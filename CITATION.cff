@@ -41,6 +41,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.24571287"
     description: "Version 1.0.5."
+  - type: doi
+    value: "10.5281/zenodo.24583966"
+    description: "Version 1.0.12."
 
 keywords:
   - borreguil

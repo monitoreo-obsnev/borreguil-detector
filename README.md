@@ -282,12 +282,13 @@ Texto de agradecimiento de los proyectos (el mismo que va en Zenodo):
 ## Cómo citar
 
 Si usas este programa en un trabajo científico, cítalo con su DOI de Zenodo
-([ficha](https://zenodo.org/records/24571287)). Para la versión 1.0.5:
+([ficha](https://zenodo.org/records/24583966)). Para la versión 1.0.12:
 
-> Cazorla, B. P., Alcaraz-Segura, D., & Martínez-López, J. (2026). *Borreguil · Wet Meadow Finder: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows* (Version v1.0.5) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24571287
+> Cazorla, B. P., Alcaraz-Segura, D., & Martínez-López, J. (2026). *Borreguil · Wet Meadow Finder: remote sensing and model-assisted ground-truth generation for mapping high-mountain wet meadows* (Version 1.0.12) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24583966
 
 El DOI **10.5281/zenodo.24571286** vale para todas las versiones (lleva siempre a la última);
-**10.5281/zenodo.24571287** es el de la versión 1.0.5. GitHub da la misma cita en
+**10.5281/zenodo.24583966** es el de la versión 1.0.12 (y **10.5281/zenodo.24571287**, el de
+la 1.0.5). GitHub da la misma cita en
 «Cite this repository» (fichero [`CITATION.cff`](CITATION.cff)).
 
 ## Licencia
