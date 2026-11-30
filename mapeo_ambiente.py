@@ -254,14 +254,12 @@ def cauces_del_relieve(dem, cauce_ha, escala=10):
         return superficie_que_vierte(dem, escala) >= float(cauce_ha)
 
 
-def leer_cauces(ruta):
-    """Lee una capa de cauces (KML, GeoJSON, GeoPackage, shapefile o .zip) y devuelve
-    sus líneas, unidas, en EPSG:4326. Si trae polígonos (un río ancho, un embalse),
-    cuentan enteros. Los puntos no son cauces: se ignoran."""
+def _geometrias(ruta):
+    """Las geometrías no vacías de una capa (KML, GeoJSON, GeoPackage, shapefile o .zip),
+    en EPSG:4326."""
     from pathlib import Path
 
     import geopandas as gpd
-    from shapely.ops import unary_union
     try:
         gdf = gpd.read_file(ruta)
     except ImportError:
@@ -277,12 +275,44 @@ def leer_cauces(ruta):
         elif gdf.crs.to_epsg() != 4326:
             gdf = gdf.to_crs(4326)
         geometrias = list(gdf.geometry)
-    sirven = [g for g in geometrias
-              if g is not None and not g.is_empty and g.geom_type in (
-                  'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon')]
+    return [g for g in geometrias if g is not None and not g.is_empty]
+
+
+def leer_cauces(ruta):
+    """Lee una capa de cauces (KML, GeoJSON, GeoPackage, shapefile o .zip) y devuelve
+    sus líneas, unidas, en EPSG:4326. Si trae polígonos (un río ancho, un embalse),
+    cuentan enteros. Los puntos no son cauces: se ignoran."""
+    from pathlib import Path
+
+    from shapely.ops import unary_union
+    sirven = [g for g in _geometrias(ruta) if g.geom_type in (
+        'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon')]
     if not sirven:
         raise ValueError(f'No hay líneas en {Path(ruta).name} (¿es una capa de puntos?)')
     return unary_union(sirven)
+
+
+def leer_lagunas(ruta):
+    """Lee una capa de lagunas propia (KML, GeoJSON, GeoPackage, shapefile o .zip), en
+    EPSG:4326 (30-11-2026, la autora: «tiene que haber una para lagunas y una para
+    arroyos»). Devuelve (contornos, puntos): los polígonos unidos (el agua de cada
+    laguna), o None si no trae ninguno, y [(lon, lat), …] de sus puntos (el centro de
+    cada laguna, como en la capa de la app). Las líneas no son lagunas: se ignoran."""
+    from pathlib import Path
+
+    from shapely.ops import unary_union
+    geoms = _geometrias(ruta)
+    contornos = [g for g in geoms if g.geom_type in ('Polygon', 'MultiPolygon')]
+    puntos = []
+    for g in geoms:
+        if g.geom_type == 'Point':
+            puntos.append((float(g.x), float(g.y)))
+        elif g.geom_type == 'MultiPoint':
+            puntos += [(float(p.x), float(p.y)) for p in g.geoms]
+    if not contornos and not puntos:
+        raise ValueError(f'No hay polígonos ni puntos en {Path(ruta).name} (¿es una capa '
+                         'de líneas?)')
+    return (unary_union(contornos) if contornos else None), puntos
 
 
 def rasterizar(geom_utm, rej):

@@ -811,6 +811,34 @@ def test_el_mapa_pone_el_ambiente_por_cercania_y_compone_la_categoria():
     limpiar(d)
 
 
+def test_una_capa_de_lagunas_propia_con_contornos_pone_laguna_junto_a_ellos():
+    # 30-11-2026 (la autora: «tiene que haber una para lagunas y una para arroyos»): los
+    # contornos de una capa de lagunas propia cuentan como agua de laguna, igual que la
+    # que ve Sentinel-2: laguna dentro y hasta `laguna_agua_m` de su orilla.
+    campo, lagunas = _mundo_con_ambiente()
+    mod = _modelo_si_no_que_duda()
+    leer_campo = lambda c, f, w, h: campo[f:f + h, c:c + w]               # noqa: E731
+    amb = {'nivel': mr.NIVEL_SI_NO, 'params': {'cauce_ha': 1.0}, 'lagunas': lagunas}
+    contorno = box(X0 + 952, Y0 - 298, X0 + 1048, Y0 - 252)      # columnas 95–104, filas 25–29
+    d0, d1 = carpeta(), carpeta()
+    m0 = mra.hacer_mapa(mod, REJ, leer_campo, d0, lado=50, bandas=BANDAS_AMB, ambiente=amb)
+    m1 = mra.hacer_mapa(mod, REJ, leer_campo, d1, lado=50, bandas=BANDAS_AMB,
+                        ambiente=dict(amb, lagunas_contornos=contorno))
+    a0, a1 = leer(d0 / 'ambiente.tif', 1), leer(d1 / 'ambiente.tif', 1)
+    laguna = ma.CODIGOS['laguna']
+    dentro = (slice(25, 30), slice(95, 105))
+    assert (a0[dentro] != laguna).all() and (a1[dentro] == laguna).all()
+    assert a1[27, 87] == laguna and a1[27, 80] == a0[27, 80]      # a 80 m sí; a 150 m, igual
+    assert (leer(d1 / mra.FICHEROS['referencias'], 1)[dentro] == 3).all()
+    assert m1['ambiente']['lagunas_contornos_px'] == 50
+    assert m0['ambiente']['lagunas_contornos_px'] is None
+    # lo que es borreguil no cambia: solo su topografía
+    c0, c1 = leer(d0 / 'clase.tif', 1), leer(d1 / 'clase.tif', 1)
+    assert np.array_equal(c0 != 0, c1 != 0)
+    for x in (d0, d1):
+        limpiar(x)
+
+
 def _modelo_si_no_que_duda():
     """Un modelo de borreguil sí o no que duda (sus variables no separan nada): por el
     campo sale borreguil y «no borreguil» un poco de cada."""

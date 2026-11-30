@@ -2683,9 +2683,9 @@ def _pasos_del_mapa(at, T, en):
               f'{len(dentro)} muestras dentro')
 
     print('  P5 · ver el mapa')
-    comprobar(hay(at, T(f"Zona de {N(meta['pixeles_zona'] / 100, en)} ha.",
-                        f"Zone of {N(meta['pixeles_zona'] / 100, en)} ha.")),
-              'dice cuánto mide la zona (la demo)')
+    comprobar(not hay(at, T(f"Zona de {N(meta['pixeles_zona'] / 100, en)} ha.",
+                            f"Zone of {N(meta['pixeles_zona'] / 100, en)} ha.")),
+              'ya no dice debajo cuánto mide la zona (la autora lo quitó, 30-11-2026)')
     sup = tabla_con_columna(at, 'Superficie (ha)', 'Area (ha)')
     comprobar(sup is not None and len(sup) == 3
               and list(sup.columns) == [T('Categoría', 'Category'), T('Superficie (ha)', 'Area (ha)'),
@@ -2695,15 +2695,9 @@ def _pasos_del_mapa(at, T, en):
               and all(str(x).endswith(' %') for x in sup.iloc[:, 2]),
               '«Superficie de cada categoría»: las hectáreas y qué parte de la zona es cada una')
     tp = tabla_con_columna(at, '% del borreguil', '% of the alpine wet meadow')
-    comprobar(tp is not None and len(tp) == 3
-              and list(tp.iloc[:, 0]) == [T('Puro', 'Pure'), T('Mixto-agua', 'Mixed-water'),
-                                          T('Mixto-roca', 'Mixed-rock')]
-              and abs(float(tp.iloc[:, 1].sum()) - int(borr.sum()) / 100) < 0.02
-              and abs(float(tp.iloc[:, 2].sum()) - 100) < 0.01
-              and any(T('puro desde el 75 % de verde', 'pure from 75 % green') in str(c.value)
-                      for c in at.caption),
-              'otra tabla da las hectáreas de borreguil puro y mixto, y dice con qué valores',
-              str(tp.values.tolist()) if tp is not None else 'no está')
+    comprobar(tp is None,
+              'sin el desplegable «Pureza dentro del píxel» debajo del mapa (la autora lo '
+              'quitó, 30-11-2026)')
     v = _visor('mrf_visor_')
     comprobar(v is not None and v['devuelve'] == ['last_clicked', 'bounds', 'zoom']
               and v['opciones'].get('pixelated') is True,
@@ -2798,20 +2792,20 @@ def _pasos_del_mapa(at, T, en):
                   in str(c.value) for c in at.markdown),
               'y otra para la pureza: si cada píxel de borreguil es puro o está mezclado')
     comprobar(hay(at, T('Pincha en el mapa para ver la categoría, la probabilidad, la pureza y '
-                        'el ambiente de un píxel.',
+                        'la topografía de un píxel.',
                         'Click on the map to see the category, the probability, the purity and '
-                        'the environment of a pixel.')),
+                        'the topography of a pixel.')),
               'invita a pinchar un píxel')
     desc = [d.proto.label for d in at.get('download_button')]
     comprobar(all(T(es_, en_) in desc for es_, en_ in (
         ('Mapa (GeoTIFF)', 'Map (GeoTIFF)'), ('Probabilidad (GeoTIFF)', 'Probability (GeoTIFF)'),
         ('Pureza (GeoTIFF)', 'Purity (GeoTIFF)'), ('Imagen PNG', 'PNG image'),
         ('Superficie (CSV)', 'Area (CSV)')))
-              and all(any(d.startswith(f'mapa_humedad_{x}') for d in desc) for x in (
+              and not any(any(d.startswith(f'mapa_humedad_{x}') for d in desc) for x in (
                   'probabilidad_maxima.tif', 'probabilidad_por_categoria.tif',
                   'verde_estimado.tif')),
               'se pueden descargar el mapa, la probabilidad, la pureza, una imagen PNG y la '
-              'superficie (la demo); y en «Más ficheros», los demás GeoTIFF',
+              'superficie (la demo); ya no hay «Más ficheros» (30-11-2026)',
               str([d for d in desc if 'peso' not in d]))
     png = [d for d in at.get('download_button') if d.proto.label == T('Imagen PNG', 'PNG image')]
     datos_png = mra.png_del_mapa(carpeta, [{**c_, 'color': mra.color_visor(c_['categoria'])}
@@ -3231,8 +3225,8 @@ def _pasos_del_mapa(at, T, en):
               == ['no borreguil', 'húmedo', 'seco'],
               'el modelo de «ambiente y humedad» aprende la humedad: no borreguil, húmedo y seco',
               str([c['categoria'] for c in mod_c.get('categorias') or []]))
-    comprobar(any(T('El ambiente (arroyo, laguna o ladera) no entra aquí',
-                    'The environment (stream, lake or slope) is not part of them')
+    comprobar(any(T('La topografía (arroyo, laguna o ladera) no entra aquí',
+                    'The topography (stream, lake or slope) is not part of them')
                   in str(c.value) for c in at.caption)
               and not hay(at, T('por pasos', 'in steps')),
               '«3 · Modelo» dice que sus cifras son de la humedad y que el ambiente va aparte')
@@ -3310,29 +3304,23 @@ def _pasos_del_mapa(at, T, en):
         ramas_c = meta_c.get('ramas') or []
         comprobar([r['rama'] for r in ramas_c] == ['arroyo', 'laguna', 'ladera']
                   and all(r['pixeles'] > 0 for r in ramas_c)
-                  and hay(at, T('Por ambiente (húmedo más seco): ',
-                                'By environment (wet plus dry): ')
+                  and hay(at, T('Por topografía (húmedo más seco): ',
+                                'By topography (wet plus dry): ')
                           + ' · '.join(f"{i18n_valor(r['rama'], en)[:1].upper()}"
                                        f"{i18n_valor(r['rama'], en)[1:]} "
                                        f"{N(r['hectareas'], en)} ha" for r in ramas_c) + '.'),
                   'hay borreguil de los tres ambientes, y debajo de la tabla va cuánto de cada uno',
                   str(ramas_c))
-        comprobar(any(T('El ambiente no sale del modelo, sino de la cercanía',
-                        'The environment does not come from the model') in str(c.value)
-                      and T('deducidos del relieve', 'derived from the relief') in str(c.value)
-                      and T('OpenStreetMap no respondió', 'OpenStreetMap did not answer')
-                      in str(c.value)
-                      for c in at.caption),
-                  'y se dice con qué regla y con qué cauces se ha puesto: del relieve, porque '
-                  'OpenStreetMap no respondió')
+        comprobar(not any(T('La topografía no sale del modelo, sino de la cercanía',
+                            'The topography does not come from the model') in str(c.value)
+                          for c in at.caption),
+                  'sin el desplegable «Topografía por cercanía» debajo del mapa (la autora lo '
+                  'quitó, 30-11-2026)')
         dentro_c = [m for m in m_c['muestras'] if m.get('ambiente') and m.get('ambiente_mapa')]
         rev = tabla_con_columna(at, 'Topografía revisada', 'Reviewed topography')
-        comprobar(dentro_c and rev is not None and len(rev) == 3
-                  and int(rev.iloc[:, 1:].to_numpy().sum()) == len(dentro_c)
-                  and hay(at, T(f'De las **{len(dentro_c)} muestras** de borreguil',
-                                f'Of the **{len(dentro_c)} alpine wet meadow samples**')),
-                  'compara el ambiente por cercanía con el que se revisó en las muestras del mapa',
-                  str(len(dentro_c)))
+        comprobar(dentro_c and rev is None,
+                  'ya no compara ahí la topografía por cercanía con la revisada (iba en el '
+                  'desplegable que se quitó)', str(len(dentro_c)))
         v = _visor('mrf_visor_')
         titulo = '<span style="display:inline-block;min-width:3.6em;">{}</span>'
         comprobar(v is not None
@@ -3355,10 +3343,11 @@ def _pasos_del_mapa(at, T, en):
         comprobar(len(opciones) == 4,
                   'la probabilidad por categoría es la de las tres del modelo', str(opciones))
         desc = [d.proto.label for d in at.get('download_button')]
-        comprobar(all(any(x in d for d in desc) for x in (
+        comprobar(not any(any(x in d for d in desc) for x in (
             'mapa_ambiente_humedad_topografia.tif', 'mapa_ambiente_humedad_distancias_topografia.tif',
             'mapa_ambiente_humedad_lagunas_y_cauces.tif')),
-            'se pueden descargar el ambiente, las distancias y lo tomado por laguna y cauce')
+            'sin «Más ficheros», ya no se descargan la topografía, las distancias ni lo tomado '
+            'por laguna y cauce (30-11-2026)')
         # pinchar el píxel de la muestra: dice su ambiente y a cuánto está de cada cosa
         q0 = mra.consultar(carp_c, mb['lon'], mb['lat'])
         CLICS['mrf_visor_'] = (q0['lon'], q0['lat'])
@@ -3400,8 +3389,8 @@ def _pasos_del_mapa(at, T, en):
         control(at, 'number_input', 'mrf_amb_arroyo').set_value(160.0)
         at.run()
         sin_error(at, 'P16 · distancia')
-        comprobar(any(T('Este mapa se hizo con otras distancias de ambiente',
-                        'This map was made with other environment distances') in str(w.value)
+        comprobar(any(T('Este mapa se hizo con otras distancias de topografía',
+                        'This map was made with other topography distances') in str(w.value)
                       for w in at.warning),
                   'si cambian las distancias, el mapa avisa de que es de otras')
         leidos = len(BLOQUES)
@@ -3410,7 +3399,7 @@ def _pasos_del_mapa(at, T, en):
         q1 = mra.consultar(m_d['carpeta'], mb['lon'], mb['lat'])
         comprobar(len(BLOQUES) == leidos and m_d['meta']['ambiente']['arroyo_m'] == 160.0
                   and q1['ambiente'] == ('laguna' if q0['ambiente'] == 'laguna' else 'arroyo')
-                  and not any(T('otras distancias de ambiente', 'other environment distances')
+                  and not any(T('otras distancias de topografía', 'other topography distances')
                               in str(w.value) for w in at.warning),
                   'rehacerlo aplica la distancia nueva sin volver a leer nada: la muestra, a '
                   '150 m del cauce, pasa a ser de arroyo', f"{q0['ambiente']} → {q1['ambiente']}")

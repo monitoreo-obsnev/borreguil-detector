@@ -1611,6 +1611,12 @@ directamente en QGIS:
 | `mapa_<nivel>_lagunas_y_cauces.tif` | Lo que se ha tomado por laguna y por cauce: 1 agua de laguna (Sentinel-2), 2 cauce, 3 laguna de la capa. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_codigos.csv` | Qué categoría es cada código, con su color y su superficie |
 
+Desde el 30-11-2026, en **Descargas** solo salen el mapa, la probabilidad, la pureza,
+el agua de laguna, la imagen PNG y la superficie (ya no hay «Más ficheros»): los
+demás de la tabla se calculan igual, pero ya no se pueden descargar. Debajo de la
+superficie de cada categoría ya no están la frase de la zona ni los desplegables de
+la pureza y de la topografía por cercanía.
+
 Los ficheros casan entre sí exactamente: un píxel es borreguil en el mapa de
 categorías si, y solo si, su valor en el de probabilidad de borreguil llega al umbral.
 En «Por topografía y humedad», además, la topografía es la que sale de aplicar la regla a las

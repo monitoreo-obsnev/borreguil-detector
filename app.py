@@ -1474,12 +1474,14 @@ def mostrar_modelo(info, threshold, casilla=None):
                     'For the model in use. If it fails mostly on low-certainty points, the '
                     'error may be in the label rather than in the model.') + _aqui)
         if sumado and 'propio' in ac:
+            # los de la tabla (Sierra Nevada), aunque el modelo guardado tenga otro nombre
+            _zt_cv = str(info.get('zona_tabla') or z).split(' (')[0]
             st.caption(pick(
                 'Sumando tus puntos: cada grupo de tus puntos se predice con un modelo que '
-                f'no los ha visto, ni a los de {z} a menos de '
+                f'no los ha visto, ni a los de {_zt_cv} a menos de '
                 f'{bp.SEPARACION_CV_M} m de ellos, para no hacer trampa.',
                 'Adding your points: each group of your points is predicted with a model '
-                f'that has not seen them, nor the {z} points within '
+                f'that has not seen them, nor the {_zt_cv} points within '
                 f'{bp.SEPARACION_CV_M} m of them, so as not to cheat.'))
         elif sumado:
             st.caption(pick(
@@ -9347,6 +9349,13 @@ _CSS_MAPA = '''
 .mapa-ficha{display:inline-block;border-radius:999px;padding:3px 10px;margin-right:6px;font-size:13px;
   font-weight:600;border:1px solid #494245;color:#7E8891;text-decoration:line-through}
 .mapa-ficha.si{border-color:#3E6B4F;background:#1E3327;color:#ECEFF1;text-decoration:none}
+/* «Qué es cada capa», encima del mapa y a la vista (30-11-2026) */
+.st-key-mapa_capas_que{background:#282526;border:1px solid #403A3C;border-radius:10px;
+  padding:10px 14px;gap:4px}
+.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] p,
+.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] li{font-size:13px;color:#CDD3D9;
+  margin-bottom:2px}
+.st-key-mapa_capas_que [data-testid="stMarkdownContainer"] ul{margin-bottom:0}
 /* La línea pequeña bajo una cifra («17 de 20 bien · AUC …») */
 .mapa-cifras .s{font-size:11.5px;color:#98A2AB;line-height:1.35}
 /* Las tres cifras de las muestras */
@@ -12162,6 +12171,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     # topografía».)
                     _par_amb, _amb_mal, _capa_cauces, _f_cauces, _lagunas_ll = (
                         None, None, None, None, [])
+                    # la capa de lagunas propia: sus contornos (polígonos) y sus ficheros
+                    _lag_pol, _f_lagunas = None, None
                     _amb_si_no = _topo_si_no and _con_aus
                     _ay_amb = (
                         'El modelo decide si hay borreguil; la topografía la pone el mapa por la '
@@ -12194,10 +12205,16 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     except Exception:
                                         st.session_state['mrf_lagunas'] = []
                                 _lagunas_ll = st.session_state['mrf_lagunas']
+                                # ¿Hay una capa de lagunas propia? (se sube más abajo; su
+                                # fichero ya está en el estado)
+                                _lag_propia = bool(st.session_state.get('mrf_lagunas_fich'))
                                 _a1, _a2, _a3 = st.columns(3)
                                 _d_capa = _a1.number_input(
-                                    # La capa de lagunas solo es de Sierra Nevada (la autora,
-                                    # 27-11-2026: «ponlo de alguna manera»).
+                                    # La capa de lagunas de la app solo es de Sierra Nevada (la
+                                    # autora, 27-11-2026: «ponlo de alguna manera»); con una
+                                    # capa propia, es la tuya.
+                                    i18n.pick('Laguna de tu capa (m)', 'Lake in your layer (m)')
+                                    if _lag_propia else
                                     i18n.pick('Laguna de la capa · solo Sierra Nevada (m)',
                                               'Lake in the layer · Sierra Nevada only (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_capa_m'], 10.0,
@@ -12262,9 +12279,86 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 # solo de reserva, si OpenStreetMap no responde fuera de
                                 # Sierra Nevada, con su ajuste de siempre.
                                 _cauce_ha = mam.DEFECTO['cauce_ha']
+                                # Dos capas propias: una de agua para las lagunas y otra de
+                                # cauces para los arroyos (30-11-2026, la autora: «your own
+                                # water courses or water layer. Tiene que haber una para
+                                # lagunas y una para arroyos»).
+                                _f_lagunas = st.file_uploader(
+                                    i18n.pick('Capa de agua propia (lagunas: polígonos o '
+                                              'puntos; opcional)',
+                                              'Your own water layer (lakes: polygons or points; '
+                                              'optional)'),
+                                    type=['kml', 'geojson', 'json', 'gpkg', 'shp', 'shx', 'dbf',
+                                          'prj', 'cpg', 'zip'],
+                                    accept_multiple_files=True, key='mrf_lagunas_fich',
+                                    help=ayuda('ayuda_mrf_lagunas_fich',
+                                        'Las lagunas de tu zona: sus contornos (polígonos) o su '
+                                        'centro (puntos). Un único KML, GeoJSON o GeoPackage, o '
+                                        'un shapefile (.shp + .shx + .dbf + .prj juntos, o un '
+                                        '.zip). Si la subes, se usa en lugar de la capa de '
+                                        'lagunas de la app, que solo es de Sierra Nevada; el agua '
+                                        'que se ve en Sentinel-2 se sigue usando.\n\n'
+                                        'Un polígono cuenta como el agua que ve Sentinel-2: es '
+                                        'laguna lo que está dentro y hasta «Agua de Sentinel-2» '
+                                        'de su orilla. Un punto cuenta como los de la capa de la '
+                                        'app: es laguna hasta «Laguna de tu capa» de él.\n\n'
+                                        'Recomendado: súbela si trabajas fuera de Sierra Nevada '
+                                        'y tienes las lagunas de tu zona, sobre todo las '
+                                        'pequeñas, que Sentinel-2 no ve.',
+                                        'The lakes in your area: their outlines (polygons) or '
+                                        'their centres (points). Upload a single KML, GeoJSON or '
+                                        'GeoPackage file, or a shapefile (.shp + .shx + .dbf + '
+                                        '.prj together, or in one .zip). If you upload one, it '
+                                        'replaces the app\'s lake layer, which only covers Sierra '
+                                        'Nevada; the water visible in Sentinel-2 is still '
+                                        'used.\n\n'
+                                        'A polygon counts like the water Sentinel-2 sees: '
+                                        'everything inside it, and up to "Sentinel-2 water" from '
+                                        'its shore, is lake. A point counts like those in the '
+                                        'app\'s layer: everything up to "Lake in your layer" from '
+                                        'it is lake.\n\n'
+                                        'Recommended: upload it if you work outside Sierra Nevada '
+                                        'and have the lakes of your area, especially the small '
+                                        'ones that Sentinel-2 cannot see.'))
+                                if _f_lagunas:
+                                    _clave_lag = tuple(sorted((f.name, f.size)
+                                                              for f in _f_lagunas))
+                                    _cl = st.session_state.get('mrf_lagunas_propias')
+                                    if not _cl or _cl['clave'] != _clave_lag:
+                                        try:
+                                            _pol_l, _pts_l = mam.leer_lagunas(
+                                                save_uploaded_area(_f_lagunas))
+                                            _cl = {'clave': _clave_lag, 'error': None,
+                                                   'contornos': _pol_l, 'puntos': _pts_l}
+                                        except Exception as _e:
+                                            _cl = {'clave': _clave_lag, 'error': str(_e),
+                                                   'contornos': None, 'puntos': []}
+                                        st.session_state['mrf_lagunas_propias'] = _cl
+                                    if _cl['error']:
+                                        _amb_mal = i18n.pick(
+                                            'no se ha podido leer la capa de agua '
+                                            f"({_cl['error']})",
+                                            'the water layer could not be read '
+                                            f"({_cl['error']})")
+                                    else:
+                                        _lagunas_ll = list(_cl['puntos'])
+                                        _lag_pol = _cl['contornos']
+                                        _n_pol = (len(getattr(_lag_pol, 'geoms', [_lag_pol]))
+                                                  if _lag_pol is not None else 0)
+                                        _n_pun = len(_lagunas_ll)
+                                        st.caption(i18n.pick(
+                                            f'Lagunas: las de tu capa ({_n_pol} '
+                                            f"contorno{'' if _n_pol == 1 else 's'} y {_n_pun} "
+                                            f"punto{'' if _n_pun == 1 else 's'}) y el agua que "
+                                            've Sentinel-2.',
+                                            f'Lakes: those of your layer ({_n_pol} '
+                                            f"outline{'' if _n_pol == 1 else 's'} and {_n_pun} "
+                                            f"point{'' if _n_pun == 1 else 's'}) and the water "
+                                            'Sentinel-2 sees.'))
                                 _f_cauces = st.file_uploader(
-                                    i18n.pick('Capa de cauces propia (líneas; opcional)',
-                                              'Your own watercourse layer (lines; optional)'),
+                                    i18n.pick('Capa de cauces propia (arroyos: líneas; opcional)',
+                                              'Your own watercourse layer (streams: lines; '
+                                              'optional)'),
                                     type=['kml', 'geojson', 'json', 'gpkg', 'shp', 'shx', 'dbf',
                                           'prj', 'cpg', 'zip'],
                                     accept_multiple_files=True, key='mrf_cauces_fich',
@@ -12299,11 +12393,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                                    'geom': None}
                                         st.session_state['mrf_cauces'] = _cc
                                     if _cc['error']:
-                                        _amb_mal = i18n.pick(
+                                        # (detrás del de la capa de agua, si también falla)
+                                        _amb_mal = '; '.join(filter(None, [_amb_mal, i18n.pick(
                                             'no se ha podido leer la capa de cauces '
                                             f"({_cc['error']})",
                                             'the watercourse layer could not be read '
-                                            f"({_cc['error']})")
+                                            f"({_cc['error']})")]))
                                     else:
                                         _capa_cauces = _cc['geom']
                                         st.caption(i18n.pick('Cauces: los de tu capa.',
@@ -12709,11 +12804,20 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                             'nivel': _nivel, 'params': _par_amb,
                                             'lagunas': [_a_utm_m.transform(lo, la)
                                                         for lo, la in _lagunas_ll],
+                                            # los contornos de tu capa de agua, si los trae
+                                            'lagunas_contornos': (
+                                                mra.a_utm(_lag_pol, _m_epsg)
+                                                if _lag_pol is not None else None),
                                             'cauces': _cau_utm,
                                             'relieve': None if _cau_utm is not None else _leer_relieve,
                                             'fuentes': {
-                                                'lagunas': 'lagunas_sierra_nevada.kml '
-                                                           f'({len(_lagunas_ll)}) + Sentinel-2',
+                                                'lagunas': ((', '.join(f.name for f in _f_lagunas)
+                                                             if _f_lagunas else
+                                                             'lagunas_sierra_nevada.kml')
+                                                            + f' ({len(_lagunas_ll)} puntos'
+                                                            + (', con contornos'
+                                                               if _lag_pol is not None else '')
+                                                            + ') + Sentinel-2'),
                                                 'cauces': _de_cau}}
                                     _meta = mra.hacer_mapa(
                                         _mod_mapa, _rej, _lee, _carp, zona_utm=_zc['zona_utm'],
@@ -12781,10 +12885,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             if _mapa and mra.leer_meta(_mapa['carpeta']) is None:
                 _mapa = None                        # los ficheros ya no están
             _txt_pincha = i18n.pick(
-                'Pincha en el mapa para ver la categoría, la probabilidad, la pureza y la '
-                'topografía de un píxel.',
-                'Click on the map to see the category, the probability, the purity and the '
-                'topography of a pixel.')
+                'Pincha en un píxel del mapa: se abre un globo con su categoría, su '
+                'probabilidad, su pureza y su topografía.',
+                'Click a pixel on the map: a popup opens with its category, probability, '
+                'purity and topography.')
             with _col_vi:
                 if not _mapa:
                     st.html('<div class="mapa-vacio">' + i18n.pick(
@@ -12908,16 +13012,20 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
                             name=i18n.pick('El mapa de borreguil', 'The alpine wet meadow map'),
                             show=True, pixelated=True),
-                        'pmax': folium.raster_layers.ImageOverlay(
-                            image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
-                            name=i18n.pick('Probabilidad máxima', 'Maximum probability'),
-                            show=False, pixelated=True),
                         # la de ser borreguil (la suma de los tipos), si el mapa la tiene
                         **({'pborr': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
                             name=i18n.pick('Probabilidad de borreguil',
                                            'Probability of alpine wet meadow'),
                             show=False, pixelated=True)} if _con_pb else {}),
+                        # la probabilidad de la categoría puesta: antes «Probabilidad
+                        # máxima»; detrás de la de borreguil (30-11-2026, la autora: «que se
+                        # llame most probable class, y que vaya después de probability of
+                        # alpine wet meadow»)
+                        'pmax': folium.raster_layers.ImageOverlay(
+                            image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
+                            name=i18n.pick('Clase más probable', 'Most probable class'),
+                            show=False, pixelated=True),
                         # la pureza dentro del píxel, si el mapa la tiene
                         **({'pureza': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
@@ -12980,7 +13088,22 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         '.leaflet-control-attribution{background:rgba(34,31,32,.75)!important;'
                         'color:#AEB6BE}.leaflet-control-attribution a{color:#7CC496}'
                         '.leaflet-control-scale-line{background:rgba(34,31,32,.75);'
-                        'color:#CDD3D9;border-color:#98A2AB}</style>'
+                        'color:#CDD3D9;border-color:#98A2AB}'
+                        # la opacidad, dentro del mapa bajo las capas (mra.guion_opacidad)
+                        '.mrf-opacidad{padding:7px 10px 6px}.mrf-opacidad .t{font-weight:600;'
+                        'margin-bottom:3px}.mrf-opacidad input{width:150px;margin:0;'
+                        'accent-color:#7CC496;cursor:pointer}'
+                        # el globo del píxel pinchado (mra.guion_globo), oscuro como la app
+                        '.mrf-globo .leaflet-popup-content-wrapper,.mrf-globo '
+                        '.leaflet-popup-tip{background:rgba(34,31,32,.96);color:#ECEFF1;'
+                        'border:1px solid #494245;box-shadow:0 4px 14px rgba(0,0,0,.45)}'
+                        '.mrf-globo .leaflet-popup-content-wrapper{border-radius:10px}'
+                        '.mrf-globo .leaflet-popup-content{margin:9px 12px;'
+                        'font:12.5px/1.45 Inter,system-ui,sans-serif}'
+                        '.mrf-globo .leaflet-popup-content div{margin:1px 0}'
+                        '.mrf-globo .leaflet-popup-content .t{font-weight:700;color:#7CC496;'
+                        'margin-bottom:3px}'
+                        '.mrf-globo a.leaflet-popup-close-button{color:#AEB6BE}</style>'
                         # la leyenda, abajo a la izquierda, por encima de la escala
                         '<div style="position:fixed;bottom:40px;left:12px;z-index:9999;'
                         'background:rgba(34,31,32,0.88);padding:8px 10px;border-radius:10px;'
@@ -13005,7 +13128,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _ctl.add_to(_fm)
                     _Guion(lambda: mra.guion_registro(
                         _fm.get_name(), _ctl.get_name(),
-                        {k: v.get_name() for k, v in _fijas.items()})).add_to(_fm)
+                        {k: v.get_name() for k, v in _fijas.items()})
+                        + mra.guion_opacidad(i18n.pick('Opacidad de las capas',
+                                                       'Layer opacity'), 0.7)).add_to(_fm)
 
                     # ---- lo que cambia: la imagen de cada capa, dibujada para lo que se
                     # está viendo y con los píxeles en su sitio (mapeo_raster.
@@ -13046,55 +13171,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         _imgs['px'] = mra.dibujar_vista(
                             _vistas.setdefault(_elegida, {}), _carp_m / mra.FICHEROS['prob'],
                             _ip + 1, _vista, _zoom, lambda m: mra.pintar_probabilidad(m, 1.0))
-                    _g_din = folium.FeatureGroup(name='lo que cambia')
-                    _Guion(lambda: mra.guion_capas(_imgs, _opac, _elegida, _rotulo)).add_to(_g_din)
-                    if _q:
-                        folium.Polygon(mra.contorno_pixel(_rej_m, _q['columna'], _q['fila']),
-                                       color='#7CC496', weight=3, fill=False).add_to(_g_din)
-                    # El visor avisa de cada movimiento y de cada clic, y entonces se
-                    # repite este fragmento.
-                    with st.container(key='mapa_visor'):
-                        st_folium(_fm, width=None, height=440, feature_group_to_add=_g_din,
-                                  returned_objects=['last_clicked', 'bounds', 'zoom'],
-                                  pixelated=True, key=_clave_v)
-
-                    # ---- debajo del mapa: la probabilidad de una categoría y la opacidad
-                    _v1, _v2 = st.columns(2)
-                    if st.session_state.get('mrf_ver_prob') not in [''] + _nombres_m:
-                        st.session_state.pop('mrf_ver_prob', None)
-                    _v1.selectbox(
-                        i18n.pick('Ver también la probabilidad de una categoría',
-                                  'Also show the probability of a category'),
-                        [''] + _nombres_m, key='mrf_ver_prob',
-                        format_func=lambda c: _cat(c) if c else i18n.pick('Ninguna', 'None'),
-                        help=ayuda('ayuda_mrf_ver_prob', 
-                            'Añade al recuadro de capas del mapa una capa más, con la '
-                            'probabilidad que el modelo da a esa categoría en cada píxel, la '
-                            'elija o no. Sirve para ver dónde ve ese tipo de borreguil y las '
-                            'zonas de transición. La categoría, la probabilidad máxima y la '
-                            'probabilidad de borreguil están siempre en ese recuadro.',
-                            'Adds a layer to the map\'s layer panel showing the probability the '
-                            'model gives this category at each pixel, whether or not the model '
-                            'picks that category there. Use it to see where the model finds this '
-                            'type of alpine wet meadow, and the transition zones. The category, '
-                            'maximum probability and alpine wet meadow probability layers are '
-                            'always in that panel.'))
-                    _v2.slider(
-                        i18n.pick('Opacidad de las capas', 'Layer opacity'), 0.2, 1.0, 0.7, 0.1,
-                        key='mrf_opacidad',
-                        help=ayuda('ayuda_mrf_opacidad', 
-                            'Con menos opacidad se ve la ortofoto por debajo.\n\n'
-                            'Recomendado: 0,7.',
-                            'Lower opacity lets you see the orthophoto underneath.\n\n'
-                            'Recommended: 0.7.'))
-                    st.markdown(f'<span style="color:#AEB6BE">{_txt_pincha}</span>',
-                                unsafe_allow_html=True)
-
-                    # ---- lo que dice el mapa en el píxel pinchado (la demo)
+                    # ---- lo que dice el mapa en el píxel pinchado (la demo). Desde el
+                    # 30-11-2026, en un globo dentro del mapa (la autora: «que si pinchas en un
+                    # píxel se te abra un globo en el mapa que te muestre los valores, en vez de
+                    # abajo»).
+                    _lin, _donde_g = [], None
                     if _q is None and _clic_m:
-                        st.markdown(i18n.pick('Has pinchado fuera del mapa.',
-                                              'You clicked outside the map.'))
+                        _lin = [i18n.pick('Has pinchado fuera del mapa.',
+                                          'You clicked outside the map.')]
+                        _donde_g = (_clic_m[1], _clic_m[0])
                     elif _q is not None:
+                        _donde_g = (_q['lat'], _q['lon'])
                         def _gr(v, pos, neg):
                             return f"{_num(abs(v), 5)} {pos if v >= 0 else neg}"
                         _lin = [f'<span class="t">' + i18n.pick(
@@ -13170,33 +13257,52 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                              'sin cauces cerca', 'no watercourse nearby'))) + ')'
                                 _lin.append(i18n.pick('Topografía: ', 'Topography: ')
                                             + _html.escape(str(i18n.tv(_amb))) + _dd)
-                        st.markdown('<div class="mapa-pixel">' + ''.join(
-                            f'<span>{x}</span>' for x in _lin) + '</div>',
-                            unsafe_allow_html=True)
+                    _globo = ''.join(f'<div>{x}</div>' for x in _lin)
 
-                    # Una línea por capa, con lo que es (la autora, 27-11-2026: «demasiado
-                    # troncho de texto, ordenado una línea por capa con su explicación»).
-                    with st.expander(i18n.pick('Qué es cada capa', 'What each layer is')):
+                    _g_din = folium.FeatureGroup(name='lo que cambia')
+                    _Guion(lambda: mra.guion_capas(_imgs, _opac, _elegida, _rotulo)).add_to(_g_din)
+                    if _q:
+                        folium.Polygon(mra.contorno_pixel(_rej_m, _q['columna'], _q['fila']),
+                                       color='#7CC496', weight=3, fill=False).add_to(_g_din)
+                    _Guion(lambda: mra.guion_globo(_globo, _donde_g)).add_to(_g_din)
+
+                    # ---- qué es cada capa: encima del mapa y a la vista, una línea por capa
+                    # en el orden del recuadro de capas (la autora, 27-11-2026: «una línea por
+                    # capa con su explicación»; 30-11-2026: «what each layer is ponerlo más
+                    # arriba, más visible»)
+                    with st.container(key='mapa_capas_que'):
+                        st.markdown('**' + i18n.pick('Qué es cada capa',
+                                                     'What each layer is') + '**')
                         _lineas_c = [i18n.pick(
                             '**El mapa de borreguil**: la categoría de cada píxel («no '
                             'borreguil» no se pinta, para ver el terreno).',
                             '**The alpine wet meadow map**: the category of each pixel '
                             '("not an alpine wet meadow" is not painted, so the terrain '
-                            'shows).'),
-                            i18n.pick(
-                            '**Probabilidad máxima**: lo seguro que está el modelo de la '
-                            'categoría que ha puesto, sea la que sea; cuanto más clara, más '
-                            'seguro.',
-                            '**Maximum probability**: how sure the model is of the category '
-                            'it has assigned, whichever it is; the lighter the colour, '
-                            'the more certain.')]
-                        if _u_mapa is not None and _con_pb:
+                            'shows).')]
+                        if _con_pb:
                             _lineas_c.append(i18n.pick(
-                                '**Probabilidad de borreguil**: la suma de la de sus tipos; '
-                                f'desde {_num(_u_mapa)}, el mapa pone borreguil.',
-                                '**Probability of alpine wet meadow**: the sum of the '
-                                'probabilities of its types; '
-                                f'from {_num(_u_mapa)} upwards, the map shows alpine wet meadow.'))
+                                '**Probabilidad de borreguil**: la de que el píxel sea '
+                                'borreguil, la suma de la de sus tipos'
+                                + (f'; desde {_num(_u_mapa)}, el mapa pone borreguil.'
+                                   if _u_mapa is not None else '.'),
+                                '**Probability of alpine wet meadow**: the probability that '
+                                'the pixel is an alpine wet meadow, the sum of the '
+                                'probabilities of its types'
+                                + (f'; from {_num(_u_mapa)} upwards, the map shows alpine wet '
+                                   'meadow.' if _u_mapa is not None else '.')))
+                        _lineas_c.append(i18n.pick(
+                            '**Clase más probable**: la probabilidad de la categoría que el '
+                            'mapa pone en cada píxel, sea borreguil o no; cuanto más clara, '
+                            'más seguro está el modelo de ella.',
+                            '**Most probable class**: the probability of the category the map '
+                            'assigns to each pixel, whether it is an alpine wet meadow or not; '
+                            'the lighter the colour, the surer the model is of it.'))
+                        if _con_pz:
+                            _lineas_c.append(i18n.pick(
+                                '**Pureza dentro del píxel**: si el borreguil es puro o está '
+                                'mezclado con agua o con roca.',
+                                '**Purity within the pixel**: whether the alpine wet meadow '
+                                'is pure or mixed with water or rock.'))
                         if _con_am:
                             _lineas_c.append(i18n.pick(
                                 '**Lagunas y cauces**: lo que se ha tomado por agua para poner '
@@ -13205,20 +13311,45 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 '**Lakes and watercourses**: what was taken as water to set '
                                 'the topography (turquoise, the water Sentinel-2 sees; blue, '
                                 'watercourses; pink, the lakes in the layer).'))
-                        if _con_pz:
-                            _lineas_c.append(i18n.pick(
-                                '**Pureza dentro del píxel**: si el borreguil es puro o está '
-                                'mezclado con agua o con roca.',
-                                '**Purity within the pixel**: whether the alpine wet meadow '
-                                'is pure or mixed with water or rock.'))
                         st.markdown('\n'.join('- ' + x for x in _lineas_c))
                         st.caption(i18n.pick(
-                            'Se encienden en el recuadro «Capas» del mapa. Cada cuadrado es un '
-                            'píxel de 10 m de Sentinel-2. El acierto del mapa está en la '
-                            'validación por zonas de «3 · Modelo».',
-                            'Switch them on in the "Layers" box of the map. Each square is a '
-                            '10 m Sentinel-2 pixel. The accuracy of the map is in the '
-                            'validation by zones under "3 · Model".'))
+                            'Se encienden en el recuadro «Capas» del mapa; debajo está la '
+                            'opacidad. Cada cuadrado es un píxel de 10 m de Sentinel-2. El '
+                            'acierto del mapa está en la validación de «3 · Modelo».',
+                            'Switch them on in the "Layers" box of the map; the opacity is '
+                            'just below it. Each square is a 10 m Sentinel-2 pixel. The '
+                            'accuracy of the map is in the validation under "3 · Model".'))
+                    # El visor avisa de cada movimiento y de cada clic, y entonces se
+                    # repite este fragmento.
+                    with st.container(key='mapa_visor'):
+                        st_folium(_fm, width=None, height=440, feature_group_to_add=_g_din,
+                                  returned_objects=['last_clicked', 'bounds', 'zoom'],
+                                  pixelated=True, key=_clave_v)
+                    st.markdown(f'<span style="color:#AEB6BE">{_txt_pincha}</span>',
+                                unsafe_allow_html=True)
+
+                    # ---- debajo del mapa: la probabilidad de una categoría (la opacidad
+                    # está dentro del mapa desde el 30-11-2026)
+                    _v1, _v2 = st.columns(2)
+                    if st.session_state.get('mrf_ver_prob') not in [''] + _nombres_m:
+                        st.session_state.pop('mrf_ver_prob', None)
+                    _v1.selectbox(
+                        i18n.pick('Ver también la probabilidad de una categoría',
+                                  'Also show the probability of a category'),
+                        [''] + _nombres_m, key='mrf_ver_prob',
+                        format_func=lambda c: _cat(c) if c else i18n.pick('Ninguna', 'None'),
+                        help=ayuda('ayuda_mrf_ver_prob',
+                            'Añade al recuadro de capas del mapa una capa más, con la '
+                            'probabilidad que el modelo da a esa categoría en cada píxel, la '
+                            'elija o no. Sirve para ver dónde ve ese tipo de borreguil y las '
+                            'zonas de transición. La categoría, la probabilidad de borreguil y '
+                            'la clase más probable están siempre en ese recuadro.',
+                            'Adds a layer to the map\'s layer panel showing the probability the '
+                            'model gives this category at each pixel, whether or not the model '
+                            'picks that category there. Use it to see where the model finds this '
+                            'type of alpine wet meadow, and the transition zones. The category, '
+                            'alpine wet meadow probability and most probable class layers are '
+                            'always in that panel.'))
 
                 with _col_vi:
                     _visor_del_mapa()
@@ -13240,20 +13371,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         ])), hide_index=True, width='stretch')
                         _ag = _meta.get('mascara_agua') or {}
                         _sin = _n_zo - _n_cl
-                        st.caption(i18n.pick(
-                            f'Zona de {_num(_n_zo / 100)} ha.'
-                            + (f" El agua de laguna ({_num(_ag.get('pixeles_agua', 0) / 100)} "
-                               'ha) ya está quitada del borreguil.' if _ag else '')
-                            + (f' {_num(_sin / 100)} ha de la zona se quedan sin dato: les '
-                               'falta alguna variable (nubes o nieve todos los años, borde de '
-                               'las imágenes).' if _sin > 0 else ''),
-                            f'Zone of {_num(_n_zo / 100)} ha.'
-                            + (f" The lake water ({_num(_ag.get('pixeles_agua', 0) / 100)} ha) "
-                               'has already been removed from the alpine wet '
-                               'meadow.' if _ag else '')
-                            + (f' {_num(_sin / 100)} ha of the zone are left without data: a '
-                               'variable is missing (cloud or snow every year, edge of the '
-                               'images).' if _sin > 0 else '')))
+                        # (Sin la frase «Zona de … ha. El agua de laguna … Sin dato…»:
+                        # la autora, 30-11-2026.)
                         # (en el de sí o no, la tabla de arriba ya va por ambiente)
                         if _meta.get('ramas') and _meta.get('nivel') != mr.NIVEL_SI_NO:
                             st.caption(i18n.pick('Por topografía (húmedo más seco): ',
@@ -13261,84 +13380,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                        + ' · '.join(
                                            f"{_cat(r['rama'])} {_num(r['hectareas'])} ha"
                                            for r in _meta['ramas']) + '.')
-                        # ---- la pureza dentro del píxel, de lo que es borreguil
-                        if _con_pz:
-                            with st.expander(i18n.pick('Pureza dentro del píxel',
-                                                       'Purity within the pixel')):
-                                _n_bo = sum(c['pixeles'] for c in _pz['categorias'])
-                                _k_pb = i18n.pick('% del borreguil', '% of the alpine wet meadow')
-                                st.dataframe(_con_coma(pd.DataFrame([{
-                                    i18n.pick('Pureza', 'Purity'): _cat(c['categoria']),
-                                    _k_ha: float(c['hectareas']),
-                                    _k_pb: (100 * c['pixeles'] / _n_bo) if _n_bo else 0.0}
-                                    for c in _pz['categorias']])), hide_index=True,
-                                    width='stretch')
-                                st.caption(i18n.pick(
-                                    'Estimada con el NDVI de inicio de verano (15 jun – 24 '
-                                    f"jul) de cada píxel: sin verde {_num(_pz['sin_verde'])}, "
-                                    f"todo verde {_num(_pz['todo_verde'])}; puro desde el "
-                                    f"{100 * _pz['puro_desde']:.0f} % de verde. Mixto-agua, si "
-                                    'el píxel es agua o toca un píxel de agua.',
-                                    'Estimated from the early-summer NDVI (15 Jun – 24 Jul) of '
-                                    f"each pixel: no green {_num(_pz['sin_verde'])}, all green "
-                                    f"{_num(_pz['todo_verde'])}; pure from "
-                                    f"{100 * _pz['puro_desde']:.0f} % green. Mixed-water, if "
-                                    'the pixel is water or touches a water pixel.'))
-                        if _con_am:
-                            with st.expander(i18n.pick('Topografía por cercanía',
-                                                       'Topography by proximity')):
-                                # los cauces de OpenStreetMap, o los de una capa subida
-                                _am_osm = str((_am.get('fuentes') or {}).get(
-                                    'cauces', '')).startswith('OpenStreetMap')
-                                st.caption(i18n.pick(
-                                    'La topografía no sale del modelo, sino de la cercanía de '
-                                    'cada píxel a lagunas y cauces. '
-                                    f"{mam.frase(_am)[:1].upper()}{mam.frase(_am)[1:]}. "
-                                    + (('Cauces: los ríos y arroyos de OpenStreetMap.'
-                                        if _am_osm else 'Cauces: los de tu capa.')
-                                       if _am['cauces'] == 'capa' else
-                                       'Cauces: deducidos del relieve (los que reciben el agua '
-                                       f"de {_num(_am['cauce_ha'])} ha o más), porque "
-                                       'OpenStreetMap no respondió; son una aproximación.')
-                                    + ' Lo que se ha tomado por laguna y por cauce se ve en la '
-                                    'capa **Lagunas y cauces** del mapa.',
-                                    'The topography does not come from the model but from '
-                                    'how close each pixel is to lakes and watercourses. '
-                                    f"{mam.frase(_am, True)[:1].upper()}"
-                                    f"{mam.frase(_am, True)[1:]}. "
-                                    + (('Watercourses: the OpenStreetMap rivers and streams.'
-                                        if _am_osm else 'Watercourses: those of your layer.')
-                                       if _am['cauces'] == 'capa' else
-                                       'Watercourses: derived from the relief (those receiving '
-                                       f"the water of {_num(_am['cauce_ha'])} ha or more), "
-                                       'because OpenStreetMap did not answer; they are an '
-                                       'approximation.')
-                                    + ' What was taken as lake and as watercourse shows in '
-                                    'the **Lakes and watercourses** layer of the map.'))
-                                # Lo que revisaste frente a lo que dice la cercanía, en las
-                                # muestras de borreguil que caen dentro del mapa.
-                                _cmp_a = [(m['ambiente'], m['ambiente_mapa'])
-                                          for m in _mapa['muestras']
-                                          if m.get('ambiente') and m.get('ambiente_mapa')]
-                                if _cmp_a:
-                                    _ambs = list(mr.NIVELES[_cercania or 'ambiente'])
-                                    st.markdown(i18n.pick(
-                                        f'De las **{len(_cmp_a)} muestras** de borreguil que '
-                                        'caen en este mapa, la topografía por cercanía coincide '
-                                        'con el que revisaste en '
-                                        f'**{sum(a == b for a, b in _cmp_a)}**:',
-                                        f'Of the **{len(_cmp_a)} alpine wet meadow samples** '
-                                        'that fall on this map, the topography by proximity '
-                                        'matches the '
-                                        'one you reviewed in '
-                                        f'**{sum(a == b for a, b in _cmp_a)}**:'))
-                                    st.dataframe(pd.DataFrame([{
-                                        i18n.pick('Topografía revisada', 'Reviewed topography'):
-                                            i18n.tv(a),
-                                        **{i18n.pick(f'Sale {b}', f'Comes out {i18n.tv(b)}'):
-                                           sum(1 for x, y in _cmp_a if x == a and y == b)
-                                           for b in _ambs}}
-                                        for a in _ambs]), hide_index=True, width='stretch')
+                        # (Sin los desplegables «Pureza dentro del píxel» y «Topografía
+                        # por cercanía»: la autora, 30-11-2026.)
                         # (las distancias de ahora, de los controles: si no están en
                         # pantalla, no hay nada que comparar)
                         if _con_am:
@@ -13390,53 +13433,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                    datos=lambda: mra.png_del_mapa(_carp_m, _cats_v))
                             _boton('codigos', i18n.pick('Superficie (CSV)', 'Area (CSV)'),
                                    f'mapa_{_nivel}_codigos.csv', 'text/csv')
-                        # Los demás ficheros del mapa (los de antes de la demo), plegados
-                        _mas = (
-                            *([('pmax', f'mapa_{_nivel}_probabilidad_maxima.tif', i18n.pick(
-                                'La probabilidad, de 0 a 1, de la categoría elegida en cada '
-                                'píxel.',
-                                'The probability, from 0 to 1, of the category chosen at each '
-                                'pixel.'))] if _con_pb else []),
-                            ('prob', f'mapa_{_nivel}_probabilidad_por_categoria.tif', i18n.pick(
-                                'Una banda por categoría, con su nombre: la probabilidad de '
-                                'cada una en cada píxel.',
-                                'One band per category, named after it, with that category\'s '
-                                'probability at each pixel.')),
-                            *([('verde', f'mapa_{_nivel}_verde_estimado.tif', i18n.pick(
-                                'Cuánto verde hay dentro de cada píxel, de 0 a 1, estimado con '
-                                'su NDVI de inicio de verano (15 jun – 24 jul). De todos los '
-                                'píxeles, sean o no borreguil.',
-                                'Estimated green cover within each pixel, from 0 to 1, based on '
-                                'its early-summer NDVI (15 Jun – 24 Jul). Includes every pixel, '
-                                'alpine wet meadow or not.'))] if _con_pz else []),
-                            *([('ambiente', f'mapa_{_nivel}_topografia.tif', i18n.pick(
-                                'La topografía de cada píxel por cercanía a lagunas y cauces, '
-                                'como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). '
-                                'De todos los píxeles, sean o no borreguil.',
-                                'The topography of each pixel, based on how close it is to lakes '
-                                'and watercourses, as a code: 1 stream, 2 lake, 3 slope (255 = no '
-                                'data). Includes every pixel, alpine wet meadow or not.')),
-                               ('distancias', f'mapa_{_nivel}_distancias_topografia.tif',
-                                i18n.pick('Tres bandas, en metros: la distancia de cada píxel '
-                                          'al agua de una laguna, a una laguna de la capa y a '
-                                          'un cauce. De ellas sale la topografía.',
-                                          'Three bands, in metres: the distance from each pixel to '
-                                          'lake water, to a lake in the lake layer and to a '
-                                          'watercourse. The topography is worked out from '
-                                          'these.')),
-                               ('referencias', f'mapa_{_nivel}_lagunas_y_cauces.tif',
-                                i18n.pick('Lo que se ha tomado por laguna y por cauce: 1 agua '
-                                          'de laguna (Sentinel-2), 2 cauce, 3 laguna de la '
-                                          'capa.',
-                                          'What was treated as lake or watercourse: 1 lake water '
-                                          '(Sentinel-2), 2 watercourse, 3 lake from the lake '
-                                          'layer.'))] if _con_am else []))
-                        with st.expander(i18n.pick('Más ficheros', 'More files')):
-                            # Uno debajo de otro: los nombres son largos.
-                            for _cl, _nom, _ay in _mas:
-                                _mb = (_carp_m / mra.FICHEROS[_cl]).stat().st_size / 1e6
-                                _boton(_cl, f'{_nom} ({_num(_mb, 1)} MB)' if _mb >= 0.1
-                                       else _nom, _nom, 'image/tiff', ayuda=_ay)
+                        # (Sin «Más ficheros»: la autora, 30-11-2026.)
 
         # ------------------------------------------- 5 · Peso (de las variables)
         # Cuánto pesa cada variable en el modelo. Se mide al entrenar, de dos
@@ -13503,6 +13500,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'bring it up to date.'))
                 _vs = _imp['variables']
                 _perm = _med == 'permutacion'
+                # Todas a 0: ninguna variable cambia el acierto al desordenarla. Pasa con
+                # pocas muestras o con un modelo que acierta casi todo (la autora, 30-11-2026:
+                # «¿por qué no muestra valores?»).
+                if _perm and max((v['permutacion'] for v in _vs), default=0) <= 0:
+                    st.info(i18n.pick(
+                        'Todas salen a 0: al desordenar cualquier variable, el modelo sigue '
+                        'acertando lo mismo en la validación. Suele pasar con pocas muestras '
+                        'o con un modelo que acierta casi todo. Elige «Uso interno» para ver '
+                        'cuánto usa el modelo cada variable.',
+                        'They are all 0: shuffling any variable leaves the validation '
+                        'accuracy unchanged. This usually happens with few samples or with a '
+                        'model that gets almost everything right. Choose "Internal use" to '
+                        'see how much the model uses each variable.'))
                 # Las barras van encima de «Mirar por» (la demo), pero dependen de él: se
                 # deja su hueco y se rellena después.
                 _hueco_barras = st.container()
@@ -13830,7 +13840,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     key='mrf_dl_peso', type='tertiary')
                 # ---- todas, una por una, con sus números (lo que había antes de la demo,
                 # plegado): lo mismo que el gráfico, con el «±» y el puesto en cada medida
-                with st.expander(i18n.pick('Ver todas las cifras', 'See all the figures')):
+                with st.expander(i18n.pick('Metadatos', 'Metadata')):
                     _c4v = st.column_config.NumberColumn()
                     _c2v = st.column_config.NumberColumn()
                     _k_pv = i18n.pick('Bajada del F1 sin ella', 'F1 drop without it')

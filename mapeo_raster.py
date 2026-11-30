@@ -549,6 +549,8 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
            {'nivel': 'ambiente_humedad' (o 'borreguil'),
             'params': las distancias (mapeo_ambiente.params),
             'lagunas': [(x, y), …] puntos de la capa de lagunas, en la UTM de la rejilla,
+            'lagunas_contornos': polígonos de una capa de lagunas propia en esa UTM, o
+                       None: cuentan como el agua de laguna que se ve en Sentinel-2,
             'cauces': geometría de una capa de cauces en esa UTM, o None,
             'relieve': función (margen_px) → relieve de la rejilla ampliada con ese
                        margen por cada lado, o None,
@@ -792,6 +794,17 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
             agua = ma.agua_de_laguna(candidata)
             lagunas = [(float(x), float(y)) for x, y in (ambiente.get('lagunas') or [])]
             d_agua, d_capa = ma.distancia(agua, e), ma.distancia_a_puntos(lagunas, rej)
+            # Los contornos de una capa de lagunas propia (30-11-2026): son agua de laguna,
+            # como la que ve Sentinel-2 (distancia a la orilla), con margen alrededor para
+            # que también cuenten las de justo fuera de la zona.
+            contornos = ambiente.get('lagunas_contornos')
+            lagunas_pol = None
+            if contornos is not None and not contornos.is_empty:
+                m_l = int(math.ceil(ma.ALCANCE_PUNTOS_M / e))
+                dentro_l = (slice(m_l, m_l + rej['alto']), slice(m_l, m_l + rej['ancho']))
+                pol_g = ma.rasterizar(contornos, ma.ampliar(rej, m_l))
+                d_agua = np.minimum(d_agua, ma.distancia(pol_g, e)[dentro_l])
+                lagunas_pol = pol_g[dentro_l]
             # Los cauces, con margen alrededor: los de fuera también quedan cerca, y el
             # agua que entra de fuera también hace cauce.
             margen = int(math.ceil(ma.MARGEN_RELIEVE_M / e))
@@ -828,7 +841,9 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
             f_amb.nombre_banda(1, 'topografia por cercania (codigo)')
             f_amb.escribir(amb, 1)
             f_dist = nuevo('distancias', bandas=3, sin_dato=float('nan'))
-            for i, (d, que) in enumerate(((d_agua, 'al agua de una laguna (Sentinel-2)'),
+            for i, (d, que) in enumerate(((d_agua, 'al agua de una laguna (Sentinel-2'
+                                           + (' o tu capa de lagunas)' if lagunas_pol
+                                              is not None else ')')),
                                           (d_capa, 'a una laguna de la capa'),
                                           (d_cauce, 'a un cauce')), 1):
                 f_dist.escribir(np.where(np.isfinite(d), d, np.nan).astype('float32'), i)
@@ -838,6 +853,8 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
             refs = np.zeros(tipo_mod.shape, dtype='uint8')
             refs[cauces] = 2
             refs[agua] = 1
+            if lagunas_pol is not None:
+                refs[lagunas_pol] = 3
             refs[ma.puntos_en_rejilla(lagunas, rej)] = 3
             f_ref = nuevo('referencias', tipo='uint8', sin_dato=0)
             f_ref.paleta({c: _rgb(h) for c, h in ma.COLORES_REFERENCIAS.items()})
@@ -851,6 +868,8 @@ def hacer_mapa(mod, rej, leer_bloque, carpeta, zona_utm=None, mascara_utm=None,
                 'cauces': de_cauces, 'margen_m': margen * e,
                 'fuentes': dict(ambiente.get('fuentes') or {}),
                 'lagunas_capa': len(lagunas),
+                'lagunas_contornos_px': (int(lagunas_pol.sum()) if lagunas_pol is not None
+                                         else None),
                 'lagunas_capa_en_el_mapa': int((refs == 3).sum()),
                 'pixeles_agua': int(agua.sum()), 'pixeles_cauce': int(cauces.sum()),
                 'categorias': [{'codigo': c, 'categoria': n, 'color': color(n),
@@ -1258,6 +1277,59 @@ def guion_registro(mapa, control, capas):
             % (mapa, control, ', '.join(f'{k}: {v}' for k, v in capas.items())))
 
 
+def guion_opacidad(titulo, opacidad=0.7):
+    """JavaScript que pone dentro del visor, debajo del recuadro de capas, un deslizador
+    para la opacidad de las capas ráster (30-11-2026, la autora: «que se pueda cambiar la
+    opacidad dentro del mapa»). Cambia al momento, sin pedir nada a la app, y la recuerda
+    en window.opacidad_mrf para cuando guion_capas pone imágenes nuevas. Va detrás de
+    guion_registro."""
+    return """(function () {
+    var c = window.capas_mrf;
+    if (!c) { return; }
+    if (window.opacidad_mrf == null) { window.opacidad_mrf = %s; }
+    var titulo = %s;
+    var Control = L.Control.extend({
+        options: {position: 'topright'},
+        onAdd: function () {
+            var d = L.DomUtil.create('div', 'leaflet-control-layers mrf-opacidad');
+            d.innerHTML = '<div class="t"></div>'
+                + '<input type="range" min="0.1" max="1" step="0.05">';
+            var t = d.querySelector('.t'), v = d.querySelector('input');
+            var rotular = function () {
+                t.textContent = titulo + ' · ' + Math.round(100 * window.opacidad_mrf) + ' %%';
+            };
+            v.value = window.opacidad_mrf;
+            rotular();
+            v.addEventListener('input', function () {
+                window.opacidad_mrf = parseFloat(v.value);
+                ["clase", "pmax", "pborr", "pureza", "refs", "px"].forEach(function (k) {
+                    if (c[k]) { c[k].setOpacity(window.opacidad_mrf); }
+                });
+                rotular();
+            });
+            L.DomEvent.disableClickPropagation(d);
+            L.DomEvent.disableScrollPropagation(d);
+            return d;
+        }
+    });
+    c.opacidad = new Control().addTo(c.mapa);
+})();""" % (json.dumps(float(opacidad)), json.dumps(str(titulo)))
+
+
+def guion_globo(html, donde):
+    """JavaScript que abre en el visor un globo con `html` en `donde` ([lat, lon]) o, sin
+    `html`, cierra el que hubiera (30-11-2026, la autora: «que si pinchas en un píxel se te
+    abra un globo en el mapa que te muestre los valores, en vez de abajo»)."""
+    return """(function () {
+    var c = window.capas_mrf;
+    if (!c) { return; }
+    var html = %s, donde = %s;
+    if (!html || !donde) { c.mapa.closePopup(); return; }
+    L.popup({maxWidth: 360, className: 'mrf-globo'}).setLatLng(donde).setContent(html)
+        .openOn(c.mapa);
+})();""" % (json.dumps(str(html or '')), json.dumps([float(x) for x in donde] if donde else None))
+
+
 def guion_capas(imagenes, opacidad, elegida='', nombre=''):
     """JavaScript que pone en las capas del visor lo que hay que ver ahora.
 
@@ -1278,7 +1350,11 @@ def guion_capas(imagenes, opacidad, elegida='', nombre=''):
     if (!c) { return; }
     var datos = %s;
     for (var k in datos) {
-        if (c[k]) { c[k].setUrl(datos[k][0]); c[k].setBounds(datos[k][1]); c[k].setOpacity(%s); }
+        if (c[k]) {
+            c[k].setUrl(datos[k][0]); c[k].setBounds(datos[k][1]);
+            // la opacidad que se haya elegido en el visor, si se ha tocado (guion_opacidad)
+            c[k].setOpacity(window.opacidad_mrf != null ? window.opacidad_mrf : %s);
+        }
     }
     var elegida = %s, nombre = %s;
     if (c.elegida !== elegida) {

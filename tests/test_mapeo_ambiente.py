@@ -233,6 +233,39 @@ def test_una_capa_de_cauces_se_lee_y_se_pinta_en_la_rejilla():
     assert not ma.rasterizar(None, REJ).any()
 
 
+def test_una_capa_de_lagunas_propia_trae_contornos_y_puntos():
+    # 30-11-2026: la capa de lagunas propia (polígonos o puntos); las líneas no cuentan
+    d = Path(tempfile.mkdtemp(prefix='lagunas_'))
+    try:
+        cuadro = [[-3.35, 37.05], [-3.34, 37.05], [-3.34, 37.06], [-3.35, 37.06], [-3.35, 37.05]]
+        (d / 'lagunas.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': [
+            {'type': 'Feature', 'properties': {},
+             'geometry': {'type': 'Polygon', 'coordinates': [cuadro]}},
+            {'type': 'Feature', 'properties': {},
+             'geometry': {'type': 'Point', 'coordinates': [-3.30, 37.10]}},
+            {'type': 'Feature', 'properties': {},
+             'geometry': {'type': 'LineString', 'coordinates': cuadro[:2]}}]}), encoding='utf-8')
+        contornos, puntos = ma.leer_lagunas(d / 'lagunas.geojson')
+        assert contornos.geom_type == 'Polygon' and puntos == [(-3.30, 37.10)]
+        (d / 'linea.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': [
+            {'type': 'Feature', 'properties': {},
+             'geometry': {'type': 'LineString', 'coordinates': cuadro[:2]}}]}), encoding='utf-8')
+        try:
+            ma.leer_lagunas(d / 'linea.geojson')
+        except ValueError as e:
+            assert 'No hay polígonos ni puntos' in str(e)
+        else:
+            raise AssertionError('una capa de líneas no son lagunas')
+        # solo puntos, como la capa de la app: sin contornos
+        (d / 'puntos.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': [
+            {'type': 'Feature', 'properties': {},
+             'geometry': {'type': 'MultiPoint', 'coordinates': [[-3.3, 37.1], [-3.2, 37.0]]}}]}),
+            encoding='utf-8')
+        assert ma.leer_lagunas(d / 'puntos.geojson') == (None, [(-3.3, 37.1), (-3.2, 37.0)])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def test_la_rejilla_ampliada_conserva_los_pixeles_en_su_sitio():
     g = ma.ampliar(REJ, 100)
     assert (g['ancho'], g['alto']) == (260, 240)
