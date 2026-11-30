@@ -49,7 +49,9 @@ Intro:
 Como los instaladores de MonitorEO y eHabitat+: instala en `~/Borreguil`, sin permisos
 de administrador, Python y las librerías de la app (unos 0,3 GB de descarga, solo la
 primera vez), deja la app **Borreguil** en el Escritorio y la abre. macOS no la bloquea,
-porque la crea tu propio Mac. Más detalles en el [TUTORIAL (2.2)](TUTORIAL.md#22-descomprimir-y-ejecutar).
+porque la crea tu propio Mac. Necesita Safari 16.4 o posterior (macOS 13.3 o posterior,
+o macOS 11 y 12 con Safari al día): la ventana de la app usa su motor web. Más detalles
+en el [TUTORIAL (2.2)](TUTORIAL.md#22-descomprimir-y-ejecutar).
 
 **Windows y Linux.** Descarga el archivo de tu sistema, descomprímelo y ejecuta el
 programa:

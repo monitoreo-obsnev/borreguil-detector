@@ -84,7 +84,12 @@ Descarga el archivo de tu sistema:
 #### 🍎 macOS
 
 En Mac no se descarga un programa: un instalador, como los de MonitorEO y eHabitat+,
-prepara la app en tu cuenta. Sirve para Apple Silicon (M1-M4) e Intel.
+prepara la app en tu cuenta. Sirve para Apple Silicon (M1-M4) e Intel, con **Safari
+16.4 o posterior** (macOS 13.3 o posterior, o macOS 11 y 12 con Safari al día), porque
+la ventana de la app usa su motor web. Tu versión de Safari: Safari → Acerca de Safari.
+Si es anterior, actualiza macOS antes (Ajustes del Sistema → General → Actualización de
+software); el instalador lo comprueba y, si hace falta, te lo dice antes de descargar
+nada.
 
 1. Abre la app **Terminal** (está en *Aplicaciones → Utilidades*; o pulsa **Cmd +
    Espacio** y escribe «Terminal»).
@@ -432,6 +437,7 @@ en tu zona), **4 · Mapa** (GeoTIFF) y **5 · Peso**. Ver el
 | macOS no deja abrir `Instalar Borreguil.command` («no se puede comprobar», «no se puede abrir») | Instálalo con la línea de la Terminal (2.2), que no lo pide, o **Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente»**. «Clic derecho → Abrir» ya no sirve desde macOS 15. |
 | El instalador de Mac dice «ERROR» | Lee lo que dice encima. Casi siempre es la conexión: vuelve a pegar la línea. Si dice que la Terminal no tiene permiso para entrar en el Escritorio: **Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas → Terminal**, activa **Escritorio** y vuelve a pegarla. |
 | En Mac, la app del Escritorio no se abre | Mira las últimas líneas de `Borreguil/salida.log` en tu carpeta personal. Vuelve a pegar la línea del instalador (2.2): repara lo que falte. |
+| En Mac, la ventana sale en blanco o dice «Este Mac necesita una actualización» | Tu Safari es anterior a la 16.4 (macOS 13.0-13.2 sin actualizar, por ejemplo). Actualiza macOS en **Ajustes del Sistema → General → Actualización de software**: basta con la última versión del tuyo. Mientras, con la app abierta, entra con Chrome o Firefox en la dirección que da la ventana, normalmente **http://localhost:8501** (en Safari tampoco se ve). |
 | La ventana de la app no se abre o sale en blanco | El programa abre entonces el navegador; si tampoco, entra en la dirección que da la consola, normalmente **http://localhost:8501**. También puedes abrirlo con `Borreguil --navegador`. |
 | **Solo detecta 1 o 2 puntos** | Casi seguro tienes el umbral en **Manual**. Cámbialo a **Otsu**. |
 | Va lentísimo | Usa **GEE** en vez de MPC y marca **⚡ Modo rápido**. |

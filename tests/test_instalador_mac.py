@@ -6,6 +6,7 @@ Escritorio. La instalación de verdad la prueba la compilación (trabajo «macos
 build-standalone.yml); aquí, lo que se puede comprobar sin instalar nada.
 """
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -165,3 +166,40 @@ def test_la_release_lleva_el_instalador_de_mac():
             'instalador/macos/instalar.command') in texto
     # ya no se compila Mac con PyInstaller
     assert 'Borreguil-macos-arm64' not in texto and 'pyproj/.libs' not in texto
+
+
+# ── Safari 16.4 o posterior (30-11-2026: en un Mac con Ventura 13.1, la ventana en blanco) ──
+
+def _awk_de_safari():
+    texto = INSTALADOR.read_text(encoding='utf-8')
+    m = re.search(r"awk -F\. '([^']+)'", texto)
+    assert m, 'no se encuentra cómo compara el instalador la versión de Safari'
+    return m.group(1)
+
+
+@pytest.mark.skipif(shutil.which('awk') is None, reason='sin awk')
+@pytest.mark.parametrize('version, vale', [
+    ('15.6.1', False), ('16', False), ('16.2', False), ('16.3.1', False),
+    ('16.4', True), ('16.4.1', True), ('16.6', True), ('17.0', True), ('26.1', True),
+    ('abc', True),                     # lo que no se entiende no bloquea la instalación
+])
+def test_el_instalador_compara_bien_la_version_de_safari(version, vale):
+    r = subprocess.run(['awk', '-F.', _awk_de_safari()], input=version + '\n', text=True)
+    assert (r.returncode == 0) == vale
+
+
+@pytest.mark.skipif(sys.platform == 'win32' or shutil.which('bash') is None
+                    or platform.machine() not in ('x86_64', 'arm64'),
+                    reason='sin bash, o en un procesador que el instalador no admite')
+def test_con_safari_antiguo_se_para_antes_de_descargar(tmp_path):
+    entorno = dict(os.environ, BORREGUIL_VERSION_SAFARI='16.2', BORREGUIL_NO_ABRIR='1',
+                   BORREGUIL_HOME=str(tmp_path / 'Borreguil'),
+                   BORREGUIL_ESCRITORIO=str(tmp_path / 'Escritorio'))
+    entorno.pop('BORREGUIL_SAFARI_ANTIGUO', None)
+    # en otra sesión, sin terminal: si no, «Pulsa Intro para cerrar» esperaría a la persona
+    r = subprocess.run(['bash', str(INSTALADOR)], stdin=subprocess.DEVNULL, capture_output=True,
+                       text=True, env=entorno, timeout=60, start_new_session=True)
+    assert r.returncode == 1
+    assert 'Safari 16.2' in r.stdout and '16.4' in r.stdout
+    assert 'Actualización de software' in r.stdout and 'BORREGUIL_SAFARI_ANTIGUO=1' in r.stdout
+    assert list(tmp_path.iterdir()) == []          # ni carpetas ni descargas
