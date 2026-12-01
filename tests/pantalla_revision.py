@@ -3650,7 +3650,10 @@ def guion_sin_puntos(lang):
         ae.run()
         _exp = [e.label for e in ae.expander]
         comprobar(any(T('**Todo ha ido bien:**', '**All went well:**') in x
-                      and T('en los 20 puntos', 'in the 20 points') in x for x in _exp),
+                      and T('en los 20 puntos', 'in the 20 points') in x
+                      # con su nombre entero (01-12-2026)
+                      and T('Óptico Sentinel-2 y Radar Sentinel-1',
+                            'optical Sentinel-2 and radar Sentinel-1') in x for x in _exp),
                   'Resultados dice en una línea cómo ha ido la lectura', str(_exp[:4]))
     finally:
         for (mod, nombre), f in originales.items():

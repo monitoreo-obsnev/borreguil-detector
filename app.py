@@ -6267,19 +6267,29 @@ with pant_resultados:
 .st-key-res_quien{background:#282526;border:1px solid #403A3C;border-radius:14px;
   padding:12px 16px}
 .st-key-res_quien [data-testid="stCaptionContainer"] p{font-size:12px;color:#AEB6BE}
-.st-key-vistas_resultados [data-baseweb="tab-list"]{gap:6px;flex-wrap:wrap}
-.st-key-vistas_resultados [data-baseweb="tab-highlight"],
-.st-key-vistas_resultados [data-baseweb="tab-border"]{display:none}
-.st-key-vistas_resultados button[data-baseweb="tab"]{border:1px solid #494245;
-  background:#2E2A2B;border-radius:999px;padding:8px 16px;min-height:40px;height:auto;
-  margin:0}
-.st-key-vistas_resultados button[data-baseweb="tab"] p{font-size:14px;font-weight:500;
-  color:#CDD3D9}
-.st-key-vistas_resultados button[data-baseweb="tab"][aria-selected="true"]{
-  background:#ECEFF1;border-color:#ECEFF1}
-.st-key-vistas_resultados button[data-baseweb="tab"][aria-selected="true"] p{
-  color:#221F20;font-weight:700}
-.st-key-res_aside{margin-top:var(--res-aside, 58px)}
+/* Las vistas: cinco tarjetas, como los pasos de «Hacer el mapa» (01-12-2026); la barra
+   de las pestañas, oculta (solo la de arriba: las de dentro se siguen viendo) */
+.st-key-vistas_resultados>div>[data-baseweb="tab-border"],
+.st-key-vistas_resultados>div>div>[data-baseweb="tab-list"],
+.st-key-vistas_resultados>div>div>[data-baseweb="tab-border"]{display:none}
+[class*="st-key-res_ir_"] button{width:100%;min-height:88px;height:100%;padding:10px 12px;
+  border-radius:12px;border:1px solid #494245;background:#2E2A2B;justify-content:flex-start;
+  align-items:flex-start}
+[class*="st-key-res_ir_"] button [data-testid="stMarkdownContainer"]{text-align:left;width:100%}
+[class*="st-key-res_ir_"] button>div,[class*="st-key-res_ir_"] button>div>span{width:100%;
+  justify-content:flex-start;text-align:left}
+[class*="st-key-res_ir_"] button p{margin:0;line-height:1.35;text-align:left;color:#CDD3D9}
+[class*="st-key-res_ir_"] button p:first-child{font-size:20px !important;color:#7CC496;
+  line-height:1}
+[class*="st-key-res_ir_"] button p:nth-child(2){font-size:14px !important;font-weight:700;
+  color:#F5F7F8;margin-top:6px}
+[class*="st-key-res_ir_"] button p:last-child{font-size:12px !important;font-weight:500;
+  color:#AEB6BE;margin-top:2px}
+[class*="st-key-res_ir_"] button:hover{border-color:#7CC496}
+.st-key-res_vistas [data-testid="stHorizontalBlock"]{align-items:stretch}
+.st-key-res_vistas [data-testid="stColumn"]>div,
+.st-key-res_vistas [class*="st-key-res_ir_"]{height:100%}
+.st-key-res_aside{margin-top:var(--res-aside, 16px)}
 .st-key-res_siguiente{background:#1B2B21;border:1.5px solid #7CC496;border-radius:16px;
   padding:20px}
 .res-sig .e{font-size:13px;font-weight:600;color:#7CC496}
@@ -6376,9 +6386,13 @@ with pant_resultados:
                  i18n.pick('imagen aérea', 'aerial image'), _img, _diag.get('skip_imgs')),
                 ('topo', i18n.pick('Relieve', 'Terrain'), i18n.pick('relieve', 'terrain'),
                  _topo, False),
+                # en la frase de debajo, también con su nombre entero (la autora,
+                # 01-12-2026: «que ponga optical Sentinel-2 and radar Sentinel-1»)
                 ('s2', i18n.pick('Óptico Sentinel-2', 'Optical Sentinel-2'),
-                 'Sentinel-2', _s2, _diag.get('skip_s2')),
-                ('s1', 'Radar Sentinel-1', 'radar', _s1, radar_no)]
+                 i18n.pick('Óptico Sentinel-2', 'optical Sentinel-2'), _s2,
+                 _diag.get('skip_s2')),
+                ('s1', 'Radar Sentinel-1', i18n.pick('Radar Sentinel-1', 'radar Sentinel-1'),
+                 _s1, radar_no)]
             if _diag.get('cir'):
                 fuentes.append(('cir', 'CIR (PNOA)', 'CIR', list(bp.CIR_FEATS), False))
             if _diag.get('ps'):
@@ -7150,17 +7164,54 @@ with pant_resultados:
                 'It is recorded in each point you review or add, with its certainty, and it '
                 'goes into the downloads.'))
 
-        # --- Las vistas (píldoras) a la izquierda y, a la derecha, siempre a la vista,
-        # «Siguiente paso» y «Después» (la demo). Nombres y orden de la autora; desde el
-        # 27-11-2026, con «Tabla» (solo para mirar: la que se edita está en «2 · Revisar»).
+        # --- Las vistas a la izquierda y, a la derecha, siempre a la vista, «Siguiente
+        # paso» y «Después» (la demo). Nombres y orden de la autora; desde el 27-11-2026,
+        # con «Tabla» (solo para mirar: la que se edita está en «2 · Revisar»).
+        # Desde el 01-12-2026, el menú son cinco tarjetas a lo ancho, con su icono y lo que
+        # hay en cada vista, como los pasos de «Hacer el mapa» (la autora: «este menú puede
+        # pasar desapercibido»; eligió la opción B). Las vistas son las pestañas de un
+        # st.tabs con la barra oculta; las tarjetas cambian de pestaña.
+        _VISTAS_RES = (
+            ('mapa', ':material/map:', i18n.pick('Mapa', 'Map'),
+             i18n.pick('Los puntos sobre la ortofoto', 'Your points on the aerial image')),
+            ('tabla', ':material/table:', i18n.pick('Tabla', 'Table'),
+             i18n.pick('Cada punto con sus cifras', 'Each point with its figures')),
+            ('tipos', ':material/bar_chart:', i18n.pick('Tipos', 'Types'),
+             i18n.pick('Probabilidades, resultados y tipos',
+                       'Probabilities, results and types')),
+            ('modelo', ':material/visibility:', i18n.pick('El modelo', 'The model'),
+             i18n.pick('En qué se fija para decidir', 'What it looks at to decide')),
+            ('descargas', ':material/download:', i18n.pick('Descargas', 'Downloads'),
+             i18n.pick('Tus puntos en Excel, CSV y QGIS', 'Your points in Excel, CSV and QGIS')))
+        _rot_vistas = [i18n.pick('Mapa', 'Map'),
+                       i18n.pick('Tabla', 'Table'),
+                       i18n.pick('Tipos de borreguil', 'Alpine wet meadow types'),
+                       i18n.pick('En qué se fija el modelo', 'What the model looks at'),
+                       i18n.pick('Descargas', 'Downloads')]
+        # El número de la vista no depende del idioma: al cambiarlo se sigue en la misma.
+        if st.session_state.get('vistas_resultados') not in _rot_vistas:
+            st.session_state['vistas_resultados'] = _rot_vistas[
+                min(4, max(0, int(st.session_state.get('_res_vista_n', 0))))]
+        _vista_activa = _rot_vistas.index(st.session_state['vistas_resultados'])
+
+        def _ir_vista(i):
+            st.session_state['_res_vista_n'] = i
+            st.session_state['vistas_resultados'] = _rot_vistas[i]
+
+        with st.container(key='res_vistas'):
+            st.html('<style>'
+                    f'.st-key-res_ir_{_VISTAS_RES[_vista_activa][0]} button{{border:1.5px '
+                    'solid #7CC496;background:#1E3327}'
+                    f'.st-key-res_ir_{_VISTAS_RES[_vista_activa][0]} button p:last-child{{'
+                    'color:#CDD3D9}</style>')
+            for _i_v, (_col_v, (_k_v, _ico_v, _nom_v, _que_v)) in enumerate(zip(
+                    st.columns(5, gap='small'), _VISTAS_RES)):
+                _col_v.button(f'{_ico_v}\n\n{_nom_v}\n\n{_que_v}', key=f'res_ir_{_k_v}',
+                              on_click=_ir_vista, args=(_i_v,), width='stretch')
         _col_vistas, _col_lado = st.columns([0.775, 0.225], gap='small')
         with _col_vistas:
-            tab1, tab_tabla, tab3, tab5, tab4 = st.tabs([
-                i18n.pick('Mapa', 'Map'),
-                i18n.pick('Tabla', 'Table'),
-                i18n.pick('Tipos de borreguil', 'Alpine wet meadow types'),
-                i18n.pick('En qué se fija el modelo', 'What the model looks at'),
-                i18n.pick('Descargas', 'Downloads')], key='vistas_resultados')
+            tab1, tab_tabla, tab3, tab5, tab4 = st.tabs(
+                _rot_vistas, key='vistas_resultados', on_change='rerun')
         tab2 = pant_revisar            # «Revisar puntos» es ahora la pantalla «2 · Revisar»
         with _col_lado, st.container(key='res_aside', gap='small'):
             _corte_sig = bp.corte_borreguil(threshold)
@@ -8821,9 +8872,13 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                        and not _m.isnan(r.get('rf_proba'))]
             _k1, _k2 = st.columns(2, gap='small')
             with _k1, st.container(key='res_tarjeta_reparto', gap='small'):
+                # cada tarjeta, con su «?» (la autora, 01-12-2026: «pon ? que explique
+                # cada cosa»)
                 st.markdown('<span class="res-t">' + i18n.pick(
                     'Reparto de las probabilidades', 'How the probabilities are spread')
-                    + '</span>', unsafe_allow_html=True)
+                    + '</span>', unsafe_allow_html=True,
+                    help=ayuda('ayuda_res_reparto', 'Cada barra cuenta cuántos puntos tienen esa probabilidad de ser pasto húmedo de alta montaña según el modelo, de 0 a 1. En rojo, los que quedan por debajo del umbral (el modelo dice que no); en verde, los de encima (dice que sí). La raya discontinua es el umbral.\n\nSi salen dos grupos separados, uno cerca de 0 y otro cerca de 1, el modelo distingue bien. Los puntos cerca de la raya son los dudosos: conviene revisarlos primero.',
+                        'Each bar counts how many points have that probability of being an alpine wet meadow, according to the model, from 0 to 1. Red: below the threshold (the model says no); green: above it (the model says yes). The dashed line is the threshold.\n\nTwo separate groups, one near 0 and one near 1, mean the model tells them apart well. Points near the line are the uncertain ones: review them first.'))
                 if rf_vals:
                     # Barras rojas por debajo del corte y verdes por encima (como los
                     # puntos): los tramos de 0,05 se parten en el corte.
@@ -8897,10 +8952,13 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 _cnt_dec = Counter(r.get('decision') or 'SIN PREDICCIÓN' for r in rows)
                 _decs = ([d for d in _orden_dec if d in _cnt_dec]
                          + sorted(d for d in _cnt_dec if d not in _orden_dec))
+                st.markdown('<span class="res-t">' + i18n.pick(
+                    'Puntos por resultado', 'Points by result') + '</span>',
+                    unsafe_allow_html=True, help=ayuda('ayuda_res_resultado', 'Cuántos puntos hay de cada resultado.\n\n- **Verificado** (sí o no): lo has dicho tú, en tu fichero de campo, revisándolo en «2 · Revisar» o añadiéndolo en el mapa.\n- **Probable**: el modelo da 0,70 o más.\n- **Posible**: entre el umbral y 0,70.\n- **Incierto**: entre 0,20 y el umbral; el modelo no se decide.\n- **No es pasto húmedo de alta montaña**: el modelo da 0,20 o menos.\n- **Dudoso (campo)**: lo marcaste como dudoso; no se usa para entrenar.\n- **Sin predicción**: al punto le falta algún dato y el modelo no puede decir nada.',
+                        'How many points there are of each result.\n\n- **Verified** (yes or no): you said so, in your field file, when reviewing it in "2 · Review" or by adding it on the map.\n- **Likely**: the model gives 0.70 or more.\n- **Possible**: between the threshold and 0.70.\n- **Uncertain**: between 0.20 and the threshold; the model cannot decide.\n- **Not an alpine wet meadow**: the model gives 0.20 or less.\n- **Doubtful (field)**: you marked it as doubtful; it is not used for training.\n- **No prediction**: the point is missing some data and the model cannot say anything.'))
                 st.markdown(
-                    '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">'
-                    '<span class="res-t">' + i18n.pick('Puntos por resultado',
-                                                       'Points by result') + '</span>'
+                    '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;'
+                    'margin-bottom:12px">'
                     + ''.join('<span style="display:flex;justify-content:space-between">'
                               f'{_hres.escape(i18n.tv_decision(d))}'
                               f'<strong>{_cnt_dec[d]}</strong></span>' for d in _decs)
@@ -8912,9 +8970,12 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                  'puro': '#7FE0C2', 'mixto-agua': '#4FC3F7',
                                  'mixto-roca': '#C9A86A'}
                 _borr = [r for r in rows if pp.is_borreguil_decision(r.get('decision', ''))]
+                st.markdown('<span class="res-t">' + i18n.pick(
+                    'Tipos de borreguil', 'Alpine wet meadow types') + '</span>',
+                    unsafe_allow_html=True, help=ayuda('ayuda_res_tipos', 'De los puntos que son pasto húmedo de alta montaña, cuántos hay de cada tipo. Es la propuesta de la app, salvo en los que has revisado el tipo.\n\n- **Topografía**: dónde está. Laguna, a menos de 120 m de una laguna conocida o con agua cerca en la imagen; arroyo, a 30 m o menos de un río o arroyo de OpenStreetMap; ladera, en el resto.\n- **Humedad**: húmedo si el índice de humedad del verano (NDMI medio) pasa de 0,10; si no, seco.\n- **Pureza**: qué hay dentro del píxel de 10 m. Puro, si es todo pasto; mixto-agua, si hay agua; mixto-roca, si hay roca o suelo desnudo.',
+                        "Of the points that are alpine wet meadows, how many there are of each type. It is the app's proposal, except for the points whose type you have reviewed.\n\n- **Topography**: where it is. Lake, less than 120 m from a known lake or with water nearby in the image; stream, within 30 m of an OpenStreetMap river or stream; slope, everywhere else.\n- **Moisture**: wet if the summer moisture index (mean NDMI) is above 0.10; otherwise, dry.\n- **Purity**: what is inside the 10 m pixel. Pure, if it is all meadow; mixed-water, if there is water; mixed-rock, if there is rock or bare soil."))
                 _html_t = ('<div style="display:flex;flex-direction:column;gap:8px;'
-                           'font-size:13px;margin-top:8px"><span class="res-t">'
-                           + i18n.pick('Tipos de borreguil', 'Alpine wet meadow types') + '</span>')
+                           'font-size:13px">')
                 if not _borr:
                     _html_t += ('<span class="res-muted">' + i18n.pick(
                         'Ningún punto es borreguil: no hay tipos.',
@@ -8933,14 +8994,14 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                             bp.COLUMNA_TIPO_EN[_niv].capitalize())
                     _html_t += (
                         '<span style="display:flex;gap:6px;align-items:center">'
-                        f'<span style="width:70px;flex:none;color:#AEB6BE">{_nombre_niv}'
+                        f'<span style="width:92px;flex:none;color:#AEB6BE">{_nombre_niv}'
                         '</span><span style="flex:1;display:flex;gap:6px">'
                         + ''.join(f'<span title="{_hres.escape(str(i18n.tv(v)))}: {n}" '
                                   f'style="height:12px;width:{100 * n / _tot:.1f}%;'
                                   f'background:{c};border-radius:3px"></span>'
                                   for v, n, c in _seg)
                         + '</span></span><span style="display:flex;flex-wrap:wrap;'
-                        'gap:2px 12px;padding-left:76px;font-size:12px;color:#AEB6BE">'
+                        'gap:2px 12px;padding-left:98px;font-size:12px;color:#AEB6BE">'
                         + ''.join('<span style="display:flex;align-items:center;gap:5px">'
                                   f'<span style="width:9px;height:9px;border-radius:2px;'
                                   f'background:{c}"></span>'
