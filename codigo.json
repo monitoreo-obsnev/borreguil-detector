@@ -1,15 +1,15 @@
 {
   "formato": 1,
   "nota": "Código publicado que los programas instalados descargan solos al abrirse. No se edita a mano: usar publicar_codigo.py.",
-  "version": "1.0.14",
-  "commit": "5148e1c0da2f6f78bcf2bd8d76ab5ba534254c3e",
-  "fecha": "2026-11-30",
+  "version": "1.0.15",
+  "commit": "9e65b73bf4a1d3eb8a5925ebf267767ac34b7000",
+  "fecha": "2026-12-01",
   "instalador_minimo": 1,
   "ficheros": [
     {
       "ruta": "app.py",
-      "sha256": "830a4107416822be21b18839e65b51f664e3e4f38499d5b546079e57c6be4e82",
-      "bytes": 931755
+      "sha256": "7b082f1acdec429950c65510ab55da668075f354f22974ac52261a94f2f54a0d",
+      "bytes": 967109
     },
     {
       "ruta": "borreguil_pipeline.py",
@@ -18,8 +18,8 @@
     },
     {
       "ruta": "point_profile.py",
-      "sha256": "2643bf04263925059395b4e64321575d07fab7c9c0b0db4c6f036a638cab9edc",
-      "bytes": 74493
+      "sha256": "b7bffdc0b951ab6003d24c5608cb15f13b53cb0c2a31e8eaa0c87b0933983a49",
+      "bytes": 72944
     },
     {
       "ruta": "i18n.py",
@@ -83,7 +83,7 @@
     },
     {
       "ruta": "CITATION.cff",
-      "sha256": "e57a17e21800aa28d84a476c1d73bdc1270efb57ab90332d0ec4546bbb09bbdb",
+      "sha256": "13bee63c5e5472ad80c0cfb12c19ae2fc5580f87436a09e9c659fbacf090c2c9",
       "bytes": 4039
     },
     {
@@ -158,8 +158,8 @@
     },
     {
       "ruta": "textos/textos_ayuda.xlsx",
-      "sha256": "ef0448f07cd930aad349bc14dded67c5b5c3e80fd7bc24a77edff42d5b46fbf5",
-      "bytes": 33218
+      "sha256": "0ff9ceca65f86ffeb9a261b057f5937606c0b8d99fc549a24a1bb502af8293c1",
+      "bytes": 34911
     }
   ]
 }
