@@ -2201,50 +2201,62 @@ def _buscador_osm():
 # inglés; probado con Photon: las dos formas encuentran el parque, y en inglés «Sierra
 # Nevada National Park» da primero el de Venezuela).
 _AYUDA_NOMBRE_ZONA = (
-    'Escribe el nombre y elige el área en la lista que aparece (desde la tercera letra). '
-    'Puedes escribirlo en inglés o en el idioma del país: «Ordesa National Park» o «Parque '
-    'Nacional de Ordesa». Fíjate en la región y el país de cada sugerencia: en inglés, '
-    '«Sierra Nevada National Park» da primero el de Venezuela. Las sugerencias son de '
-    'OpenStreetMap. Si pulsas Intro sin elegir ninguna, se busca el nombre tal cual.',
-    'Type the name and pick the area from the list that appears (from the third letter). '
-    'You can write it in English or in the language of the country: "Ordesa National Park" '
-    'or "Parque Nacional de Ordesa". Check the region and country of each suggestion: in '
-    'English, "Sierra Nevada National Park" first gives the one in Venezuela. Suggestions '
-    'come from OpenStreetMap. If you press Enter without choosing one, the name is searched '
-    'as typed.')
+    'Introduce el nombre del espacio protegido y selecciónalo en la lista de '
+    'sugerencias, que aparece a partir del tercer carácter. Puedes utilizar el inglés o '
+    'el idioma local: «Ordesa National Park» o «Parque Nacional de Ordesa». Comprueba la '
+    'región y el país de cada resultado: al buscar «Sierra Nevada National Park», el '
+    'primer resultado corresponde al parque de Venezuela. Las sugerencias proceden de '
+    'OpenStreetMap. Si pulsas Intro sin seleccionar ninguna, se buscará el nombre '
+    'introducido.',
+    'Enter the protected area name and select it from the suggestions displayed after '
+    'typing three characters. You can use English or the local language: “Ordesa '
+    'National Park” or “Parque Nacional de Ordesa”. Check the region and country of each '
+    'result: searching for “Sierra Nevada National Park” returns the Venezuelan park '
+    'first. Suggestions are provided by OpenStreetMap. If you press Enter without '
+    'selecting a suggestion, the app searches for the name as entered.')
 
 
 # La «?» de «Qué quieres cartografiar:» (el Excel de textos manda si tiene la suya).
 _AYUDA_QUE_CARTOGRAFIAR = (
-    'Borreguil sí o no decide solo si hay borreguil. Aprende de todos los puntos marcados '
-    'en campo como borreguil o no, tengan o no el tipo revisado.\n\n'
-    'Por topografía usa ese mismo modelo y, en el mapa, pone a cada píxel de borreguil su '
-    'topografía (arroyo, laguna o ladera) según lo cerca que esté de lagunas y cauces, que '
-    'se ajusta en 4 · Mapa. No hace falta ningún punto con el tipo revisado.\n\n'
-    'Por humedad hace el mapa de húmedo o seco: entrena otro modelo, que aprende la '
-    'humedad solo de los borreguiles con la humedad revisada; el sí o no lo sigue '
-    'decidiendo el modelo de Borreguil sí o no.\n\n'
-    'Por topografía y humedad junta las dos: el modelo dice si es húmedo o seco, y la '
-    'topografía sale de la cercanía a lagunas y cauces.\n\n'
-    'Recomendado: primero Borreguil sí o no, y después Por topografía y humedad.\n\n'
-    'No se ofrece la combinación de los tres niveles (18 categorías): no habría puntos '
-    'para casi ninguna. La pureza se añade al mapa de otra manera, en 4 · Mapa.',
-    '"Alpine wet meadow yes or no" only decides whether there is an alpine wet meadow. It '
-    'learns from every point marked in the field as alpine wet meadow or not, whether or '
-    'not its type has been reviewed.\n\n'
-    '"By topography" uses that same model and, on the map, gives each alpine wet meadow '
-    'pixel its topography (stream, lake or slope) from how close it is to lakes and '
-    'watercourses, which you can adjust in 4 · Map. No points with a reviewed type are '
-    'needed.\n\n'
-    '"By moisture" maps wet or dry: it trains another model, which learns the moisture only '
-    'from alpine wet meadows whose moisture has been reviewed; the yes or no still comes '
-    'from the "Alpine wet meadow yes or no" model.\n\n'
-    '"By topography and moisture" combines both: the model says whether it is wet or dry, '
-    'and the topography comes from how close each pixel is to lakes and watercourses.\n\n'
-    'Recommended: first "Alpine wet meadow yes or no", then "By topography and '
-    'moisture".\n\n'
-    'Combining all three levels (18 categories) is not offered: almost none of them would '
-    'have any points. Purity is added to the map in a different way, in 4 · Map.')
+    'Pasto húmedo de alta montaña sí o no: determina únicamente la presencia o ausencia '
+    'de pasto húmedo de alta montaña. Se entrena con todos los puntos identificados en '
+    'campo como presencia o ausencia, independientemente de si se ha revisado su tipo. '
+    'Genera directamente el mapa de presencia y ausencia.\n\n'
+    'Por topografía: usa el mismo modelo que «Pasto húmedo de alta montaña sí o no» y '
+    'asigna a cada píxel de pasto húmedo de alta montaña su topografía (arroyo, laguna o '
+    'ladera) según su proximidad a lagunas y cauces, con parámetros ajustables en «4 · '
+    'Mapa». No necesita puntos con el tipo revisado.\n\n'
+    'Por humedad: entrena otro modelo, que cartografía únicamente la categoría húmedo o '
+    'seco. Aprende solo de los pastos húmedos de alta montaña cuya humedad se ha '
+    'revisado; la presencia o ausencia en el mapa sigue determinada por el modelo «Pasto '
+    'húmedo de alta montaña sí o no».\n\n'
+    'Por topografía y humedad: combina las dos. El modelo determina la humedad, mientras '
+    'que la topografía se asigna según la proximidad de cada píxel a lagunas y '
+    'cauces.\n\n'
+    'Recomendado: entrenar primero «Pasto húmedo de alta montaña sí o no» y después «Por '
+    'topografía y humedad».\n\n'
+    'No se ofrece la combinación de los tres niveles (18 categorías), ya que casi '
+    'ninguna dispondría de muestras. La pureza se incorpora al mapa mediante otro '
+    'procedimiento en «4 · Mapa».',
+    '“Alpine wet meadow yes or no”: determines presence or absence only. It is trained '
+    'using all points labelled in the field as presence or absence, regardless of '
+    'whether their type has been reviewed. It directly produces a presence/absence '
+    'map.\n\n'
+    '“By topography”: uses the same model as “Alpine wet meadow yes or no” and assigns '
+    'each alpine wet meadow pixel its topography (stream, lake or slope) based on its '
+    'proximity to lakes and watercourses, using settings that can be adjusted in “4 · '
+    'Map”. No points with a reviewed type are needed.\n\n'
+    '“By moisture”: trains another model that maps the wet or dry category only. It '
+    'learns only from alpine wet meadows whose moisture classification has been '
+    'reviewed; presence or absence in the map is still determined by the “Alpine wet '
+    'meadow yes or no” model.\n\n'
+    '“By topography and moisture”: combines both. The model determines moisture, while '
+    'the topography is assigned based on pixel proximity to lakes and watercourses.\n\n'
+    'Recommended: first train “Alpine wet meadow yes or no”, then “By topography and '
+    'moisture”.\n\n'
+    'Combining all three levels (18 categories) is not supported because almost none of '
+    'the categories would have samples. Purity is added to the map using a separate '
+    'procedure in “4 · Map”.')
 
 
 def _datos_buscador(texto, etiqueta):
@@ -3302,8 +3314,9 @@ with st.container(key='cabecera', horizontal=True, vertical_alignment='center'):
                       width='content', gap='medium'):
         st.button(i18n.pick('Sugerencias y errores', 'Suggestions and errors'),
                   key='ir_sugerencias', type='tertiary', on_click=ir_a, args=('ayuda',),
-                  help=ayuda('ayuda_ir_sugerencias', 'Sugerir un cambio o informar de un error',
-                                 'Suggest a change or report an error'))
+                  help=ayuda('ayuda_ir_sugerencias', 'Sugerir un cambio o comunicar un '
+                                                     'error',
+                                 'Suggest a change or report an issue'))
         st.button(i18n.pick('Ayuda', 'Help'), key='ir_ayuda', type='tertiary',
                   on_click=ir_a, args=('ayuda',))
         st.segmented_control('Idioma / Language', ['Español', 'English'],
@@ -3726,15 +3739,19 @@ with col_panel, st.container(key='panel_analizar'):
                 type=['kml','geojson','json','gpkg', 'shp','shx','dbf','prj','cpg','zip'],
                 accept_multiple_files=True, key='area_file',
                 help=ayuda('ayuda_area_file', 
-                    'Tiene que tener proyección (sistema de referencia). Vale cualquiera, por '
-                    'ejemplo ETRS89 / UTM 30N o WGS84: la app la pasa sola a grados. Si es un '
-                    'Shapefile, sube también su .prj (o todo en un .zip); sin él no se deja '
-                    'usar. KML y GeoJSON van siempre en grados (WGS84).',
-                    'The polygon must have a coordinate reference system (CRS) defined. Any '
-                    'CRS is fine (for example ETRS89 / UTM zone 30N or WGS 84): the app '
-                    'reprojects it to WGS 84 automatically. For a shapefile, include its .prj '
-                    'file (or upload everything as a .zip); without it, the polygon cannot be '
-                    'used. KML and GeoJSON files always use WGS 84.'))
+                    'El polígono debe tener definido un sistema de referencia de '
+                    'coordenadas (CRS). Se admite cualquier CRS (por ejemplo, ETRS89 / '
+                    'UTM zona 30N o WGS 84), ya que la aplicación lo reproyecta '
+                    'automáticamente a WGS 84. Si utilizas un shapefile, incluye el '
+                    'archivo .prj, por separado o en un .zip con todos sus componentes. '
+                    'Sin él, la aplicación no puede identificar el CRS. Los archivos KML '
+                    'y GeoJSON estándar utilizan WGS 84.',
+                    'The polygon must have a defined coordinate reference system (CRS). '
+                    'Any CRS is supported (e.g. ETRS89 / UTM zone 30N or WGS 84), as the '
+                    'app automatically reprojects it to WGS 84. For shapefiles, include '
+                    'the .prj file, either separately or in a .zip archive containing '
+                    'all components. Without it, the app cannot determine the CRS. KML '
+                    'and standard GeoJSON files use WGS 84.'))
             # Sin sistema de referencia (datum) no se deja usar (bp.falta_sistema_de_referencia)
             if f_area:
                 _aviso_crs = _sin_crs_subida(tuple((f.name, f.getvalue()) for f in f_area),
@@ -3774,14 +3791,20 @@ with col_panel, st.container(key='panel_analizar'):
             # 27-11-2026: «que el campo WDPA ID haga la consulta por monitoreo»).
             wdpa_id = st.text_input(
                 i18n.pick('Código WDPA', 'WDPA code'), placeholder='389011',
-                help=ayuda('ayuda_codigo_wdpa', 'Código numérico del espacio protegido en la base mundial de '
-                               'espacios protegidos (WDPA, protectedplanet.net). Ejemplos: '
-                               '389011 Parque Nacional de Sierra Nevada, 71213 Picos de Europa, '
-                               '893 Ordesa y Monte Perdido.',
-                               'The protected area\'s numeric code in the World Database on '
-                               'Protected Areas (WDPA, protectedplanet.net). Examples: 389011 '
-                               'Sierra Nevada National Park, 71213 Picos de Europa, 893 Ordesa y '
-                               'Monte Perdido.'))
+                help=ayuda('ayuda_codigo_wdpa', 'Identificador numérico único (WDPA ID) '
+                                                'del espacio protegido en la Base de '
+                                                'Datos Mundial de Áreas Protegidas '
+                                                '(WDPA, protectedplanet.net). Ejemplos: '
+                                                '389011 (Parque Nacional de Sierra '
+                                                'Nevada), 71213 (Parque Nacional de los '
+                                                'Picos de Europa) y 893 (Parque Nacional '
+                                                'de Ordesa y Monte Perdido).',
+                               'The unique numeric identifier (WDPA ID) assigned to a '
+                               'protected area in the World Database on Protected Areas '
+                               '(WDPA), available at Protected Planet '
+                               '(protectedplanet.net). Examples: 389011 (Sierra Nevada '
+                               'National Park), 71213 (Picos de Europa National Park) '
+                               'and 893 (Ordesa y Monte Perdido National Park).'))
         elif area_mode.startswith('🔤'):
             # Con sugerencias mientras se escribe (_buscador_osm): la etiqueta y su «?» van
             # aparte, encima, porque el cuadro no es un campo de Streamlit.
@@ -3861,12 +3884,12 @@ with col_panel, st.container(key='panel_analizar'):
                 type=FORMATOS_PUNTOS,
                 accept_multiple_files=True, key='subir_puntos',
                 help=ayuda('ayuda_subir_puntos', 
-                    'KML, GeoJSON o CSV (con columnas lon y lat). Si es un Shapefile, '
-                    'selecciona a la vez todos sus ficheros (.shp, .dbf, .shx y .prj) o '
-                    'súbelo en un .zip.',
-                    'KML, GeoJSON or CSV (with `lon` and `lat` columns). If it is a '
-                    'Shapefile, select all its files at once (.shp, .dbf, .shx and .prj) or '
-                    'upload it as a .zip.')) or None
+                    'Formatos admitidos: KML, GeoJSON o CSV (con las columnas lon y '
+                    'lat). Para un shapefile, selecciona todos sus componentes (.shp, '
+                    '.dbf, .shx y .prj) a la vez o súbelos en un archivo .zip.',
+                    'Supported formats: KML, GeoJSON or CSV (with lon and lat columns). '
+                    'For a shapefile, select all components (.shp, .dbf, .shx and .prj) '
+                    'together or upload them in a .zip archive.')) or None
             if f_input is not None:
                 for _niv_et, _txt_et in (_etiquetas_de_subida(f_input) or []):
                     {'ok': _linea_ok, 'info': st.info, 'aviso': st.warning,
@@ -3894,31 +3917,38 @@ with col_panel, st.container(key='panel_analizar'):
                 i18n.pick('Cómo se reparten', 'Sampling strategy'), list(_nombre_estrategia),
                 index=0, format_func=_nombre_estrategia.get, key='estrategia',
                 help=ayuda('ayuda_estrategia', 
-                    '**Puntos al azar**: sin ninguna regla.\n\n**Al azar, separados una '
-                    'distancia mínima**: ningún par de puntos queda más cerca de la distancia '
-                    'que elijas, para que no salgan puntos pegados.\n\n**Al azar, '
-                    'estratificados por altitud**: el rango de altitud del área (o el que '
-                    'pongas) se divide en 5 franjas iguales y se toma el mismo número de puntos '
-                    'en cada una, para cubrir todo el gradiente.\n\n**Al azar, por clase de '
-                    'probabilidad**: solo en los 13 espacios protegidos que tienen áreas '
-                    'probables de borreguil de un modelo de distribución (SDM): Abruzzo, '
-                    'Aigüestortes, Gran Paradiso, Guadarrama, Haut Atlas Oriental, Maiella, '
-                    'Ordesa, Peneda-Gerês, Picos de Europa, Serra da Estrela, Sierra de las '
-                    'Nieves, Teide y Toubkal. Los puntos caen en esas áreas, repartidos por '
-                    'deciles de probabilidad con una regla fija; el mapa se hace en toda tu '
-                    'zona.',
-                    '**Random points**: no rules at all.\n\n**Random but separated by a minimum '
-                    'distance**: no two points are closer than the distance you set, so points '
-                    'never end up right next to each other.\n\n**Random but stratified by '
-                    'altitude**: the elevation range of the area (or the range you enter) is '
-                    'divided into 5 equal bands with the same number of points in each, so the '
-                    'whole gradient is covered.\n\n**Random by probability class**: only for '
-                    'the 13 protected areas with likely alpine wet meadow areas from a species '
-                    'distribution model (SDM): Abruzzo, Aigüestortes, Gran Paradiso, Guadarrama, '
-                    'Haut Atlas Oriental, Maiella, Ordesa, Peneda-Gerês, Picos de Europa, Serra '
-                    'da Estrela, Sierra de las Nieves, Teide and Toubkal. Points fall in those '
-                    'areas, split by probability decile with a fixed rule; the map still covers '
-                    'your whole area.'))
+                    '**Puntos al azar**: muestreo aleatorio sin restricciones '
+                    'adicionales.\n\n'
+                    '**Al azar, separados una distancia mínima**: se garantiza una '
+                    'distancia mínima entre cualquier par de puntos para evitar su '
+                    'concentración espacial.\n\n'
+                    '**Al azar, estratificados por altitud**: el rango altitudinal del '
+                    'área (o el que indiques) se divide en 5 intervalos iguales, con el '
+                    'mismo número de puntos en cada uno para cubrir todo el '
+                    'gradiente.\n\n'
+                    '**Al azar, por clase de probabilidad**: disponible únicamente en '
+                    'los 13 espacios protegidos con áreas de presencia potencial de '
+                    'pasto húmedo de alta montaña identificadas mediante un modelo de '
+                    'distribución (SDM): Abruzzo, Aigüestortes, Gran Paradiso, '
+                    'Guadarrama, Haut Atlas Oriental, Maiella, Ordesa, Peneda-Gerês, '
+                    'Picos de Europa, Serra da Estrela, Sierra de las Nieves, Teide y '
+                    'Toubkal. Los puntos se distribuyen dentro de estas áreas por '
+                    'deciles de probabilidad, siguiendo una regla fija. ',
+                    '**Random points**: random sampling without additional '
+                    'constraints.\n\n'
+                    '**Random but separated by a minimum distance**: a minimum distance '
+                    'is maintained between all pairs of points to avoid spatial '
+                    'clustering.\n\n'
+                    '**Random but stratified by altitude**: the elevation range of the '
+                    'area (or the range you specify) is divided into 5 equal bands, with '
+                    'the same number of points in each to cover the entire gradient.\n\n'
+                    '**Random by probability class**: available only for the 13 '
+                    'protected areas with potential alpine wet meadow occurrence '
+                    'identified by a species distribution model (SDM): Abruzzo, '
+                    'Aigüestortes, Gran Paradiso, Guadarrama, Haut Atlas Oriental, '
+                    'Maiella, Ordesa, Peneda-Gerês, Picos de Europa, Serra da Estrela, '
+                    'Sierra de las Nieves, Teide and Toubkal. Points are allocated '
+                    'within these areas by probability decile using a fixed rule. '))
             if gen_mode == 'deciles':
                 # 29-11-2026, la autora: «que me busque el 75 % de los puntos en los primeros
                 # 2,5 deciles… que se ajuste más a la curva exponencial… que no puedan cambiar
@@ -3967,10 +3997,10 @@ with col_panel, st.container(key='panel_analizar'):
                               'Minimum distance between points (m)'),
                     min_value=10, max_value=500, value=50, step=10,
                     help=ayuda('ayuda_distancia_minima_entre_puntos_m', 
-                        'Ningún par de puntos quedará más cerca de esta distancia. Los puntos '
-                        'se ajustan además al centro del píxel Sentinel-2 (10 m).',
-                        'No two points will be closer than this. Points are also snapped to the '
-                        'centre of a 10 m Sentinel-2 pixel.'))
+                        'Distancia mínima entre cualquier par de puntos. Los puntos se '
+                        'ajustan, además, al centro de los píxeles de Sentinel-2 (10 m).',
+                        'Minimum distance between any pair of points. Points are also '
+                        'snapped to the centres of Sentinel-2 pixels (10 m).'))
             # Como en la demo: una sola etiqueta con su «?» y dos cajas (mínima y máxima);
             # después «Lejos de tus puntos de campo» y la semilla.
             # La altitud mínima y máxima, solo en «estratificados por altitud» (la autora,
@@ -3982,10 +4012,13 @@ with col_panel, st.container(key='panel_analizar'):
                     st.markdown(i18n.pick('Altitud mínima y máxima (m)',
                                           'Minimum and maximum elevation (m)'),
                                 help=ayuda('ayuda_altitud_minima_y_maxima_m', 
-                                    'Opcional: el rango de altitud que se reparte en franjas, '
-                                    'con el modelo de elevación SRTM de 30 m. Vacío, sin límite.',
-                                    'Optional: the elevation range to divide into bands, based on '
-                                    'the 30 m SRTM elevation model. Leave blank for no limit.'))
+                                    'Opcional: rango altitudinal que se dividirá en '
+                                    'intervalos, según el modelo digital de elevaciones '
+                                    'SRTM de 30 m. Déjalo vacío para no limitar la '
+                                    'altitud.',
+                                    'Optional: elevation range to be divided into bands, '
+                                    'based on the 30 m SRTM digital elevation model. '
+                                    'Leave blank for an unrestricted elevation range.'))
                 col1, col2 = st.columns(2)
                 with col1:
                     gen_min_elev_str = st.text_input(
@@ -4004,28 +4037,31 @@ with col_panel, st.container(key='panel_analizar'):
                           'Minimum distance from previously verified points (m)'),
                 min_value=0, max_value=5000, value=0, step=50,
                 help=ayuda('ayuda_a_una_distancia_a_tus', 
-                    'Si subes tus puntos ya verificados (debajo), los puntos al azar quedan al menos a '
-                    'esta distancia de ellos: caen en sitios que todavía no has muestreado, para '
-                    'buscar allí ausencias (o algún borreguil nuevo) que revisas tú en la tabla. '
-                    '0 = sin límite.\n\nRecomendado: 0 para probar el modelo por toda el área; '
-                    '300 m para buscar ausencias fuera de tus puntos.',
-                    'If you upload your already verified points (below), the random points are '
-                    'kept at least this far from them. They land in places you have not sampled '
-                    'yet, where you can look for absences (or new alpine wet meadows) and then '
-                    'check them yourself in the table. 0 = no limit.\n\nRecommended: 0 to test '
-                    'the model across the whole area; 300 m to look for absences away from your '
-                    'points.'))
+                    'Si subes puntos previamente verificados (debajo), los puntos '
+                    'aleatorios se generan a una distancia mínima de estos. Así podrás '
+                    'muestrear zonas nuevas, identificar posibles ausencias o nuevos '
+                    'pastos húmedos de alta montaña y verificarlos en la tabla. 0 = sin '
+                    'restricción de distancia.\n\n'
+                    'Recomendado: 0 para evaluar el modelo en toda el área; 300 m para '
+                    'buscar ausencias alejadas de los puntos existentes.',
+                    'If you upload previously verified points (below), random points are '
+                    'generated at least this distance away from them. This allows you to '
+                    'sample new locations, identify potential absences or new alpine wet '
+                    'meadows, and verify them in the table. 0 = no distance '
+                    'constraint.\n\n'
+                    'Recommended: 0 to evaluate the model across the entire area; 300 m '
+                    'to search for absences away from existing points.'))
             gen_seed = st.number_input(
                 i18n.pick('Semilla (para repetirlo igual)', 'Random seed (for reproducibility)'),
                 0, 99999, 42,
                 help=ayuda('ayuda_semilla_para_repetirlo_igual', 
-                    'La semilla es el número con el que empieza el sorteo de los puntos al '
-                    'azar. Con la misma semilla, la misma zona y las mismas opciones, la app '
-                    'saca exactamente los mismos puntos, así que el análisis se puede repetir o '
-                    'lo puede comprobar otra persona. Cámbiala para sacar otros puntos.',
-                    'The seed is the starting number for the random draw. With the same seed, '
-                    'area and options, the app draws exactly the same points, so you or someone '
-                    'else can repeat or check the analysis. Change it to get a different set of '
+                    'La semilla controla la generación aleatoria de puntos. Con la misma '
+                    'semilla, zona y configuración, la aplicación genera exactamente los '
+                    'mismos puntos, lo que garantiza la reproducibilidad del muestreo. '
+                    'Modifícala para generar un conjunto de puntos diferente.',
+                    'The random seed controls point generation. Using the same seed, '
+                    'area and settings produces exactly the same points, ensuring '
+                    'sampling reproducibility. Change it to generate a different set of '
                     'points.'))
 
         st.html('<hr class="separador">')
@@ -4034,17 +4070,22 @@ with col_panel, st.container(key='panel_analizar'):
                       'Points already verified for external validation :gray[(optional)]'),
             type=FORMATOS_PUNTOS, accept_multiple_files=True, key='subir_campo',
             help=ayuda('ayuda_subir_campo', 
-                'Sitios donde ya sabes si hay borreguil, en un fichero aparte. Sirven para '
-                'medir cuánto acierta el modelo y, si quieres, para reentrenarlo. Si esa '
-                'información ya va en «Tus puntos» (columna presence: 1 = borreguil, 0 = no), '
-                'no subas nada aquí.\n\nKML, GeoJSON o CSV (con columnas lon y lat). Si es '
-                'un Shapefile, selecciona a la vez todos sus ficheros o súbelo en un .zip.',
-                'Places where you already know whether there is an alpine wet meadow, in a '
-                'separate file. They are used to measure how accurate the model is and, if you '
-                'wish, to retrain it. If this information is already in "Your points" (presence '
-                'column: 1 = alpine wet meadow, 0 = not), leave this empty.\n\nKML, GeoJSON or '
-                'CSV (with lon and lat columns). For a Shapefile, select all its files at once or '
-                'upload it as a .zip.')) or None
+                'Archivo independiente con puntos de presencia o ausencia de pasto '
+                'húmedo de alta montaña previamente verificados. Se utilizan para '
+                'evaluar el modelo y, opcionalmente, reentrenarlo. Si esta información '
+                'ya está incluida en «Tus puntos» (columna presence: 1 = presencia, 0 = '
+                'ausencia), no necesitas subir otro archivo.\n\n'
+                'Formatos admitidos: KML, GeoJSON o CSV (con columnas lon y lat). Para '
+                'un shapefile, selecciona todos sus componentes a la vez o súbelos en un '
+                '.zip.',
+                'Separate file containing previously verified alpine wet meadow presence '
+                'or absence points. These are used to evaluate the model and, '
+                'optionally, retrain it. If this information is already included in '
+                '“Your points” (presence column: 1 = presence, 0 = absence), leave this '
+                'field empty.\n\n'
+                'Supported formats: KML, GeoJSON or CSV (with lon and lat columns). For '
+                'a shapefile, select all components together or upload them in a .zip '
+                'archive.')) or None
         if f_truth is not None:
             # Qué columna ha leído y cuántos sí y no (24-11), o lo que falta (un .shp sin .dbf…)
             for _niv_et, _txt_et in (_etiquetas_de_subida(f_truth, campo=True) or []):
@@ -4056,20 +4097,21 @@ with col_panel, st.container(key='panel_analizar'):
                       'Do not show them on the map, table or downloads'),
             value=False, disabled=(f_truth is None),
             help=ayuda('ayuda_no_mostrar_estos_puntos_en', 
-                'Con la casilla o sin ella, tus puntos ya verificados sirven igual para medir '
-                'cuánto acierta el modelo (y, si en «¿Usar tus puntos para entrenar el '
-                'modelo?» eliges «Sí», para entrenarlo). Marcada, además no salen en el mapa, la '
-                'tabla ni las descargas: solo verás los puntos que estás revisando. Útil '
-                'cuando subes muchos borreguiles verificados y no quieres que tapen el '
-                'resultado. Los puntos tuyos que caigan a menos de 20 m de uno verificado sí '
-                'se marcan como verificados y se muestran.',
-                'Ticked or not, your already verified points are still used to measure how '
-                'accurate the model is (and to train it, if you answer "Yes" to "Use your '
-                'points to train the model?"). When ticked, they are also hidden from the map, table '
-                'and downloads, so you only see the points you are reviewing. Useful when you '
-                'upload many verified alpine wet meadows and do not want them to crowd out the '
-                'result. Any of your points within 20 m of a verified one are still marked as '
-                'verified and shown.'))
+                'Los puntos previamente verificados se utilizan para evaluar el modelo '
+                'independientemente de esta opción y, si en «¿Usar tus puntos para '
+                'entrenar el modelo?» eliges «Sí», también para entrenarlo. Al activar '
+                'esta casilla, se ocultan del mapa, la tabla y las descargas, de modo '
+                'que solo se muestran los puntos que estás revisando. Es útil cuando hay '
+                'muchos pastos húmedos de alta montaña verificados que dificultan la '
+                'visualización. Los puntos de tu muestreo situados a menos de 20 m de un '
+                'punto verificado se marcan igualmente como verificados y se muestran.',
+                'Previously verified points are used to evaluate the model regardless of '
+                'this setting and, if you answer “Yes” to “Use your points to train the '
+                'model?”, to train it as well. Selecting this option hides them from the '
+                'map, table and downloads, so only the points under review are '
+                'displayed. This is useful when numerous verified alpine wet meadows '
+                'obscure the results. Sampling points within 20 m of a verified point '
+                'are still marked as verified and displayed.'))
         # «Cómo preparar tus puntos» es un enlace a la Ayuda, como en la demo (el
         # texto está allí, en texto_puntos_campo).
         st.button(i18n.pick('Cómo preparar tus puntos',
@@ -4084,16 +4126,17 @@ with col_panel, st.container(key='panel_analizar'):
         # y una sola nota gris con el enlace a «Qué modelo elegir».
         st.subheader(i18n.pick('Modelos para obtener puntos de entrenamiento candidatos',
                                 'Models to get candidate training points'), help=ayuda('ayuda_modelos_para_obtener_puntos_de', 
-            'Es el que da la probabilidad de cada punto, aunque tus puntos traigan etiquetas de '
-            'campo (con ellas la app mide cuánto acierta). Para entrenarlo con tus puntos, '
-            'usa «¿Usar tus puntos para entrenar el modelo?», debajo. Un modelo entrenado en tu '
-            'zona se puede guardar '
-            '(en Resultados, Descargas) para reutilizarlo aquí.',
-            'The model you choose here gives each point its probability, even if your points '
-            'already have field labels (the app uses those to measure how accurate it is). To '
-            'train it with your points, use "Use your points to train the model?" below. A '
-            'model trained on your '
-            'area can be saved (Results → Downloads) and reused here.'))
+            'El modelo seleccionado estima la probabilidad de presencia de pasto húmedo '
+            'de alta montaña en cada punto, incluso si ya dispone de una etiqueta de '
+            'campo (que se utiliza para evaluar el modelo). Para entrenarlo con tus '
+            'puntos, usa «¿Usar tus puntos para entrenar el modelo?», debajo. Puedes '
+            'guardar un modelo entrenado en tu zona desde Resultados → Descargas y '
+            'reutilizarlo aquí.',
+            'The selected model estimates the probability of alpine wet meadow presence '
+            'at each point, even when field labels are available (these are used to '
+            'evaluate model accuracy). To train it with your own points, use “Use your '
+            'points to train the model?” below. A model trained in your area can be '
+            'saved under Results → Downloads and reused here.'))
         _models = opciones_de_modelos()
         if _models:
             # De entrada, el que vale en cualquier sitio (el de siempre)
@@ -4252,35 +4295,38 @@ with col_panel, st.container(key='panel_analizar'):
             i18n.pick(*PREGUNTA_MIS_PUNTOS), MODOS_MIS_PUNTOS,
             key='con_mis_puntos', format_func=_rotulo_mis_puntos,
             help=ayuda('ayuda_entrenar_propio',
-                '**Tus puntos** son los que ya sabes si son pasto húmedo de alta montaña o '
-                'no: los de campo, los que revisas en «2 · Revisar» y los que añades '
-                'pinchando en el mapa.\n\n'
-                '**No** (lo normal): el modelo se usa como está. Tus puntos solo sirven para '
-                'ver cuánto acierta.\n\n'
-                '**Sumar mis puntos (reentrenar):** el modelo vuelve a aprender con sus 769 '
-                'puntos de Sierra Nevada y los tuyos. Va bien aunque tengas pocos. Si arriba '
-                'eliges un modelo que guardaste, aprende también con los puntos de '
-                'entonces.\n\n'
-                '**Modelo nuevo (desde cero):** aprende solo de tus puntos, sin los de Sierra '
-                'Nevada, con las mismas variables que el modelo elegido arriba. Necesita '
-                'muchos puntos: al menos 15 de pasto húmedo y 15 sin él; mejor 100 o '
-                'más.\n\n'
-                'Con cualquiera de los dos «Sí», la app te dice cuánto acierta en tus puntos '
-                'y puedes guardar el modelo en Resultados → Descargas para usarlo otro día.',
-                '**Your points** are the ones you already know are an alpine wet meadow or '
-                'not: field points, the ones you review in "2 · Review" and the ones you add '
-                'by clicking on the map.\n\n'
-                '**No** (the usual): the model is used as it is. Your points are only used to '
-                'see how accurate it is.\n\n'
-                '**Add my points (fine-tune):** the model learns again with its 769 Sierra '
-                'Nevada points and yours. It works even if you have few points. If you choose '
-                'a model you saved above, it also learns from the points of that time.\n\n'
-                '**New model (from scratch):** it learns only from your points, without the '
-                'Sierra Nevada ones, with the same variables as the model chosen above. It '
-                'needs many points: at least 15 alpine wet meadow and 15 without one; 100 or '
-                'more is better.\n\n'
-                'With either "Yes", the app tells you how accurate it is on your points and '
-                'you can save the model under Results → Downloads to use it another day.'))
+                '**Tus puntos** son aquellos cuya presencia o ausencia de pasto húmedo '
+                'de alta montaña ya has verificado: puntos de campo, puntos revisados en '
+                '«2 · Revisar» y puntos añadidos directamente en el mapa.\n\n'
+                '**No** (opción habitual): se utiliza el modelo sin modificarlo. Tus '
+                'puntos se emplean únicamente para evaluar su rendimiento.\n\n'
+                '**Sumar mis puntos (reentrenar):** se reentrena el modelo con los 769 '
+                'puntos de Sierra Nevada y tus puntos. Esta opción es útil incluso si '
+                'dispones de pocos puntos. Si seleccionas un modelo guardado '
+                'previamente, también se incorporan los puntos utilizados entonces.\n\n'
+                '**Modelo nuevo (desde cero):** se entrena un modelo exclusivamente con '
+                'tus puntos, sin los de Sierra Nevada, utilizando las mismas variables '
+                'que el modelo seleccionado arriba. Se necesitan al menos 15 presencias '
+                'y 15 ausencias; se recomiendan 100 puntos o más.\n\n'
+                'Con cualquiera de las dos opciones afirmativas, la aplicación muestra '
+                'el rendimiento del modelo con tus puntos y permite guardarlo en '
+                'Resultados → Descargas para reutilizarlo.',
+                '**Your points** are locations where alpine wet meadow presence or '
+                'absence has already been verified: field points, points reviewed in “2 '
+                '· Review” and points added directly to the map.\n\n'
+                '**No** (usual option): the model is used unchanged. Your points are '
+                'used only to assess its performance.\n\n'
+                '**Add my points (fine-tune):** the model is retrained using its 769 '
+                'Sierra Nevada points and your own points. This option is useful even '
+                'with few local observations. If you select a previously saved model, '
+                'the points used at that time are also included.\n\n'
+                '**New model (from scratch):** a model is trained exclusively on your '
+                'points, without the Sierra Nevada points, using the same variables as '
+                'the model selected above. At least 15 presence and 15 absence points '
+                'are required; 100 points or more are recommended.\n\n'
+                'With either retraining option, the app displays model performance on '
+                'your points and allows you to save the model under Results → Downloads '
+                'for later use.'))
         # Debajo, qué pasa con la respuesta elegida, en una frase
         _modo_panel = modo_mis_puntos()
         if _modo_panel == 'cero':
@@ -4321,39 +4367,47 @@ with col_panel, st.container(key='panel_analizar'):
             st.markdown(i18n.pick('Umbral de presencia de borreguil',
                                   'Threshold for alpine wet meadow presence'),
                         help=ayuda('ayuda_umbral_de_presencia_de_borreguil', 
-                'Para qué: el modelo da a cada punto una probabilidad de ser borreguil, de 0 a '
-                '1, y el umbral es el corte. Por encima, el punto sale como borreguil; por '
-                'debajo, como no borreguil. Decide el resultado de cada punto, los recuentos y '
-                'el acierto con tus puntos de campo; las probabilidades no cambian.\n\n'
-                'Automático (Otsu, recomendado y de entrada): se adapta a cada análisis. Al '
-                'aplicar el modelo a una zona nueva las probabilidades se recalibran, así que '
-                'un umbral fijo puede dejar casi todo fuera; Otsu evita ese problema. Calcula '
-                'el corte a partir de la forma de la distribución de las probabilidades (el '
-                'método de Otsu, el clásico para binarizar imágenes): el valor que mejor separa '
-                'los dos grupos, probable no borreguil y borreguil, haciendo mínima la '
-                'variación dentro de cada grupo. No necesita puntos de campo.\n\n'
-                'A mano: eliges el valor con el deslizador.\n\n'
-                'Según mis puntos (verdad-terreno): usa tus puntos de campo. Con presencias y '
-                'ausencias, el corte que maximiza el índice de Youden (sensibilidad + '
-                'especificidad − 1). Solo con presencias, el corte que captura el 90 % de los '
-                'borreguiles conocidos. Si no hay suficientes puntos de campo, usa Otsu.',
-                'What it does: the model gives each point a probability of alpine wet meadow '
-                'presence, from 0 to 1. The threshold is the value above which a point is '
-                'classified as presence; below it, as absence. It determines the result of each '
-                'point, the counts and the accuracy against your field points; the probabilities '
-                'themselves do not change.\n\nAutomatic (Otsu, recommended and the default): it '
-                'adapts to each analysis. When the model is applied to a new area, the '
-                'probabilities are recalibrated, so a fixed threshold can leave almost everything '
-                'out; Otsu avoids this. It sets the threshold from the shape of the probability '
-                'distribution (Otsu\'s method, the classic way to binarise images): the value '
-                'that best separates the two groups, probably not alpine wet meadow and probably '
-                'alpine wet meadow, by keeping the variation within each group as small as '
-                'possible. It needs no field points.\n\nManual: you set the value with the '
-                'slider.\n\nFrom my points (ground truth): it uses your field points. With '
-                'presences and absences, it picks the threshold that maximises the Youden index '
-                '(sensitivity + specificity − 1). With presences only, it picks the threshold '
-                'that captures 90 % of the known alpine wet meadows. If there are not enough '
-                'field points, it falls back to Otsu.'))
+                'El modelo estima la probabilidad de presencia de pasto húmedo de alta '
+                'montaña en cada punto, entre 0 y 1. El umbral es el valor de corte: por '
+                'encima se clasifica como pasto húmedo de alta montaña y por debajo, '
+                'como no pasto húmedo de alta montaña. Determina la clasificación de los '
+                'puntos, los recuentos y el rendimiento respecto a tus puntos de campo, '
+                'sin modificar las probabilidades.\n\n'
+                'Automático (Otsu, recomendado y seleccionado por defecto): se adapta a '
+                'cada análisis. Al aplicar el modelo a una zona nueva, las '
+                'probabilidades se recalibran, por lo que un umbral fijo puede excluir '
+                'casi todas las presencias. Otsu evita este problema calculando el '
+                'umbral a partir de la distribución de probabilidades. Este método '
+                'clásico de binarización de imágenes separa los dos grupos (probable '
+                'ausencia y probable presencia de pasto húmedo de alta montaña) '
+                'minimizando la variabilidad dentro de cada uno. No requiere puntos de '
+                'campo.\n\n'
+                'A mano: selecciona el valor mediante el deslizador.\n\n'
+                'Según mis puntos (verdad-terreno): utiliza tus puntos. Si hay '
+                'presencias y ausencias, selecciona el umbral que maximiza el índice de '
+                'Youden (sensibilidad + especificidad − 1). Si solo hay presencias, '
+                'selecciona el umbral que detecta el 90 % de los pastos húmedos de alta '
+                'montaña conocidos. Si no hay suficientes puntos de campo, utiliza Otsu.',
+                'The model estimates the probability of alpine wet meadow presence at '
+                'each point, ranging from 0 to 1. The threshold is the cut-off above '
+                'which a point is classified as presence and below which it is '
+                'classified as absence. It determines point classifications, counts and '
+                'accuracy against your field points, without changing the predicted '
+                'probabilities.\n\n'
+                'Automatic (Otsu, recommended and selected by default): adapts to each '
+                'analysis. When the model is applied to a new area, probabilities are '
+                'recalibrated, so a fixed threshold may exclude almost all presences. '
+                'Otsu addresses this by deriving the threshold from the probability '
+                'distribution. This established image binarisation method separates the '
+                'two groups (likely absence and likely presence) by minimising '
+                'within-group variance. No field points are required.\n\n'
+                'Manual: select the value using the slider.\n\n'
+                'From my points (ground truth): uses your points. If presence and '
+                'absence points are available, it selects the threshold that maximises '
+                'the Youden index (sensitivity + specificity − 1). If only presence '
+                'points are available, it selects the threshold that detects 90% of '
+                'known alpine wet meadows. If there are insufficient field points, Otsu '
+                'is used.'))
         st.caption(i18n.pick(
             'El modelo asigna a cada punto una probabilidad de presencia de borreguil entre 0 '
             'y 1.\n\nEl umbral determina el valor a partir del cual un punto se clasifica como '
@@ -4376,15 +4430,48 @@ with col_panel, st.container(key='panel_analizar'):
         else:
             threshold = st.session_state.get('umbral_manual', 0.50)
     with st.container(key='seccion_satelite'):
-        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=ayuda('ayuda_datos_de_satelite', 'Cuenta compartida: la app calcula en Earth Engine con la cuenta compartida de MonitorEO (cuenta UGR), sin iniciar sesión ni tener cuenta propia. Es para uso no comercial.\n\nMi cuenta: con tu proyecto de Google Cloud registrado en Earth Engine (por ejemplo ee-tunombre), calcula con tu cuenta de Google y gasta la cuota de ese proyecto. Se recuerda para la próxima vez. «Entrar con Google» abre el navegador; solo hace falta una vez en cada ordenador. «Probar conexión» comprueba que funciona; no es obligatorio.\n\nMicrosoft Planetary Computer: sin cuenta, más lento y sin radar.',
-            'Shared account: the app runs the calculations in Earth Engine using the MonitorEO '
-            'shared account (a UGR account), so you do not need to sign in or have an account of '
-            'your own. For non-commercial use only.\n\nMy account: uses your Google Cloud project '
-            'registered in Earth Engine (for example ee-yourname). Calculations run under your '
-            'Google account and use that project\'s quota. The app remembers it for next time. '
-            '"Sign in with Google" opens the browser; you only need to do this once on each '
-            'computer. "Test connection" checks that it works; it is optional.\n\nMicrosoft '
-            'Planetary Computer: no account needed, but slower and without radar.'))
+        st.subheader(i18n.pick('Datos de satélite', 'Satellite data'), help=ayuda('ayuda_datos_de_satelite', 'Cuenta compartida: la '
+                                                                                                             'aplicación realiza los '
+                                                                                                             'cálculos en Earth Engine '
+                                                                                                             'mediante la cuenta '
+                                                                                                             'compartida de MonitorEO '
+                                                                                                             '(UGR), sin necesidad de '
+                                                                                                             'iniciar sesión ni disponer '
+                                                                                                             'de una cuenta propia. '
+                                                                                                             'Exclusivamente para uso no '
+                                                                                                             'comercial.\n\n'
+                                                                                                             'Mi cuenta: utiliza tu '
+                                                                                                             'proyecto de Google Cloud '
+                                                                                                             'registrado en Earth Engine '
+                                                                                                             '(por ejemplo, ee-tunombre). '
+                                                                                                             'Los cálculos se realizan '
+                                                                                                             'con tu cuenta de Google y '
+                                                                                                             'consumen la cuota de ese '
+                                                                                                             'proyecto. La aplicación '
+                                                                                                             'guarda esta configuración '
+                                                                                                             'para futuras sesiones. '
+                                                                                                             '«Entrar con Google» abre el '
+                                                                                                             'navegador y solo es '
+                                                                                                             'necesario hacerlo una vez '
+                                                                                                             'por ordenador. «Probar '
+                                                                                                             'conexión» permite comprobar '
+                                                                                                             'que la conexión funciona; '
+                                                                                                             'es opcional.\n\n'
+                                                                                                             'Microsoft Planetary '
+                                                                                                             'Computer: no requiere '
+                                                                                                             'cuenta, pero es más lento y '
+                                                                                                             'no incluye datos de radar.',
+            'Shared account: the app performs calculations in Earth Engine using the '
+            'shared MonitorEO account (UGR), without requiring you to sign in or have '
+            'your own account. For non-commercial use only.\n\n'
+            'My account: uses your Google Cloud project registered with Earth Engine '
+            '(e.g. ee-yourname). Calculations run under your Google account and count '
+            "towards that project's quota. The app saves this configuration for future "
+            'sessions. “Sign in with Google” opens your browser and is only required '
+            'once per computer. “Test connection” checks whether the connection works; '
+            'this is optional.\n\n'
+            'Microsoft Planetary Computer: no account is required, but processing is '
+            'slower and radar data are not included.'))
         # Tres maneras de calcular (la autora, 26-11-2026: «que use la cuenta de servicio de
         # monitoreo, que esté por defecto y que el usuario pueda elegir su propia cuenta»):
         # la cuenta compartida de MonitorEO, la cuenta de Google de quien usa la app con su
@@ -4458,46 +4545,60 @@ with col_panel, st.container(key='panel_analizar'):
                 st.markdown(i18n.pick('Años de las imágenes de satélite',
                                       'Years of the satellite images'),
                             help=ayuda('ayuda_anos_de_las_imagenes_de', 
-                    'Para qué: las imágenes de Óptico Sentinel-2 de los veranos (1 jun – 30 sep) de estos años son con las '
-                    'que se calculan las variables de satélite de cada punto: el verdor, la humedad '
-                    'de la vegetación, el agua. Cada variable junta todos los veranos (por ejemplo, '
-                    'la mediana de las imágenes del inicio de verano (15 jun – 25 jul) y del fin de '
-                    'verano (1 ago – 30 sep) de todos los años).\n\n'
-                    'Con más años los valores son más estables (pesan menos las nubes, la nieve o '
-                    'un verano raro), pero un cambio reciente del borreguil se diluye. Los mismos '
-                    'años se usan para leer las variables del mapa, en «3 · Hacer el mapa». El '
-                    'Radar Sentinel-1 usa siempre los veranos (1 jun – 30 sep) de 2019 a 2024.\n\n'
-                    'Calidad de las imágenes: solo entran escenas de Sentinel-2 con menos del 30 % '
-                    'de nubes, y en cada píxel se quitan las nubes, las sombras de nube, los cirros '
-                    'y los píxeles oscuros o saturados (con la clasificación SCL de Sentinel-2, '
-                    'mirando también los píxeles de alrededor). En las variables de junio a '
-                    'septiembre (WAVI, albedo, NDMI y NDWI: media, mínimo, máximo y variabilidad) '
-                    'se quita también la nieve; en las de inicio (15 jun – 25 jul) y fin de verano (1 ago – 30 sep), no. El radar no '
-                    'lo necesita: atraviesa las nubes.\n\n'
-                    'Escribe «2017-actualidad» (o «2017-present») para llegar hasta el último '
-                    'verano terminado, o años sueltos y rangos: «2017-2025», «2019,2021».\n\n'
-                    'Recomendado: 2017-2025, los años con los que se entrenó el modelo de Sierra '
-                    'Nevada; con otros, sus valores pueden no ser comparables.',
-                    'What it does: the satellite variables of each point (greenness, vegetation '
-                    'moisture, water) are computed from the Optical Sentinel-2 images of the '
-                    'summers (1 Jun – 30 Sep) of these years. Each variable pools all the summers '
-                    '(for example, the median of the early-summer (15 Jun – 25 Jul) and '
-                    'late-summer (1 Aug – 30 Sep) images of all the years).\n\nMore years give '
-                    'more stable values (clouds, snow or an unusual summer carry less weight), '
-                    'but a recent change in an alpine wet meadow gets diluted. The same years are '
-                    'used to read the map variables in "3 · Make the map". Radar Sentinel-1 '
-                    'always uses the summers (1 Jun – 30 Sep) of 2019 to 2024.\n\nImage quality: '
-                    'only Sentinel-2 scenes with less than 30 % cloud cover are used. In each '
-                    'pixel, clouds, cloud shadows, cirrus and dark or saturated pixels are masked '
-                    'out (with the Sentinel-2 SCL classification, also checking the surrounding '
-                    'pixels). Snow is also removed from the June to September variables (WAVI, '
-                    'albedo, NDMI and NDWI: mean, minimum, maximum and variability), but not from '
-                    'the early-summer (15 Jun – 25 Jul) and late-summer (1 Aug – 30 Sep) ones. '
-                    'Radar does not need this: it sees through clouds.\n\nType "2017-present" to '
-                    'include every summer up to the last one completed, or single years and '
-                    'ranges: "2017-2025", "2019,2021".\n\nRecommended: 2017-2025, the years the '
-                    'Sierra Nevada model was trained on; with other years, the values may not be '
-                    'comparable.'))
+                    'Las imágenes ópticas de Sentinel-2 de los veranos (1 jun – 30 sep) '
+                    'de los años seleccionados se utilizan para calcular las variables '
+                    'satelitales de cada punto: verdor, humedad de la vegetación y agua. '
+                    'Cada variable integra la información de todos los veranos '
+                    'seleccionados (por ejemplo, la mediana de las imágenes de inicio de '
+                    'verano, 15 jun – 25 jul, y de fin de verano, 1 ago – 30 sep, de '
+                    'todos los años).\n\n'
+                    'Un mayor número de años proporciona valores más estables al reducir '
+                    'la influencia de las nubes, la nieve o los veranos atípicos, aunque '
+                    'puede diluir los cambios recientes de los pastos húmedos de alta '
+                    'montaña. Los mismos años se utilizan para extraer las variables '
+                    'cartográficas en «3 · Hacer el mapa». Para el radar Sentinel-1 se '
+                    'utilizan siempre los veranos (1 jun – 30 sep) de 2019 a 2024.\n\n'
+                    'Calidad de las imágenes: solo se utilizan escenas de Sentinel-2 con '
+                    'menos del 30 % de nubosidad. Se enmascaran los píxeles con nubes, '
+                    'sombras de nubes, cirros y los píxeles oscuros o saturados mediante '
+                    'la clasificación SCL de Sentinel-2, considerando también los '
+                    'píxeles vecinos. La nieve se enmascara también en las variables de '
+                    'junio a septiembre (WAVI, albedo, NDMI y NDWI: media, mínimo, '
+                    'máximo y variabilidad), pero no en las de inicio (15 jun – 25 jul) '
+                    'y fin de verano (1 ago – 30 sep). El radar no requiere este '
+                    'filtrado de nubes, ya que las atraviesa.\n\n'
+                    'Introduce «2017-actualidad» (o «2017-present») para incluir hasta '
+                    'el último verano completo, o años individuales e intervalos: '
+                    '«2017-2025», «2019,2021».\n\n'
+                    'Recomendado: 2017-2025, periodo utilizado para entrenar el modelo '
+                    'de Sierra Nevada. Los valores obtenidos con otros periodos podrían '
+                    'no ser comparables.',
+                    'Optical Sentinel-2 imagery from the summers (1 Jun – 30 Sep) of the '
+                    'selected years is used to calculate satellite-derived variables for '
+                    'each point: greenness, vegetation moisture and water. Each variable '
+                    'combines information across all selected summers (e.g. the median '
+                    'of early-summer, 15 Jun – 25 Jul, and late-summer, 1 Aug – 30 Sep, '
+                    'imagery across all years).\n\n'
+                    'Including more years provides more stable values by reducing the '
+                    'influence of clouds, snow and unusual summers, although it may '
+                    'obscure recent changes in alpine wet meadows. The same years are '
+                    'used to extract mapping variables in “3 · Make the map”. Sentinel-1 '
+                    'radar data always cover the summers (1 Jun – 30 Sep) from 2019 to '
+                    '2024.\n\n'
+                    'Image quality: only Sentinel-2 scenes with less than 30% cloud '
+                    'cover are used. Clouds, cloud shadows, cirrus and dark or saturated '
+                    'pixels are masked using the Sentinel-2 Scene Classification Layer '
+                    '(SCL), also considering neighbouring pixels. Snow is additionally '
+                    'masked for June–September variables (WAVI, albedo, NDMI and NDWI: '
+                    'mean, minimum, maximum and variability), but not for early-summer '
+                    '(15 Jun – 25 Jul) and late-summer (1 Aug – 30 Sep) variables. Radar '
+                    'does not require this cloud filtering because it can penetrate '
+                    'clouds.\n\n'
+                    'Enter “2017-present” to include all years up to the last complete '
+                    'summer, or specify individual years and ranges: “2017-2025”, '
+                    '“2019,2021”.\n\n'
+                    'Recommended: 2017-2025, the period used to train the Sierra Nevada '
+                    'model. Values obtained using other periods may not be comparable.'))
             st.caption(i18n.pick(
                 'De qué veranos (1 jun – 30 sep) se toman las imágenes de Óptico Sentinel-2 con las que se calculan las '
                 'variables de satélite de cada punto (el verdor, la humedad, el agua). Antes se '
@@ -4522,37 +4623,40 @@ with col_panel, st.container(key='panel_analizar'):
         # Un solo título, con su «?» (la autora, 29-11-2026: «aerial images está puesto dos
         # veces, deja solo el título general y ponle ahí la ?»).
         st.subheader(i18n.pick('Imágenes aéreas', 'Aerial images'), help=ayuda('ayuda_imagenes_aereas', 
-                'Para qué: de cada punto se descarga una foto de su zona (de unos 500 m de '
-                'lado, centrada en él), y de ella se calculan las variables de la imagen aérea '
-                'que usa el modelo: la roca de alrededor, la densidad de bordes, la fracción '
-                'verde-azulada, el contraste de la vegetación, la textura. La ortofoto que ves '
-                'al revisar se elige aparte, en las capas del mapa.\n\n'
+                'Para cada punto se descarga una imagen aérea de su entorno '
+                '(aproximadamente 500 m de lado, centrada en el punto) y se calculan las '
+                'variables utilizadas por el modelo: roca circundante, densidad de '
+                'bordes, fracción verde-azulada, contraste de la vegetación y textura. '
+                'La ortofoto utilizada para la revisión visual se selecciona de forma '
+                'independiente en las capas del mapa.\n\n'
                 '**Mundial** (la de entrada): en su desplegable, **ESRI World Imagery**, '
                 'de todo el mundo, de unos 0,5 m. Con ella se entrenaron los modelos de '
-                'ESRI.\n\n**Por país**: en su desplegable, **España** (PNOA del IGN: la '
-                'ortofoto autonómica cuando la hay —Andalucía 2022, Aragón 2024, '
-                'Cataluña vigente, Cantabria 2023, Castilla y León 2020, Canarias— y el '
-                'PNOA nacional en el resto), **Portugal** (DGT, 2018, 0,25 m, color e '
+                'ESRI.\n\n'
+                '**Por país**: en su desplegable, **España** (PNOA del IGN: la ortofoto '
+                'autonómica cuando la hay —Andalucía 2022, Aragón 2024, Cataluña '
+                'vigente, Cantabria 2023, Castilla y León 2020, Canarias— y el PNOA '
+                'nacional en el resto), **Portugal** (DGT, 2018, 0,25 m, color e '
                 'infrarrojo) o **Italia** (Geoportale Nazionale, 2012, color). Fuera de '
                 'cada país se usa la mundial. Los modelos del PNOA se entrenaron con la '
-                'de España y la usan siempre; con Portugal o Italia la app avisa, porque '
-                'ningún modelo se entrenó con ellas.',
-                'What it does: for each point, the app downloads an aerial photo of its '
-                'surroundings (about 500 m across, centred on the point) and computes from it the '
-                'aerial-image variables the model uses: surrounding rock, edge density, '
-                'blue-green fraction, vegetation contrast and texture. The orthophoto you see '
-                'while reviewing is chosen separately, in the map layers.\n\n'
+                'de España y la usan siempre; con Portugal o Italia la aplicación avisa, '
+                'porque ningún modelo se entrenó con ellas.',
+                'For each point, the app downloads an aerial image of its surroundings '
+                '(approximately 500 m across, centred on the point) and calculates the '
+                'variables used by the model: surrounding rock, edge density, blue-green '
+                'fraction, vegetation contrast and texture. The orthophoto used for '
+                'visual review is selected separately in the map layers.\n\n'
                 '**Worldwide** (the default): in its drop-down, **ESRI World Imagery**, '
-                'the whole world, about 0.5 m. The ESRI models were trained with '
-                'it.\n\n**By country**: in its drop-down, **Spain** (IGN PNOA: the '
-                'regional orthophoto where available —Andalusia 2022, Aragon 2024, '
-                'Catalonia current, Cantabria 2023, Castile and León 2020, Canary '
-                'Islands— and the national PNOA elsewhere), **Portugal** (DGT, 2018, '
-                '0.25 m, colour and infrared) or **Italy** (Geoportale Nazionale, 2012, '
-                'colour). Outside each country the worldwide one is used. The PNOA '
-                'models were trained with the Spanish one and always use it; with '
-                'Portugal or Italy the app warns you, because no model was trained with '
-                'them.'))
+                'global coverage at approximately 0.5 m resolution. The ESRI models were '
+                'trained with it.\n\n'
+                '**By country**: in its drop-down, **Spain** (IGN PNOA: the regional '
+                'orthophoto where available —Andalusia 2022, Aragon 2024, Catalonia '
+                'current, Cantabria 2023, Castile and León 2020, Canary Islands— and the '
+                'national PNOA elsewhere), **Portugal** (DGT, 2018, 0.25 m, colour and '
+                'infrared) or **Italy** (Geoportale Nazionale, 2012, colour). Outside '
+                'the selected country, the global imagery is used. The PNOA models were '
+                'trained with the Spanish orthophoto and always use it; the app displays '
+                'a warning when Portuguese or Italian imagery is selected, as no model '
+                'was trained using these sources.'))
         st.caption(i18n.pick(
             'De qué ortofoto se descarga la foto de cada punto, de la que el modelo saca las '
             'variables de la imagen aérea: la roca de alrededor, los bordes, el verde, la '
@@ -5126,17 +5230,19 @@ def render_ayuda():
     _q_auc = (
         '<span class="q-html" tabindex="0">?<span class="globo">'
         + ayuda('ayuda_auc', 
-            'El AUC dice lo bien que el modelo distingue un borreguil de lo que no lo es: '
-            '0,5 es como echarlo a cara o cruz y 1 es acertar siempre. Se ha medido en '
-            'zonas que el modelo no había visto al entrenar. «Sin radar» es lo que acierta '
-            'cuando no se puede leer el radar (Sentinel-1), por ejemplo con Planetary '
-            'Computer: entonces la app usa sola una versión del modelo sin él.',
-            'The AUC measures how well the model tells alpine wet meadows apart from everything '
-            'else: 0.5 is no better than tossing a coin and 1 means it is always right. It was '
-            'measured on areas the model had not seen during training. "Without radar" is its '
-            'score when Radar Sentinel-1 data cannot be read, for example with Microsoft '
-            'Planetary Computer: the app then automatically switches to a version of the model '
-            'without radar.')
+            'El AUC mide la capacidad del modelo para distinguir la presencia de pasto '
+            'húmedo de alta montaña de su ausencia: 0,5 equivale a una clasificación '
+            'aleatoria y 1 indica una discriminación perfecta. Se ha calculado en zonas '
+            'no utilizadas durante el entrenamiento. «Sin radar» indica el rendimiento '
+            'cuando no se dispone de datos de Sentinel-1 (por ejemplo, con Microsoft '
+            'Planetary Computer). En ese caso, la aplicación utiliza automáticamente una '
+            'versión del modelo sin radar.',
+            "AUC measures the model's ability to discriminate between alpine wet meadow "
+            'presence and absence: 0.5 corresponds to random discrimination and 1 '
+            'indicates perfect discrimination. It was calculated in areas not used for '
+            'training. “Without radar” indicates performance when Sentinel-1 data are '
+            'unavailable (e.g. with Microsoft Planetary Computer). In this case, the app '
+            'automatically uses a model version without radar.')
         + '</span></span>')
     _cab = [_html.escape(i18n.pick('Modelo', 'Model')), '',
             _html.escape(i18n.pick('Variables', 'Variables')),
@@ -5325,13 +5431,13 @@ with pant_inicio:
                                       'one minute'),
                             key='probar_ejemplo', on_click=_pedir_ejemplo, type='primary')
                         ayuda_q('q_ejemplo',
-                                'Usa un modelo y datos ambientales (por ejemplo, de satélite) '
-                                'para analizar 20 puntos con presencia (12 puntos) y ausencia '
-                                '(8 puntos) de pastos húmedos de alta montaña y obtener un mapa continuo de tu '
-                                'zona.',
-                                'It uses a model and environmental (e.g. satellite) data to '
-                                'analyse 20 points with presence (12 points) and absence (8 '
-                                'points) of alpine wet meadows to produce a continuous map for '
+                                'Utiliza un modelo y datos ambientales (por ejemplo, de '
+                                'satélite) para analizar 20 puntos de presencia (12) y '
+                                'ausencia (8) de pastos húmedos de alta montaña y '
+                                'generar un mapa continuo de tu zona.',
+                                'Uses a model and environmental data (e.g. satellite '
+                                'data) to analyse 20 alpine wet meadow presence (12) and '
+                                'absence (8) points and generate a continuous map of '
                                 'your area.')
                     if EJEMPLO_EXCEL.exists():
                         st.download_button(
@@ -5352,14 +5458,15 @@ with pant_inicio:
                             PLANTILLA_EXCEL.read_bytes(), file_name=PLANTILLA_EXCEL.name,
                             mime=_xlsx, key='bajar_plantilla', type='tertiary')
                         ayuda_q('q_plantilla',
-                                'Una fila por punto: coordenadas (longitud y latitud en grados '
-                                'decimales), presencia (1 = sí, 0 = no) e información adicional '
-                                'opcional. Cuando la completes, súbela como archivo CSV (usa el '
-                                'punto como separador decimal).',
-                                'One row per point: Coordinates (longitude and latitude in '
-                                'decimal degrees), Presence (1=yes, 0=no), and optional '
-                                'additional information. Once completed, upload it as a CSV '
-                                'file (use point as decimal separator).')
+                                'Una fila por punto: coordenadas (longitud y latitud en '
+                                'grados decimales), presencia (1 = sí, 0 = no) e '
+                                'información adicional opcional. Una vez completada la '
+                                'plantilla, súbela en formato CSV (utiliza el punto como '
+                                'separador decimal).',
+                                'One row per point: coordinates (longitude and latitude '
+                                'in decimal degrees), presence (1 = yes, 0 = no) and '
+                                'optional additional information. Once completed, upload '
+                                'the template as a CSV file (use a decimal point).')
         with h_der:
             st.html(foto_inicio())
         if PANTALLA == 'inicio':
@@ -7078,15 +7185,19 @@ with pant_resultados:
 
         # La «?» de la certidumbre al añadir puntos, en líneas como en la demo
         _CERT_AYUDA_MAPA = ayuda('ayuda_mapa_certidumbre', 
-            'Lo segura que es la respuesta.\n\n**Alta**: no hay duda.  \n**Media**: hay '
-            'alguna duda.  \n**Baja**: es lo más probable, pero hay bastante duda.\n\nSi no '
-            'sabes decir si es borreguil, no lo verifiques. Si no eliges ninguna, se queda '
+            'Nivel de certeza de la clasificación.\n\n'
+            '**Alta**: sin dudas.\n**Media**: existen algunas dudas.\n'
+            '**Baja**: la respuesta es la más probable, pero existe una incertidumbre '
+            'considerable.\n\n'
+            'Si no puedes determinar si es pasto húmedo de alta montaña, no marques el '
+            'punto como verificado. Si no seleccionas ningún nivel, la certeza quedará '
             'sin indicar.',
-            'How sure you are of the answer.\n\n'
-            '**High**: no doubt.  \n**Medium**: some doubt.  \n**Low**: the most likely answer, '
-            'but with considerable doubt.\n\n'
-            'If you cannot tell whether it is an alpine wet meadow, do not mark it as verified. If '
-            'you do not choose a level, the certainty is left blank.')
+            'Confidence in the classification.\n\n'
+            '**High**: no uncertainty.\n**Medium**: some uncertainty.\n'
+            '**Low**: the most likely response, but with considerable uncertainty.\n\n'
+            'If you cannot determine whether an alpine wet meadow is present, do not '
+            'mark it as verified. If no level is selected, confidence is left '
+            'unspecified.')
 
         def _deshacer_ultimo():
             """«Quitar el último añadido»: quita el último punto añadido en el mapa."""
@@ -7463,13 +7574,14 @@ with pant_resultados:
                               'Add points by clicking on the map'),
                     key='modo_anadir',
                     help=ayuda('ayuda_modo_anadir', 
-                        'Para quien conoce el sitio: pincha donde sepas si hay borreguil y '
-                        'contesta debajo del mapa. El punto queda como un dato de campo más '
-                        '(method = local knowledge) y se guarda en las descargas.',
-                        'For people who know the area: click where you know whether or not there '
-                        'is an alpine wet meadow, then answer below the map. The point is added as '
-                        'another field point (method = local knowledge) and included in the '
-                        'downloads.'))
+                        'Si conoces la zona, haz clic en un lugar donde sepas si hay o '
+                        'no pasto húmedo de alta montaña y responde debajo del mapa. El '
+                        'punto se incorpora como un dato adicional (method = local '
+                        'knowledge) y se incluye en las descargas.',
+                        'If you know the area, click on a location where you know '
+                        'whether an alpine wet meadow is present or absent, then answer '
+                        'below the map. The point is added as an additional observation '
+                        '(method = local knowledge) and included in the downloads.'))
                 _msg_mapa = st.session_state.pop('_msg_mapa', None)
                 if _msg_mapa:
                     (st.success if _msg_mapa[0] == 'ok' else st.warning)(_msg_mapa[1])
@@ -8050,84 +8162,103 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 # llevan la suya (arriba).
                 _ayudas = {
                     'source': (
-                        'De dónde viene el punto. «tu fichero»: de tu fichero «Tus puntos». '
-                        '«campo»: de tu fichero de puntos de campo, en un sitio donde no había '
-                        'ninguno de tus puntos. «mapa»: lo añadiste pinchando en el mapa.',
-                        'Where the point comes from. "your file": your "Your points" file. '
-                        '"field": your field points file, at a location not covered by any of your '
-                        'points. "map": you added it by clicking on the map.'),
+                        'Origen del punto. «tu fichero»: archivo «Tus puntos»; «campo»: '
+                        'archivo de puntos de campo, en una ubicación sin puntos de tu '
+                        'muestreo; «mapa»: punto añadido directamente en el mapa.',
+                        'Point origin. “your file”: the “Your points” file; “field”: the '
+                        'field points file, at a location not covered by your sampling '
+                        'points; “map”: a point added directly on the map.'),
                     'decil': (
-                        'Si los puntos se lanzaron por clase de probabilidad: el decil del área '
-                        'probable en la que cayó este punto. El 1 es el 10 % más probable.',
-                        'If the points were placed by probability class: the decile of the likely '
-                        'area this point fell in. Decile 1 is the most likely 10 %.'),
+                        'Si se utilizó el muestreo por clases de probabilidad, indica el '
+                        'decil de probabilidad del área en la que se encuentra el punto. '
+                        'El decil 1 corresponde al 10 % con mayor probabilidad.',
+                        'If sampling by probability class was used, this indicates the '
+                        'probability decile of the area containing the point. Decile 1 '
+                        'corresponds to the 10% with the highest probability.'),
                     'cuartil': (
-                        'Si el punto se lanzó por cuartiles de una capa, el cuartil del polígono '
-                        'en el que cayó: 1 es el primero (el de los valores más altos).',
-                        'If the points were placed by quartiles of a layer: the quartile of the '
-                        'polygon '
-                        'this point fell in. 1 is the first quartile (the highest values).'),
+                        'Si se utilizó el muestreo por cuartiles de una capa, indica el '
+                        'cuartil del polígono en el que se encuentra el punto. El '
+                        'cuartil 1 corresponde a los valores más altos.',
+                        'If sampling by layer quartiles was used, this indicates the '
+                        'quartile of the polygon containing the point. Quartile 1 '
+                        'corresponds to the highest values.'),
                     'Borreguil': (
-                        'Lo que ha comprobado una persona: «sí», es borreguil; «no», no lo es. '
-                        'Viene de tu fichero (columna presence o Borreguil), de tu revisión en '
-                        '«2 · Revisar» o de un punto añadido en el mapa. Vacío: sin revisar, y '
-                        'entonces decide el modelo.',
-                        'What someone has checked: "yes", it is an alpine wet meadow; "no", it is '
-                        'not. This comes from your file (the presence or Borreguil column), from '
-                        'your review in "2 · Review", or from a point added on the map. Empty: not '
-                        'reviewed, so the model decides.'),
+                        'Presencia o ausencia de pasto húmedo de alta montaña verificada '
+                        'por una persona: «sí» indica presencia y «no», ausencia. '
+                        'Procede de tu archivo (columna presence o Pasto húmedo de alta '
+                        'montaña), de la revisión en «2 · Revisar» o de un punto añadido '
+                        'en el mapa. Si está vacío, el punto no se ha verificado y se '
+                        'utiliza la predicción del modelo.',
+                        'Human-verified alpine wet meadow presence or absence: “yes” '
+                        'indicates presence and “no” indicates absence. This information '
+                        'comes from your file (presence or Alpine wet meadow column), '
+                        'your review in “2 · Review” or a point added on the map. If '
+                        'blank, the point has not been verified and the model prediction '
+                        'is used.'),
                     'rf_proba': (
-                        'Probabilidad de que sea borreguil según el modelo, de 0 a 1. Se calcula '
-                        'siempre, también en los puntos revisados, para comparar.',
-                        'The model\'s probability that the point is an alpine wet meadow, from 0 '
-                        'to 1. It is always calculated, for reviewed points too, so you can '
-                        'compare.'),
+                        'Probabilidad de presencia de pasto húmedo de alta montaña '
+                        'estimada por el modelo, entre 0 y 1. Se calcula también para '
+                        'los puntos verificados, para facilitar la comparación.',
+                        'Model-estimated probability of alpine wet meadow presence, '
+                        'ranging from 0 to 1. It is also calculated for verified points '
+                        'for comparison.'),
                     'ambiente': (
-                        'Dónde está el borreguil. laguna: a menos de 120 m de una laguna conocida '
-                        'o con agua cerca en la imagen; arroyo: a 30 m o menos de un río o arroyo '
-                        'de OpenStreetMap; ladera: el resto. Es la propuesta de la app, salvo que '
-                        'lo hayas revisado.',
-                        'Where the alpine wet meadow lies. lake: less than 120 m from a known '
-                        'lake, or with water nearby in the image; stream: within 30 m of an '
-                        'OpenStreetMap river or stream; slope: everything else. This is the app\'s '
-                        'proposal unless you have reviewed it.'),
+                        'Topografía del pasto húmedo de alta montaña: laguna, a menos de '
+                        '120 m de una laguna conocida o con agua próxima en la imagen; '
+                        'arroyo, a 30 m o menos de un río o arroyo de OpenStreetMap; '
+                        'ladera, en el resto de ubicaciones. Se muestra la clasificación '
+                        'propuesta por la aplicación, salvo que la hayas revisado.',
+                        'Alpine wet meadow topography: lake, less than 120 m from a '
+                        'known lake or with nearby water in the imagery; stream, within '
+                        '30 m of an OpenStreetMap river or stream; slope, all other '
+                        'locations. The classification proposed by the app is displayed '
+                        'unless you have reviewed it.'),
                     'humedad': (
-                        'húmedo si el NDMI (humedad de la vegetación) de junio a septiembre pasa '
-                        'de 0,100; si no, seco. Es la propuesta de la app, salvo que lo hayas '
-                        'revisado.',
-                        'wet if the June–September NDMI (vegetation moisture) is above 0.100; '
-                        'otherwise dry. This is the app\'s proposal unless you have reviewed it.'),
+                        'Húmedo si el NDMI (indicador de humedad de la vegetación) de '
+                        'junio a septiembre supera 0,100; seco en caso contrario. Se '
+                        'muestra la clasificación propuesta por la aplicación, salvo que '
+                        'la hayas revisado.',
+                        'Wet if the June–September NDMI (an indicator of vegetation '
+                        'moisture) exceeds 0.100; dry otherwise. The classification '
+                        'proposed by the app is displayed unless you have reviewed it.'),
                     'pureza': (
-                        'Cuánto verde hay en el píxel de 10 m del punto: puro si llega al 75 %; '
-                        'si no, mixto-agua si el píxel es agua o toca agua, y mixto-roca si no. Se '
-                        'lee con Earth Engine: sin él, sale «—».',
-                        'How much green there is in the point\'s 10 m pixel: pure if it reaches 75 '
-                        '%. Otherwise, mixed-water if the pixel is or touches water, and '
-                        'mixed-rock if not. It needs Earth Engine; without it, the column shows '
-                        '"—".'),
+                        'Cobertura verde del píxel de 10 m que contiene el punto: puro '
+                        'si alcanza el 75 %; en caso contrario, mixto-agua si el píxel '
+                        'contiene agua o es adyacente a ella, y mixto-roca en el resto '
+                        'de casos. Requiere Earth Engine; si no está disponible, se '
+                        'muestra «—».',
+                        'Green cover of the 10 m pixel containing the point: pure if it '
+                        'reaches 75%; otherwise, mixed-water if the pixel contains or is '
+                        'adjacent to water, and mixed-rock in all other cases. Requires '
+                        'Earth Engine; if unavailable, “—” is displayed.'),
                     'tipo_revisado': (
-                        '«sí» si una persona ha revisado los tres niveles del tipo; si solo '
-                        'algunos, cuáles. Vacío: el tipo es la propuesta de la app.',
-                        '"yes" if someone has reviewed all three levels of the type; if only some, '
-                        'it lists which. Empty: the type is the app\'s proposal.'),
+                        '«Sí» si se han revisado manualmente los tres niveles de '
+                        'clasificación del tipo. Si solo se han revisado algunos, se '
+                        'indican cuáles. Si está vacío, se muestra la propuesta de la '
+                        'aplicación.',
+                        '“Yes” if all three classification levels have been manually '
+                        'reviewed. If only some have been reviewed, these are listed. If '
+                        "blank, the app's proposed type is displayed."),
                     'slope_deg': (
-                        'Pendiente del terreno, en grados, del Copernicus DEM. Va siempre, como '
-                        'referencia del terreno.',
-                        'Terrain slope in degrees, from the Copernicus DEM. Always included, as a '
-                        'reference for the terrain.'),
+                        'Pendiente del terreno en grados, obtenida del Copernicus DEM. '
+                        'Se incluye siempre como referencia topográfica.',
+                        'Terrain slope in degrees, derived from the Copernicus DEM. '
+                        'Always included as a topographic reference.'),
                     'dist_cauce_m': (
-                        'Metros al río o arroyo de OpenStreetMap más cercano. Con 30 m o menos, '
-                        'la topografía propuesta es «arroyo».',
-                        'Distance in metres to the nearest OpenStreetMap river or stream. At 30 m '
-                        'or less, the proposed topography is "stream".'),
-                    'lat': ('Latitud del punto, en grados (WGS84), con 5 decimales: '
-                            'alrededor de 1 m.',
-                            'Latitude of the point in degrees (WGS84), to 5 decimal places (about '
-                            '1 m).'),
-                    'lon': ('Longitud del punto, en grados (WGS84), con 5 decimales: '
-                            'alrededor de 1 m.',
-                            'Longitude of the point in degrees (WGS84), to 5 decimal places (about '
-                            '1 m).'),
+                        'Distancia en metros al río o arroyo de OpenStreetMap más '
+                        'cercano. Si es igual o inferior a 30 m, la topografía propuesta '
+                        'es «arroyo».',
+                        'Distance in metres to the nearest OpenStreetMap river or '
+                        'stream. If the distance is 30 m or less, the proposed '
+                        'topography is “stream”.'),
+                    'lat': ('Latitud del punto en grados decimales (WGS 84), con cinco '
+                            'decimales (aproximadamente 1 m).',
+                            'Point latitude in decimal degrees (WGS 84), to five decimal '
+                            'places (approximately 1 m).'),
+                    'lon': ('Longitud del punto en grados decimales (WGS 84), con cinco '
+                            'decimales (aproximadamente 1 m).',
+                            'Point longitude in decimal degrees (WGS 84), to five '
+                            'decimal places (approximately 1 m).'),
                 }
                 for _k, (_a_es, _a_en) in _ayudas.items():
                     _c = _col.get(_k)
@@ -8491,19 +8622,26 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 + i18n.pick('¿Es borreguil?', 'Is it an alpine wet meadow?')
                                 + '</span>', width='content')
                         ayuda_q('q_rev_es',
-                                'Míralo en la ortofoto (o con tus datos de campo), en todo el '
-                                'recuadro amarillo y no solo en el punto: el mapa del Random '
-                                'Forest aprende de ese píxel de 10 m, y el detector de puntos '
-                                'promedia unos 50 m alrededor.\n\n'
-                                'Sí o No lo dejan verificado. No estoy seguro/a lo deja como '
-                                'dudoso: no entrena ni cuenta en el acierto, y no tiene tipo.',
-                                'Check it on the orthophoto (or against your field data), looking '
-                                'at the whole yellow square, not just the point: the Random Forest '
-                                'map learns from that 10 m pixel, and the point detector averages '
-                                'about 50 m around it.\n\n'
-                                '"Yes" or "No" marks the point as verified. "Not sure" marks it as '
-                                'doubtful: it is not used for training or for measuring accuracy, '
-                                'and it gets no type.')
+                                'Comprueba la presencia de pasto húmedo de alta montaña '
+                                'en la ortofoto (o mediante tus datos de campo), '
+                                'considerando todo el recuadro amarillo y no solo el '
+                                'punto. El Random Forest utilizado para la cartografía '
+                                'aprende de ese píxel de 10 m, mientras que el detector '
+                                'de puntos utiliza valores medios de unos 50 m '
+                                'alrededor.\n\n'
+                                '«Sí» o «No» marcan el punto como verificado. «No estoy '
+                                'seguro/a» lo marca como dudoso: no se utiliza para '
+                                'entrenar ni evaluar el modelo y no se le asigna un tipo.',
+                                'Check for alpine wet meadow presence on the orthophoto '
+                                '(or using your field data), considering the entire '
+                                'yellow square rather than just the point. The Random '
+                                'Forest used for mapping learns from that 10 m pixel, '
+                                'while the point detector averages values over '
+                                'approximately 50 m around the point.\n\n'
+                                '“Yes” or “No” marks the point as verified. “Not sure” '
+                                'marks it as uncertain: it is excluded from model '
+                                'training and accuracy assessment, and no type is '
+                                'assigned.')
                     # (25-11-2026, la autora: «habría que indicar en algún sitio de la
                     # revisión que deben mirar lo que hay dentro del píxel, no solamente
                     # el punto»): entre la pregunta y los botones, en amarillo (la demo).
@@ -8524,17 +8662,21 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                              list(bp.CERTIDUMBRES), index=0, horizontal=True,
                              format_func=_CERT_TXT.get, key='rev_certidumbre',
                              help=ayuda('ayuda_rev_certidumbre', 
-                                 'Lo segura que es la respuesta.\n\n'
-                                 'Alta: no hay duda.  \nMedia: hay alguna duda.  \n'
-                                 'Baja: es lo más probable, pero hay bastante duda.\n\n'
-                                 'Si no sabes decir si es borreguil, no lo verifiques. Si no '
-                                 'eliges ninguna, se queda sin indicar.',
-                                 'How sure you are of the answer.\n\n'
-                                 'High: no doubt.  \nMedium: some doubt.  \nLow: the most likely '
-                                 'answer, but with considerable doubt.\n\n'
-                                 'If you cannot tell whether it is an alpine wet meadow, do not '
-                                 'mark it as verified. If you do not choose a level, the certainty '
-                                 'is left blank.'),
+                                 'Nivel de certeza de la clasificación.\n\n'
+                                 'Alta: sin dudas.\nMedia: existen algunas dudas.\n'
+                                 'Baja: la respuesta es la más probable, pero existe una '
+                                 'incertidumbre considerable.\n\n'
+                                 'Si no puedes determinar si es pasto húmedo de alta '
+                                 'montaña, no marques el punto como verificado. Si no '
+                                 'seleccionas ningún nivel, la certeza quedará sin '
+                                 'indicar.',
+                                 'Confidence in the classification.\n\n'
+                                 'High: confident in the classification.\n'
+                                 'Medium: some uncertainty.\nLow: the most likely '
+                                 'response, but with considerable uncertainty.\n\n'
+                                 'If you cannot determine whether an alpine wet meadow '
+                                 'is present, do not mark it as verified. If no level is '
+                                 'selected, confidence is left unspecified.'),
                              disabled=_es == 'duda')
                     _nom, _per = _quien()
                     _cert = '' if _es == 'duda' else (st.session_state.get('rev_certidumbre')
@@ -8596,14 +8738,16 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             i18n.pick('Guardar y siguiente punto', 'Save and next point'),
                             type='primary', key='rev_guardar', width='stretch')
                         ayuda_q('q_rev_guardar',
-                                'Guarda a la vez si es borreguil, la certidumbre, quién revisa '
-                                'y el tipo. Si en «¿Usar tus puntos para entrenar el '
-                                'modelo?» (en «1 · Analizar») has elegido «Sí» y cambia el sí o '
-                                'el no, el modelo se vuelve a entrenar.',
-                                'Saves everything at once: whether it is an alpine wet meadow, the '
-                                'certainty, the reviewer and the type. If you answered "Yes" '
-                                'to "Use your points to train the model?" (in 1 · Analyse) and '
-                                'the yes/no answer changes, the model is trained again.')
+                                'Guarda simultáneamente la presencia o ausencia, el '
+                                'grado de certeza, la persona que revisa y el tipo. Si '
+                                'en «¿Usar tus puntos para entrenar el modelo?» (en «1 · '
+                                'Analizar») has elegido «Sí» y cambia la respuesta de '
+                                'presencia o ausencia, el modelo se vuelve a entrenar.',
+                                'Saves presence or absence, confidence level, reviewer '
+                                'and type together. If you answered “Yes” to “Use your '
+                                'points to train the model?” (in 1 · Analyse) and the '
+                                'presence/absence response changes, the model is trained '
+                                'again.')
                     _b1, _b2 = st.columns(2, gap='small')
                     with _b1, st.container(horizontal=True, vertical_alignment='center',
                                            key='rev_fila_deshacer'):
@@ -8611,17 +8755,17 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             i18n.pick('Deshacer', 'Undo'), key='rev_deshacer',
                             width='stretch', disabled=not _snap)
                         ayuda_q('q_rev_deshacer', 'Deshace la última revisión guardada.',
-                                'Undoes the last saved review.')
+                                'Reverts the most recently saved review.')
                     with _b2, st.container(horizontal=True, vertical_alignment='center',
                                            key='rev_fila_quitar'):
                         _quitar = st.button(i18n.pick('Quitar del análisis',
                                                       'Remove from the analysis'),
                                             key='remove_pts', width='stretch')
                         ayuda_q('q_rev_quitar',
-                                'Elimina los puntos seleccionados del mapa, la tabla y las '
-                                'descargas (no reentrena el modelo).',
-                                'Removes the selected points from the map, the table and the '
-                                'downloads (it does not retrain the model).')
+                                'Elimina los puntos seleccionados del mapa, la tabla y '
+                                'las descargas, sin reentrenar el modelo.',
+                                'Removes the selected points from the map, table and '
+                                'downloads without retraining the model.')
                     if _quitar:
                         drop = set(_sel_ok)
                         keep = [r for i, r in enumerate(rows) if i not in drop]
@@ -8881,17 +9025,17 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 if _c in df_t.columns and _k_int in _ay_rev:
                     _cfg_t[_c] = st.column_config.Column(help=ayuda(f'columna_{_k_int}', *_ay_rev[_k_int]))
             _cfg_t[i18n.pick('Origen', 'Origin')] = st.column_config.Column(help=ayuda('ayuda_de_donde_viene_el_punto', 
-                'De dónde viene el punto: tu fichero, tu fichero de puntos de campo («campo») '
-                'o pinchando en el mapa («mapa»).',
-                'Where the point comes from: your file, your field points file ("field"), or a '
-                'click on the map ("map").'))
+                'Origen del punto: tu archivo, el archivo de puntos de campo («campo») o '
+                'un punto añadido directamente en el mapa («mapa»).',
+                'Point origin: your file, the field points file (“field”) or a point '
+                'added directly on the map (“map”).'))
             _cfg_t[i18n.pick('Punto', 'Point')] = st.column_config.Column(pinned=True)
             for k in _clave_t:
                 _cfg_t[_col_var[k['feat']]] = st.column_config.Column(help=ayuda('ayuda_una_de_las_3_variables', 
-                    'Una de las 3 variables que más pesan en el modelo, con el peso de su '
-                    'grupo de variables parecidas.',
-                    'One of the 3 variables that carry the most weight in the model, shown with '
-                    'the weight of its group of similar variables.'))
+                    'Una de las tres variables con mayor importancia en el modelo, junto '
+                    'con la importancia de su grupo de variables similares.',
+                    'One of the three most important model variables, shown alongside '
+                    'the importance of its group of similar variables.'))
             with st.container(key='res_tarjeta_tabla', gap='small'):
                 _ev_t = st.dataframe(_sty, hide_index=True, width='stretch',
                                      on_select='rerun', selection_mode='multi-row',
@@ -10489,12 +10633,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'Go back and select points'),
                               key='mrf_volver_puntos', on_click=ir_a, args=('revisar',),
                               help=ayuda('ayuda_mrf_volver_puntos', 
-                                  'Lleva a «2 · Revisar», donde puedes marcar más puntos como '
-                                  'borreguil o no (y su tipo). Cada punto que revises es una '
-                                  'muestra más.',
-                                  'Takes you to "2 · Review", where you can mark more points as '
-                                  'alpine wet meadow or not (and their type). Each point you '
-                                  'review is one more sample.'))
+                                  'Abre «2 · Revisar», donde puedes verificar la '
+                                  'presencia o ausencia de pasto húmedo de alta montaña '
+                                  'en más puntos, así como su tipo. Cada punto revisado '
+                                  'aporta una muestra adicional.',
+                                  'Opens “2 · Review”, where you can verify alpine wet '
+                                  'meadow presence or absence at additional points, as '
+                                  'well as their type. Each reviewed point adds a sample.'))
                 # Qué hacer: una sola lista, con los avisos y su recomendación (antes, dos
                 # recuadros naranjas seguidos; 30-11-2026, la autora: «que cuando te dé el
                 # warning te dé la recomendación»: al menos 5 muestras por variable), y al
@@ -10650,26 +10795,35 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         list(_quien_txt), key='mrf_quien_decide',
                         format_func=lambda q: _quien_txt[q],
                         help=ayuda('ayuda_mrf_quien_decide', 
-                            'El modelo «Borreguil sí o no»: este modelo aprende solo el '
-                            'tipo, de los borreguiles con el tipo revisado. En el mapa, si un '
-                            'píxel es borreguil lo decide el modelo de «Borreguil sí o no», '
-                            'que aprende de todos los puntos de campo (también de los '
-                            'borreguiles sin el tipo revisado), y este le pone el tipo. Hay '
-                            'que entrenar los dos.\n\n'
-                            'Este mismo modelo: aprende también «no borreguil», con las '
-                            'ausencias de campo, y decide él solo. Solo cuentan los '
-                            'borreguiles con el tipo revisado.\n\n'
-                            'Recomendado: el modelo «Borreguil sí o no».',
-                            'The "Alpine wet meadow yes or no" model: this model learns only the '
-                            'type, from alpine wet meadows whose type has been reviewed. On the '
-                            'map, the "Alpine wet meadow yes or no" model decides whether a pixel '
-                            'is an alpine wet meadow (it learns from all field points, including '
-                            'alpine wet meadows with no reviewed type), and this model then '
-                            'assigns the type. You need to train both.\n\n'
-                            'This same model: it also learns "not an alpine wet meadow" from the '
-                            'field absences, and makes the whole decision itself. Only alpine wet '
-                            'meadows whose type has been reviewed are used.\n\n'
-                            'Recommended: the "Alpine wet meadow yes or no" model.'))
+                            'El modelo «Pasto húmedo de alta montaña sí o no»: el modelo '
+                            'de tipos aprende únicamente de los pastos húmedos de alta '
+                            'montaña cuyo tipo se ha revisado. En la cartografía, la '
+                            'presencia o ausencia de cada píxel la determina el modelo '
+                            '«Pasto húmedo de alta montaña sí o no», entrenado con todos '
+                            'los puntos de campo (incluidos los pastos húmedos de alta '
+                            'montaña sin tipo revisado). El modelo de tipos asigna '
+                            'después el tipo correspondiente. Es necesario entrenar '
+                            'ambos modelos.\n\n'
+                            'Este mismo modelo: incorpora también la categoría «no es '
+                            'pasto húmedo de alta montaña» a partir de las ausencias de '
+                            'campo y determina tanto la presencia o ausencia como el '
+                            'tipo. Solo se utilizan los pastos húmedos de alta montaña '
+                            'cuyo tipo se ha revisado.\n\n'
+                            'Recomendado: el modelo «Pasto húmedo de alta montaña sí o '
+                            'no».',
+                            'The “Alpine wet meadow yes or no” model: the type model '
+                            'learns only from alpine wet meadows with a reviewed type. '
+                            'During mapping, presence or absence in each pixel is '
+                            'determined by the “Alpine wet meadow yes or no” model, '
+                            'trained using all field points (including alpine wet '
+                            'meadows without a reviewed type). The type model '
+                            'subsequently assigns the corresponding type. Both models '
+                            'must be trained.\n\n'
+                            'This same model: also includes the “not an alpine wet '
+                            'meadow” category using field absence points, and determines '
+                            'both presence or absence and type. Only alpine wet meadows '
+                            'with a reviewed type are used.\n\n'
+                            'Recommended: the “Alpine wet meadow yes or no” model.'))
 
             # ¿Son bastantes puntos? Dónde está la persona en la curva de Sierra Nevada
             # (24-11, idea de la autora). Sale en todos los niveles (la demo): la curva se
@@ -11000,12 +11154,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                               key='mrf_vars_volver', type='tertiary',
                               on_click=_volver_a_las_de_antes, disabled=_aplicado is None)
                     ayuda_q('q_mapa_volver_marcar',
-                            'Vuelve a marcar las variables que había antes de aplicar el VIF '
-                            'o el PCA, por ejemplo para entrenar con todas y comparar. Lo '
-                            'aplicado se deshace.',
-                            'Re-selects the variables you had before applying the VIF or the PCA, '
-                            'for example to train with all of them and compare. The VIF or PCA '
-                            'selection is undone.')
+                            'Restablece la selección de variables anterior a la '
+                            'aplicación del VIF o del PCA, por ejemplo, para entrenar el '
+                            'modelo con todas ellas y comparar los resultados.',
+                            'Restores the variable selection used before applying VIF or '
+                            'PCA, for example to train the model with all variables and '
+                            'compare the results.')
                 # Cómo se eligen y una leyenda de marcada y desmarcada (30-11-2026, la
                 # autora: «que me diga cómo seleccionarlo; que haya una leyenda que me diga
                 # cuándo está seleccionada o deseleccionada»)
@@ -11113,43 +11267,61 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         list(_met_txt), format_func=_met_txt.get, key='mrf_seleccion',
                         horizontal=True,
                         help=ayuda('ayuda_mrf_seleccion', 
-                            'Muchas variables dicen casi lo mismo (los índices de verdor, por '
-                            'ejemplo). Hay dos formas de quedarse con menos:\n\n'
-                            'Con VIF: el VIF de una variable dice qué parte de ella se '
-                            'puede adivinar con todas las demás juntas (5 quiere decir el '
-                            '80 %; 10, el 90 %). Se quita la más correlacionada con las '
-                            'demás, se vuelve a calcular y se sigue mientras alguna pase del '
+                            'Muchas variables aportan información similar (por ejemplo, '
+                            'los índices de verdor). Se ofrecen dos métodos para reducir '
+                            'el número de variables:\n\n'
+                            'Con VIF: el factor de inflación de la varianza (VIF) indica '
+                            'qué proporción de la variabilidad de una variable puede '
+                            'explicarse mediante el conjunto de las demás (un VIF de 5 '
+                            'equivale al 80 %; uno de 10, al 90 %). Se elimina la '
+                            'variable más relacionada con las demás, se recalcula el VIF '
+                            'y se repite el proceso hasta que ninguna variable supere el '
                             'umbral.\n\n'
-                            'Con PCA: el PCA resume las variables en unos pocos ejes '
-                            'independientes. De cada eje importante (valor propio mayor que '
-                            '1) se queda una variable: entre las muy ligadas a él, la que '
-                            'mejor separa las categorías por sí sola.\n\n'
-                            'Los dos se calculan con los valores de las muestras, que se leen '
-                            'en «2 · Tabla». Al pulsar Aplicar, sale aquí mismo qué variables '
-                            'se quedan y por qué, y arriba se quedan marcadas solo esas. En '
-                            'Sierra Nevada, el VIF dejó 14 variables y el PCA con la altitud, '
-                            '4, con el mismo acierto (F1 0,865 y 0,861); el del PCA '
-                            'cartografió un 38 % más de borreguil.\n\n'
-                            'Recomendado: entrenar con cada opción y quedarse con la que mejor '
-                            'valide (la comparación sale al final de «3 · Modelo»).',
-                            'Many variables say almost the same thing (the greenness indices, for '
-                            'example). There are two ways to keep fewer:\n\n'
-                            'With VIF: a variable\'s VIF tells you how much of it can be predicted '
-                            'from all the others together (5 means 80 %; 10 means 90 %). The '
-                            'variable most correlated with the rest is removed, the VIF is '
-                            'recalculated, and this repeats while any variable is above the '
+                            'Con PCA: el análisis de componentes principales (PCA) '
+                            'resume la información de las variables en un conjunto '
+                            'reducido de ejes independientes. De cada eje relevante '
+                            '(valor propio superior a 1) se selecciona una variable: '
+                            'entre las más relacionadas con el eje, aquella que mejor '
+                            'discrimina las categorías por sí sola.\n\n'
+                            'Ambos métodos utilizan los valores de las muestras '
+                            'extraídos en «2 · Tabla». Al pulsar Aplicar, se muestran '
+                            'las variables seleccionadas y los motivos de su selección, '
+                            'y únicamente estas quedan marcadas arriba. En Sierra '
+                            'Nevada, el VIF seleccionó 14 variables y el PCA con la '
+                            'altitud, 4, con un rendimiento similar (F1 de 0,865 y '
+                            '0,861, respectivamente). El modelo basado en PCA '
+                            'cartografió un 38 % más de superficie de pasto húmedo de '
+                            'alta montaña.\n\n'
+                            'Recomendado: entrenar el modelo con cada opción y elegir la '
+                            'que obtenga mejores resultados de validación (la '
+                            'comparación se muestra al final de «3 · Modelo»).',
+                            'Many variables provide similar information (e.g. greenness '
+                            'indices). Two methods are available to reduce the number of '
+                            'variables:\n\n'
+                            'With VIF: the variance inflation factor (VIF) indicates the '
+                            "proportion of a variable's variance that can be explained "
+                            'by all other variables combined (a VIF of 5 corresponds to '
+                            '80%; a VIF of 10, to 90%). The variable most strongly '
+                            'associated with the others is removed, VIF is recalculated, '
+                            'and the process is repeated until no variable exceeds the '
                             'threshold.\n\n'
-                            'With PCA: PCA sums up the variables in a few independent axes. One '
-                            'variable is kept from each important axis (eigenvalue above 1): of '
-                            'those closely linked to that axis, the one that best separates the '
-                            'categories by itself.\n\n'
-                            'Both use the sample values read in "2 · Table". When you press Apply, '
-                            'you see right here which variables stay and why, and only those stay '
-                            'selected above. In Sierra Nevada, VIF kept 14 variables and PCA with '
-                            'elevation kept 4, with the same accuracy (F1 0.865 and 0.861); the '
-                            'PCA model mapped 38 % more alpine wet meadow.\n\n'
-                            'Recommended: train with each option and keep the one that validates '
-                            'best (the comparison is at the end of "3 · Model").'))
+                            'With PCA: principal component analysis (PCA) summarises the '
+                            'information contained in the variables into a small set of '
+                            'independent axes. One variable is selected from each '
+                            'relevant axis (eigenvalue greater than 1): among those most '
+                            'strongly associated with the axis, the variable that best '
+                            'discriminates between categories on its own.\n\n'
+                            'Both methods use sample values extracted in “2 · Table”. '
+                            'Clicking Apply displays the selected variables and the '
+                            'reasons for their selection, and updates the selection '
+                            'above accordingly. In Sierra Nevada, VIF selected 14 '
+                            'variables and PCA with elevation selected 4, with similar '
+                            'performance (F1 scores of 0.865 and 0.861, respectively). '
+                            'The PCA-based model mapped 38% more alpine wet meadow '
+                            'area.\n\n'
+                            'Recommended: train the model using each option and select '
+                            'the one with the best validation results (the comparison is '
+                            'displayed at the end of “3 · Model”).'))
                     _vif_si, _pca_si = _metodo == 'vif', _metodo == 'pca'
                     _vif_u, _vif_f = float(mr.VIF_UMBRAL), list(mr.VIF_FIJAS)
                     # _sel_vig: lo aplicado con el botón, si sigue valiendo (si no, None)
@@ -11185,48 +11357,59 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Umbral del VIF', 'VIF threshold'),
                                 min_value=1.5, max_value=100.0, step=0.5, key='mrf_vif_umbral',
                                 help=ayuda('ayuda_mrf_vif_umbral', 
-                                    'Se quitan variables mientras alguna tenga un VIF mayor '
-                                    'que este. Con 10, ninguna de las que quedan se explica '
-                                    'en más del 90 % con las demás; con 5, en más del 80 %. '
-                                    'Cuanto más bajo, más variables se quitan.\n\n'
-                                    'Recomendado: 10; 5 si quieres quedarte con menos.',
-                                    'Variables are removed until none has a VIF above this value. '
-                                    'With 10, none of the remaining variables is more than 90 % '
-                                    'explained by the others; with 5, none is more than 80 %. The '
-                                    'lower the value, the more variables are removed.\n\n'
-                                    'Recommended: 10, or 5 if you want fewer variables.'))
+                                    'Se eliminan variables hasta que ninguna supere este '
+                                    'valor de VIF. Con un umbral de 10, las demás '
+                                    'variables no explican más del 90 % de la '
+                                    'variabilidad de ninguna de las variables restantes; '
+                                    'con 5, no explican más del 80 %. Cuanto menor sea '
+                                    'el umbral, más variables se eliminan.\n\n'
+                                    'Recomendado: 10, o 5 si quieres reducir más el '
+                                    'número de variables.',
+                                    'Variables are removed until none exceeds this VIF '
+                                    'threshold. With a threshold of 10, no more than 90% '
+                                    'of the variance of any remaining variable is '
+                                    'explained by the others; with 5, no more than 80%. '
+                                    'Lower thresholds remove more variables.\n\n'
+                                    'Recommended: 10, or 5 for a smaller set of '
+                                    'variables.'))
                         else:
                             _pca_c = _vq1.number_input(
                                 i18n.pick('Correlación mínima con el eje',
                                           'Minimum correlation with the axis'),
                                 min_value=0.3, max_value=0.95, step=0.05, key='mrf_pca_carga',
                                 help=ayuda('ayuda_mrf_pca_carga', 
-                                    'De cada eje se elige entre las variables cuya '
-                                    'correlación con él (en valor absoluto) llega a esta. '
-                                    'Cuanto más alta, menos candidatas y más claro qué '
-                                    'representa cada eje.\n\n'
-                                    'Recomendado: 0,65, el de la comparación de Sierra Nevada.',
-                                    'For each axis, the variable is chosen from those whose '
-                                    'correlation with it (in absolute value) is at least this '
-                                    'value. The higher it is, the fewer the candidates and the '
-                                    'clearer what each axis represents.\n\n'
-                                    'Recommended: 0.65, the value used in the Sierra Nevada '
-                                    'comparison.'))
+                                    'Para cada eje se selecciona una variable entre '
+                                    'aquellas cuya correlación con él, en valor '
+                                    'absoluto, alcanza este umbral. Cuanto mayor sea el '
+                                    'umbral, menos variables serán candidatas y más '
+                                    'clara será la interpretación de cada eje.\n\n'
+                                    'Recomendado: 0,65, el valor utilizado en la '
+                                    'comparación de Sierra Nevada.',
+                                    'For each axis, one variable is selected from those '
+                                    'whose absolute correlation with that axis reaches '
+                                    'this threshold. Higher thresholds reduce the number '
+                                    'of candidate variables and make each axis easier to '
+                                    'interpret.\n\n'
+                                    'Recommended: 0.65, the value used in the Sierra '
+                                    'Nevada comparison.'))
                         _vif_f = _vq2.multiselect(
                             i18n.pick('Variables que se quedan siempre',
                                       'Variables that always stay'),
                             _predictores, key='mrf_vif_fijas', format_func=_var_m,
                             help=ayuda('ayuda_mrf_vif_fijas', 
-                                'Estas no se quitan nunca (con el VIF, sí cuentan al calcular '
-                                'el de las demás; con el PCA, quedan fuera de él y se '
-                                'añaden). Viene la altitud: en cualquier sitio, los '
-                                'borreguiles son prados húmedos de alta montaña.\n\n'
-                                'Recomendado: la altitud.',
-                                'These are never removed. With VIF, they still count when '
-                                'calculating the VIF of the others; with PCA, they are left out of '
-                                'the PCA and added back afterwards. Elevation is selected by '
-                                'default: anywhere in the world, alpine wet meadows are '
-                                'high-mountain wet meadows.\n\n'
+                                'Estas variables se conservan siempre. En el VIF, se '
+                                'incluyen en el cálculo del VIF de las demás variables; '
+                                'en el PCA, se excluyen del análisis y se incorporan '
+                                'posteriormente. La altitud se selecciona por defecto '
+                                'por su relevancia para identificar ambientes de alta '
+                                'montaña.\n\n'
+                                'Recomendado: altitud.',
+                                'These variables are always retained. For VIF, they are '
+                                'included when calculating the VIF of the other '
+                                'variables; for PCA, they are excluded from the analysis '
+                                'and added afterwards. Elevation is selected by default '
+                                'because of its relevance to identifying high-mountain '
+                                'environments.\n\n'
                                 'Recommended: elevation.'))
                         _fijas_t = ([v for v in _vif_f if v in _tab_base['predictores']]
                                     if _tab_base is not None else [])
@@ -11248,16 +11431,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                       on_click=lambda: st.session_state.__setitem__(
                                           '_mrf_aplicar', True))
                             ayuda_q('q_mapa_aplicar',
-                                    'Calcula qué variables se quedan con los valores de las '
-                                    'muestras y deja marcadas arriba solo esas. El modelo, el '
-                                    'mapa y el peso usarán solo esas. Para volver a las de '
-                                    'antes, «Volver a marcar las de antes», junto a las '
-                                    'variables.',
-                                    'Uses the sample values to work out which variables stay, and '
-                                    'leaves only those selected above. The model, the map and the '
-                                    'variable weights will use only those. To go back to your '
-                                    'previous selection, use "Select the previous ones again", '
-                                    'next to the variables.')
+                                    'Selecciona las variables a partir de los valores de '
+                                    'las muestras y actualiza la selección superior. '
+                                    'Solo estas variables se utilizarán en el modelo, la '
+                                    'cartografía y el cálculo de importancia. Para '
+                                    'recuperar la selección anterior, utiliza «Volver a '
+                                    'marcar las de antes», junto a las variables.',
+                                    'Selects variables based on the sample values and '
+                                    'updates the selection above. Only these variables '
+                                    'are used for modelling, mapping and variable '
+                                    'importance. To restore the previous selection, use '
+                                    '“Select the previous ones again”, next to the '
+                                    'variables.')
                         _ap = _aplicadas.get(_clave_ap)
                         if (_ap and _firma is not None and _ap['firma'] == _firma
                                 and mr.ordenar_predictores(_ap['sel']['quedan']) == _predictores):
@@ -11346,10 +11531,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     key='mrf_releer',
                                     disabled=not (_puede and _usadas and _lect))
                 ayuda_q('q_mapa_volver_leer',
-                        'Solo hace falta si crees que una lectura salió mal: los valores no '
-                        'cambian mientras no cambien los años.',
-                        'Only needed if you think a reading went wrong: the values stay the same '
-                        'unless you change the years.')
+                        'Solo es necesario si sospechas que se ha producido un error en '
+                        'la extracción de valores. Los valores no cambian mientras se '
+                        'mantengan los mismos años.',
+                        'Only necessary if you suspect an error during data extraction. '
+                        'Values remain unchanged as long as the selected years remain '
+                        'the same.')
             if _releer:
                 st.session_state.pop('mrf_lectura', None)
                 st.rerun()
@@ -11539,12 +11726,13 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         'Go back and select points'),
                               key='mrf_volver_puntos_tabla', on_click=ir_a, args=('revisar',),
                               help=ayuda('ayuda_mrf_volver_puntos_tabla', 
-                                  'Lleva a «2 · Revisar», donde puedes marcar más puntos como '
-                                  'borreguil o no (y su tipo). Cada punto que revises es una '
-                                  'muestra más.',
-                                  'Takes you to "2 · Review", where you can mark more points as '
-                                  'alpine wet meadow or not (and their type). Each point you '
-                                  'review is one more sample.'))
+                                  'Abre «2 · Revisar», donde puedes verificar la '
+                                  'presencia o ausencia de pasto húmedo de alta montaña '
+                                  'en más puntos, así como su tipo. Cada punto revisado '
+                                  'aporta una muestra adicional.',
+                                  'Opens “2 · Review”, where you can verify alpine wet '
+                                  'meadow presence or absence at additional points, as '
+                                  'well as their type. Each reviewed point adds a sample.'))
 
                 # Control de calidad de las variables: avisa, no quita nada
                 _hall = mr.calidad(_tab)
@@ -11635,92 +11823,103 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         i18n.pick('Nº de árboles', 'Number of trees'), 50, 2000,
                         mr.PARAMS_DEFECTO['n_estimators'], 50, key='mrf_p_arboles',
                         help=ayuda('ayuda_mrf_p_arboles', 
-                            'El modelo es un conjunto de árboles de decisión que votan. '
-                            'Con más árboles el resultado es más estable (cambia menos de '
-                            'una ejecución a otra), pero tarda más; a partir de unos '
-                            'cientos apenas mejora.\n\n'
-                            'Recomendado: 500. Entre 300 y 1000 va bien. Con menos de '
-                            '100 las cifras bailan.',
-                            'The model is a set of decision trees that vote. More trees give a '
-                            'more stable result (it changes less from one run to the next) but '
-                            'take longer; beyond a few hundred there is little gain.\n\n'
-                            'Recommended: 500. Anything between 300 and 1000 works well. Below '
-                            '100, the figures jump around.'))
+                            'El modelo está formado por un conjunto de árboles de '
+                            'decisión cuyas predicciones se combinan mediante votación. '
+                            'Un mayor número de árboles aumenta la estabilidad de los '
+                            'resultados, pero también el tiempo de procesamiento. A '
+                            'partir de varios cientos, la mejora suele ser marginal.\n\n'
+                            'Recomendado: 500. Entre 300 y 1000 suele funcionar bien. '
+                            'Con menos de 100, los resultados son más variables.',
+                            'The model consists of decision trees whose predictions are '
+                            'combined by voting. More trees increase the stability of '
+                            'results but also processing time. Beyond a few hundred '
+                            'trees, improvements are generally marginal.\n\n'
+                            'Recommended: 500. Values between 300 and 1000 generally '
+                            'work well. Below 100, results are more variable.'))
                     _p_prof = _pb.number_input(
                         i18n.pick('Profundidad máxima (0 = sin límite)',
                                   'Maximum depth (0 = no limit)'), 0, 50, 0, 1,
                         key='mrf_p_prof',
                         help=ayuda('ayuda_mrf_p_prof', 
-                            'Cuántas preguntas seguidas puede hacer cada árbol antes de '
-                            'decidir. Sin límite, el árbol crece hasta separar del todo las '
-                            'muestras, que es lo habitual en un Random Forest.\n\n'
-                            'Recomendado: 0 (sin límite). Ponle un límite, entre 5 y 10, '
-                            'solo si tienes muy pocas muestras y la validación sale mal: '
-                            'los árboles más cortos se fijan menos en los casos sueltos.',
-                            'How many questions in a row each tree can ask before reaching a '
-                            'decision. With no limit, each tree grows until it separates the '
-                            'samples completely, which is standard in a Random Forest.\n\n'
-                            'Recommended: 0 (no limit). Set a limit of 5 to 10 only if you have '
-                            'very few samples and the validation results are poor: shallower trees '
-                            'pay less attention to one-off cases.'))
+                            'Número máximo de divisiones sucesivas de cada árbol antes '
+                            'de emitir una predicción. Sin límite, cada árbol crece '
+                            'hasta separar completamente las muestras, como es habitual '
+                            'en Random Forest.\n\n'
+                            'Recomendado: 0 (sin límite). Limita la profundidad a entre '
+                            '5 y 10 solo si tienes muy pocas muestras y los resultados '
+                            'de validación son malos: los árboles menos profundos son '
+                            'menos sensibles a casos aislados.',
+                            'Maximum number of successive splits in each tree before '
+                            'making a prediction. With no limit, each tree grows until '
+                            'the samples are fully separated, as is common in Random '
+                            'Forest.\n\n'
+                            'Recommended: 0 (no limit). Set a depth limit of 5–10 only '
+                            'if you have very few samples and poor validation results: '
+                            'shallower trees are less sensitive to isolated cases.'))
                     _pa, _pb = st.columns(2)
                     _p_hoja = _pa.number_input(
                         i18n.pick('Muestras mínimas por hoja', 'Minimum samples per leaf'),
                         1, 20, mr.PARAMS_DEFECTO['min_samples_leaf'], 1, key='mrf_p_hoja',
                         help=ayuda('ayuda_mrf_p_hoja', 
-                            'Cada árbol va repartiendo las muestras en grupos cada vez más '
-                            'pequeños. Este es el tamaño mínimo del grupo final («hoja»). '
-                            'Con 1, el árbol puede aprenderse de memoria cada muestra, '
-                            'también las raras o mal etiquetadas; al subirlo, generaliza '
-                            'más.\n\n'
+                            'Cada árbol divide las muestras en grupos progresivamente '
+                            'más pequeños. Este parámetro establece el número mínimo de '
+                            'muestras en un grupo final («hoja»). Con un valor de 1, el '
+                            'árbol puede memorizar muestras individuales, incluidas las '
+                            'atípicas o mal etiquetadas. Valores mayores favorecen la '
+                            'generalización.\n\n'
                             'Recomendado: 2 si tienes decenas de muestras por categoría; '
-                            'entre 3 y 5 si tienes cientos. Si lo subes mucho, las '
-                            'categorías con pocas muestras dejan de distinguirse.',
-                            'Each tree splits the samples into smaller and smaller groups. This is '
-                            'the minimum size of a final group (a "leaf"). With 1, a tree can '
-                            'memorise every sample, including unusual or mislabelled ones; higher '
-                            'values make it generalise more.\n\n'
-                            'Recommended: 2 if you have tens of samples per category; 3 to 5 if '
-                            'you have hundreds. If you raise it too much, categories with few '
-                            'samples can no longer be told apart.'))
+                            'entre 3 y 5 si tienes cientos. Un valor demasiado alto '
+                            'dificulta la identificación de categorías con pocas '
+                            'muestras.',
+                            'Each tree divides samples into progressively smaller '
+                            'groups. This parameter sets the minimum number of samples '
+                            'in a terminal node (leaf). With a value of 1, the tree may '
+                            'memorise individual samples, including unusual or '
+                            'mislabelled ones. Higher values favour generalisation.\n\n'
+                            'Recommended: 2 if you have tens of samples per category; '
+                            '3–5 if you have hundreds. Excessively high values make '
+                            'categories with few samples harder to distinguish.'))
                     _p_semilla = _pb.number_input(
                         i18n.pick('Semilla', 'Seed'), 0, 99999,
                         mr.PARAMS_DEFECTO['random_state'], 1, key='mrf_p_semilla',
                         help=ayuda('ayuda_mrf_p_semilla', 
-                            'El modelo usa el azar para elegir qué muestras y qué '
-                            'variables ve cada árbol. La semilla fija ese azar: con la '
-                            'misma semilla y los mismos datos sale exactamente el mismo '
-                            'modelo, y otra persona puede repetirlo.\n\n'
-                            'Recomendado: déjala en 42 y anótala con tus resultados. '
-                            'Ningún número es mejor que otro. Si al cambiarla las cifras '
-                            'cambian mucho, es que hay pocas muestras.',
-                            'The model picks at random which samples and variables each tree sees. '
-                            'The seed fixes that randomness: the same seed and the same data '
-                            'always give exactly the same model, so someone else can reproduce '
-                            'it.\n\n'
-                            'Recommended: leave it at 42 and record it with your results. No '
-                            'number is better than any other. If the figures change a lot when you '
-                            'change the seed, you have too few samples.'))
+                            'El modelo selecciona aleatoriamente las muestras y '
+                            'variables que utiliza cada árbol. La semilla controla este '
+                            'proceso: con los mismos datos y la misma semilla se obtiene '
+                            'exactamente el mismo modelo, lo que permite '
+                            'reproducirlo.\n\n'
+                            'Recomendado: 42. Registra la semilla junto con los '
+                            'resultados. Ningún valor es mejor que otro. Si los '
+                            'resultados varían considerablemente al cambiarla, el número '
+                            'de muestras es insuficiente.',
+                            'The model randomly selects the samples and variables used '
+                            'by each tree. The seed controls this process: using the '
+                            'same data and seed produces exactly the same model, '
+                            'allowing it to be reproduced.\n\n'
+                            'Recommended: 42. Record the seed alongside your results. No '
+                            'value is inherently better than another. If results vary '
+                            'considerably when it changes, the sample size is '
+                            'insufficient.'))
                     _pa, _pb = st.columns(2)
                     _p_mf = _pa.selectbox(
                         i18n.pick('Variables probadas en cada división',
                                   'Variables tried at each split'),
                         list(_mf_txt), key='mrf_p_maxfeat', format_func=lambda o: _mf_txt[o],
                         help=ayuda('ayuda_mrf_p_maxfeat', 
-                            'En cada división, el árbol no mira todas las variables: '
-                            'prueba solo unas cuantas, elegidas al azar, y se queda con la '
-                            'mejor. Así los árboles salen distintos entre sí, que es lo '
-                            'que hace que juntos acierten más.\n\n'
-                            'Recomendado: raíz cuadrada, lo habitual para clasificar. Con '
-                            '«todas», los árboles se parecen mucho entre sí y el resultado '
-                            'suele ser peor.',
-                            'At each split, a tree does not look at every variable: it tries only '
-                            'a few, picked at random, and keeps the best one. This makes the trees '
-                            'differ from one another, which is why together they are more '
-                            'accurate.\n\n'
-                            'Recommended: "Square root", the usual choice for classification. With '
-                            '"All", '
-                            'the trees end up very similar and the result is usually worse.'))
+                            'En cada división, el árbol evalúa un subconjunto de '
+                            'variables seleccionado al azar y utiliza la mejor. Esto '
+                            'favorece la diversidad entre árboles y mejora su capacidad '
+                            'predictiva conjunta.\n\n'
+                            'Recomendado: raíz cuadrada, la opción habitual en '
+                            'clasificación. Con «todas», los árboles son más similares '
+                            'entre sí y el rendimiento suele empeorar.',
+                            'At each split, the tree evaluates a randomly selected '
+                            'subset of variables and uses the best one. This promotes '
+                            'diversity among trees and improves their combined '
+                            'predictive performance.\n\n'
+                            'Recommended: “Square root”, the standard choice for '
+                            'classification. With “All”, trees become more similar and '
+                            'performance generally decreases.'))
                     # Lo de compensar las categorías, junto y abajo, en la misma fila (la
                     # autora, 30-11-2026): a la derecha «Balancear el número de muestras»
                     # (antes «Si unas categorías tienen muchas más muestras») y a su lado el
@@ -11732,46 +11931,51 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         list(mr.ESTRATEGIAS), key='mrf_p_balance',
                         format_func=lambda o: _est_txt[o],
                         help=ayuda('ayuda_mrf_p_balance', 
-                            'Si una categoría tiene muchas más muestras que las demás, el '
-                            'modelo tiende a elegirla siempre.\n\n'
-                            'Dar más peso a las escasas (recomendado): cada muestra de una '
-                            'categoría escasa cuenta más. No se pierde ninguna.\n'
-                            'Usar menos muestras de las abundantes: se aparta al azar parte '
-                            'de ellas.\n'
-                            'Las dos cosas: para desequilibrios muy fuertes.\n'
-                            'No compensar: solo si todas tienen un número parecido de '
-                            'muestras.\n\n'
-                            'No se generan muestras artificiales en ningún caso, y se valida '
-                            'siempre con todas.',
-                            'If one category has many more samples than the others, the model '
-                            'tends to pick it all the time.\n\n'
-                            'More weight to the scarce ones (recommended): each sample of a scarce '
-                            'category counts for more. No samples are lost.\n'
-                            'Fewer samples of the abundant ones: some of their samples are set '
-                            'aside at random.\n'
-                            'Both: for very strong imbalances.\n'
-                            'Do not compensate: only if all categories have a similar number of '
-                            'samples.\n\n'
-                            'No artificial samples are ever created, and validation always uses '
-                            'all the samples.'))
+                            'Cuando una categoría tiene muchas más muestras que las '
+                            'demás, el modelo tiende a predecirla con mayor '
+                            'frecuencia.\n\n'
+                            'Dar más peso a las escasas (recomendado): aumenta el peso '
+                            'de cada muestra de las categorías minoritarias, sin '
+                            'eliminar muestras.\nUsar menos muestras de las abundantes: '
+                            'excluye aleatoriamente parte de las muestras de las '
+                            'categorías mayoritarias.\nLas dos cosas: para '
+                            'desequilibrios muy acusados.\nNo compensar: solo si todas '
+                            'las categorías tienen un número similar de muestras.\n\n'
+                            'En ningún caso se generan muestras artificiales y la '
+                            'validación utiliza siempre todas las muestras.',
+                            'When one category has many more samples than others, the '
+                            'model tends to predict it more frequently.\n\n'
+                            'More weight to the scarce ones (recommended): increases the '
+                            'weight of each sample in minority categories without '
+                            'removing any samples.\nFewer samples of the abundant ones: '
+                            'randomly excludes some samples from majority categories.\n'
+                            'Both: for severe class imbalances.\n'
+                            'Do not compensate: only when all categories have similar '
+                            'sample sizes.\n\n'
+                            'No synthetic samples are generated, and validation always '
+                            'uses all samples.'))
                     _p_razon = _pa.number_input(
                         i18n.pick('Proporción máxima (× la más escasa)',
                                   'Maximum ratio (× the scarcest)'),
                         1.0, 10.0, mr.RAZON_MAXIMA, 0.5, key='mrf_p_razon',
                         disabled=_p_bal not in ('submuestreo', 'ambas'),
                         help=ayuda('ayuda_mrf_p_razon',
-                            'Tope de muestras de cada categoría abundante, como múltiplo '
-                            'de la más escasa. Con 3 y una categoría escasa de 10 '
-                            'muestras, de las demás se usan como mucho 30, elegidas al '
-                            'azar con la semilla. Solo cuenta si en «Balancear el número '
-                            'de muestras» eliges usar menos muestras de las abundantes o '
-                            'las dos cosas.\n\n'
+                            'Número máximo de muestras de cada categoría abundante, '
+                            'expresado como múltiplo del tamaño de la categoría menos '
+                            'representada. Con un valor de 3 y una categoría de 10 '
+                            'muestras, se utilizan como máximo 30 muestras de cada '
+                            'categoría restante, seleccionadas aleatoriamente mediante '
+                            'la semilla. Solo se aplica si en «Balancear el número de '
+                            'muestras» eliges «Menos muestras de las abundantes» o «Las '
+                            'dos cosas».\n\n'
                             'Recomendado: 3.',
-                            'Maximum number of samples for each abundant category, as a multiple '
-                            'of the scarcest one. With 3 and a scarce category of 10 samples, at '
-                            'most 30 samples of each other category are used, picked at random '
-                            'using the seed. It only applies if, under "Balance the number of '
-                            'samples", you choose fewer samples of the abundant ones or both.\n\n'
+                            'Maximum number of samples for each abundant category, '
+                            "expressed as a multiple of the smallest category's sample "
+                            'size. With a value of 3 and a smallest category of 10 '
+                            'samples, up to 30 samples from each remaining category are '
+                            'used, randomly selected using the seed. It only applies if '
+                            'you choose “Fewer samples of the abundant ones” or “Both” '
+                            'under “Balance the number of samples”.\n\n'
                             'Recommended: 3.'))
                 _params = {'n_estimators': int(_p_arboles),
                            'max_features': None if _p_mf == 'todas' else _p_mf,
@@ -11863,36 +12067,48 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             list(mr.CRITERIOS), key='mrf_umbral_modo', horizontal=True,
                             format_func=lambda c: _crit_txt[c],
                             help=ayuda('ayuda_mrf_umbral_modo', 
-                                'El modelo da a cada píxel la probabilidad de cada '
-                                'categoría. Para decidir si es borreguil se suman las de los '
-                                'tipos (es lo mismo que 1 − la de «no borreguil») y se '
-                                'compara con un umbral. Si llega, es borreguil, y después se '
-                                'elige su tipo.\n\n'
-                                'El de mayor F1: de 39 umbrales, de 0,025 a 0,975, el que '
-                                'mejor equilibra en la validación encontrar borreguiles y no '
-                                'dar por borreguil lo que no lo es.\n\n'
-                                'El que mejor separa (TSS): el que da más TSS en la '
-                                'validación (sensibilidad + especificidad − 1). Como hay '
-                                'mucho más «no borreguil» que borreguil, suele elegir un '
-                                'umbral bajo, y el mapa se llena de pasto que no es '
-                                'borreguil.\n\n'
-                                'Lo fijo yo: el valor que pongas.\n\n'
+                                'El modelo estima la probabilidad de cada categoría para '
+                                'cada píxel. Para determinar si es pasto húmedo de alta '
+                                'montaña, se suman las probabilidades de todos sus tipos '
+                                '(equivalente a 1 − la probabilidad de «no es pasto '
+                                'húmedo de alta montaña») y se comparan con un umbral. '
+                                'Si se alcanza el umbral, el píxel se clasifica como '
+                                'pasto húmedo de alta montaña y posteriormente se le '
+                                'asigna su tipo.\n\n'
+                                'El de mayor F1: entre 39 umbrales de 0,025 a 0,975, '
+                                'selecciona el que mejor equilibra la detección de '
+                                'pastos húmedos de alta montaña y la prevención de '
+                                'falsos positivos en la validación.\n\n'
+                                'El que mejor separa (TSS): selecciona el umbral que '
+                                'maximiza el TSS en la validación (sensibilidad + '
+                                'especificidad − 1). Dado que la categoría «no es pasto '
+                                'húmedo de alta montaña» es mucho más abundante que la '
+                                'de pasto húmedo de alta montaña, suele seleccionar un '
+                                'umbral bajo, lo que puede provocar que amplias '
+                                'superficies de pastos que no son pastos húmedos de alta '
+                                'montaña se clasifiquen como tales.\n\n'
+                                'Lo fijo yo: utiliza el valor que indiques.\n\n'
                                 'Recomendado: el de mayor F1.',
-                                'The model gives each pixel a probability for each category. To '
-                                'decide whether it is an alpine wet meadow, the probabilities of '
-                                'the types are added up (the same as 1 − the probability of "not '
-                                'an alpine wet meadow") and compared with a threshold. If the sum '
-                                'reaches the threshold, the pixel is an alpine wet meadow, and its '
-                                'type is then chosen.\n\n'
-                                'Highest F1: of 39 thresholds from 0.025 to 0.975, the one that, '
-                                'in the validation, best balances finding alpine wet meadows '
-                                'against mapping other land as alpine wet meadow by mistake.\n\n'
-                                'Highest TSS: the threshold that separates best, i.e. with the '
-                                'highest TSS in the validation (sensitivity + specificity − 1). '
-                                'Because there is far more "not an alpine wet meadow" than alpine '
-                                'wet meadow, it tends to pick a low threshold, and the map fills '
-                                'up with grassland that is not alpine wet meadow.\n\n'
-                                'I set it myself: the value you enter.\n\n'
+                                'The model estimates the probability of each category '
+                                'for each pixel. To determine alpine wet meadow '
+                                'presence, the probabilities of all meadow types are '
+                                'summed (equivalent to 1 − the probability of “not an '
+                                'alpine wet meadow”) and compared with a threshold. If '
+                                'the threshold is reached, the pixel is classified as an '
+                                'alpine wet meadow and its type is subsequently '
+                                'assigned.\n\n'
+                                'Highest F1: among 39 thresholds ranging from 0.025 to '
+                                '0.975, selects the one that best balances alpine wet '
+                                'meadow detection and the avoidance of false positives '
+                                'during validation.\n\n'
+                                'Highest TSS: selects the threshold that maximises TSS '
+                                'during validation (sensitivity + specificity − 1). '
+                                'Because the “not an alpine wet meadow” category is much '
+                                'more abundant than alpine wet meadows, it tends to '
+                                'select a low threshold, potentially resulting in '
+                                'extensive areas of other grasslands being misclassified '
+                                'as alpine wet meadows.\n\n'
+                                'I set it myself: uses the value you enter.\n\n'
                                 'Recommended: Highest F1.'))
                         _u_manual = None
                         if _crit == 'manual':
@@ -11900,20 +12116,25 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Umbral', 'Threshold'), 0.10, 0.90, 0.5, 0.025,
                                 key='mrf_umbral_valor', format='%.3f',
                                 help=ayuda('ayuda_mrf_umbral_valor', 
-                                    'Probabilidad de ser borreguil a partir de la cual un '
-                                    'píxel se da por borreguil. Más bajo: se encuentran más '
-                                    'borreguiles y se cuelan más cosas que no lo son. Más '
-                                    'alto: al revés.\n\n'
-                                    'Recomendado: mira antes la gráfica del acierto con el '
-                                    'umbral y elige un valor donde el F1 sea alto. 0,5 es '
-                                    '«más probable que sí que que no».',
-                                    'The probability of being an alpine wet meadow above which a '
-                                    'pixel is classified as one. Lower: more alpine wet meadows '
-                                    'are found, but more things that are not get through. Higher: '
-                                    'the opposite.\n\n'
-                                    'Recommended: first open "How accuracy changes with the '
-                                    'threshold" and choose a value where F1 is high. 0.5 means '
-                                    '"more likely than not".')))
+                                    'Probabilidad mínima de presencia de pasto húmedo de '
+                                    'alta montaña necesaria para clasificar un píxel '
+                                    'como tal. Un umbral menor detecta más pastos '
+                                    'húmedos de alta montaña, pero también genera más '
+                                    'falsos positivos; un umbral mayor produce el efecto '
+                                    'contrario.\n\n'
+                                    'Recomendado: consulta primero la gráfica del '
+                                    'acierto en función del umbral y selecciona un valor '
+                                    'con F1 alto. Un umbral de 0,5 significa que la '
+                                    'presencia es más probable que la ausencia.',
+                                    'Minimum probability of alpine wet meadow presence '
+                                    'required to classify a pixel as such. A lower '
+                                    'threshold detects more alpine wet meadows but also '
+                                    'produces more false positives; a higher threshold '
+                                    'has the opposite effect.\n\n'
+                                    'Recommended: first consult “How accuracy changes '
+                                    'with the threshold” and select a value with a high '
+                                    'F1 score. A threshold of 0.5 means presence is more '
+                                    'likely than absence.')))
                         if _regla.get('criterio') != _crit or (
                                 _crit == 'manual'
                                 and abs(_regla['umbral'] - _u_manual) > 1e-9):
@@ -12438,16 +12659,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'cpg', 'zip'],
                             accept_multiple_files=True, key='mrf_mascara_fich',
                             help=ayuda('ayuda_mrf_mascara_fich', 
-                                'Polígonos de las zonas donde puede haber borreguil (por '
-                                'ejemplo, una cartografía de hábitats). Un único KML, '
-                                'GeoJSON o GeoPackage, o un shapefile (.shp + .shx + .dbf + '
-                                '.prj juntos, o un .zip). Solo se clasifican los píxeles '
-                                'cuyo centro cae dentro.',
-                                'Polygons of the areas where alpine wet meadows may occur (for '
-                                'example, from a habitat map). Upload a single KML, GeoJSON or '
-                                'GeoPackage file, or a shapefile (.shp + .shx + .dbf + .prj '
-                                'together, or in one .zip). Only pixels whose centre falls inside '
-                                'a polygon are classified.'))
+                                'Polígonos de las áreas donde potencialmente puede haber '
+                                'pasto húmedo de alta montaña (por ejemplo, procedentes '
+                                'de una cartografía de hábitats). Sube un único archivo '
+                                'KML, GeoJSON o GeoPackage, o un shapefile (todos sus '
+                                'componentes: .shp, .shx, .dbf y .prj, o un archivo '
+                                '.zip). Solo se clasifican los píxeles cuyo centro se '
+                                'encuentra dentro de los polígonos.',
+                                'Polygons representing areas of potential alpine wet '
+                                'meadow occurrence (e.g. from a habitat map). Upload a '
+                                'single KML, GeoJSON or GeoPackage file, or a shapefile '
+                                '(all components: .shp, .shx, .dbf and .prj, or a .zip '
+                                'archive). Only pixels whose centres fall within the '
+                                'polygons are classified.'))
                         if _f_masc:
                             _clave_masc = tuple(sorted((f.name, f.size) for f in _f_masc))
                             _mc = st.session_state.get('mrf_mascara')
@@ -12496,15 +12720,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                       'Compute the purity of each alpine wet meadow pixel'),
                             value=True, key='mrf_pureza_si',
                             help=ayuda('ayuda_mrf_pureza_si', 
-                                'Añade al mapa una capa y dos ficheros más: la pureza de cada '
-                                'píxel de borreguil y el verde estimado de cada píxel. Solo '
-                                'usa Sentinel-2 y no alarga el mapa.\n\n'
-                                'Recomendado: marcado.',
-                                'Adds a layer and two extra files to the map: the purity of each '
-                                'alpine wet meadow pixel and the estimated green cover of every '
-                                'pixel. It only uses Sentinel-2, so the map does not take any '
-                                'longer.\n\n'
-                                'Recommended: ticked.'))
+                                'Añade una capa al mapa y dos archivos adicionales: la '
+                                'pureza de cada píxel de pasto húmedo de alta montaña y '
+                                'la cobertura verde estimada de cada píxel. Solo utiliza '
+                                'Sentinel-2 y no incrementa el tiempo de generación del '
+                                'mapa.\n\n'
+                                'Recomendado: activar esta opción.',
+                                'Adds a map layer and two additional files: the purity '
+                                'of each alpine wet meadow pixel and the estimated green '
+                                'cover of each pixel. It uses only Sentinel-2 data and '
+                                'does not increase map generation time.\n\n'
+                                'Recommended: enable this option.'))
                         if _pur_si:
                             _q1, _q2, _q3 = st.columns(3)
                             _pur_sin = _q1.number_input(
@@ -12512,45 +12738,53 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 0.0, 0.5, mr.PUREZA_DEFECTO['sin_verde'], 0.01, format='%.3f',
                                 key='mrf_pureza_sin',
                                 help=ayuda('ayuda_mrf_pureza_sin', 
-                                    'El NDVI que tiene la roca o el suelo desnudo. Por debajo '
-                                    'de este valor se cuenta un 0 % de verde.\n\n'
-                                    'Recomendado: 0,080, lo habitual en roca y suelo de alta '
-                                    'montaña.',
-                                    'The NDVI of rock or bare ground. Pixels below this value '
-                                    'count as 0 % green.\n\n'
-                                    'Recommended: 0.080, typical of high-mountain rock and bare '
-                                    'ground.'))
+                                    'Valor de NDVI de la roca o el suelo desnudo. Por '
+                                    'debajo de este valor se considera que la cobertura '
+                                    'verde es del 0 %.\n\n'
+                                    'Recomendado: 0,080, valor habitual en roca y suelo '
+                                    'desnudo de alta montaña.',
+                                    'NDVI value of rock or bare ground. Below this '
+                                    'value, green cover is assumed to be 0%.\n\n'
+                                    'Recommended: 0.080, typical of high-mountain rock '
+                                    'and bare ground.'))
                             _pur_todo = _q2.number_input(
                                 i18n.pick('NDVI todo verde', 'NDVI all green'),
                                 0.2, 1.0, min(1.0, max(0.2, round(_tv_prop, 3))), 0.01,
                                 format='%.3f', key='mrf_pureza_todo',
                                 help=ayuda('ayuda_mrf_pureza_todo', 
-                                    'El NDVI de un píxel cubierto entero por borreguil. A '
-                                    'partir de este valor se cuenta un 100 % de verde; entre '
-                                    'los dos, en proporción.\n\n'
-                                    'Recomendado: el de tus muestras de borreguil puro (su '
-                                    'mediana), que es el que viene puesto si hay al menos 5; '
-                                    'si no, 0,600.',
-                                    'The NDVI of a pixel fully covered by alpine wet meadow. '
-                                    'Pixels at or above this value count as 100 % green; between '
-                                    'the two values, green cover rises in proportion.\n\n'
-                                    'Recommended: the median NDVI of your pure alpine wet meadow '
-                                    'samples. This is the preset value if you have at least 5 of '
-                                    'them; otherwise it is 0.600.'))
+                                    'Valor de NDVI de un píxel completamente cubierto '
+                                    'por pasto húmedo de alta montaña. A partir de este '
+                                    'valor se considera una cobertura verde del 100 %; '
+                                    'entre ambos umbrales, la cobertura se estima '
+                                    'proporcionalmente.\n\n'
+                                    'Recomendado: la mediana del NDVI de tus muestras de '
+                                    'pasto húmedo de alta montaña puro. Se utiliza por '
+                                    'defecto si dispones de al menos 5 muestras; en caso '
+                                    'contrario, se utiliza 0,600.',
+                                    'NDVI value of a pixel fully covered by alpine wet '
+                                    'meadow. At or above this value, green cover is '
+                                    'assumed to be 100%; between the two thresholds, '
+                                    'cover is estimated proportionally.\n\n'
+                                    'Recommended: median NDVI of your pure alpine wet '
+                                    'meadow samples. This is the default if at least 5 '
+                                    'samples are available; otherwise, 0.600 is used.'))
                             _pur_corte = _q3.number_input(
                                 i18n.pick('Puro desde (%)', 'Pure from (%)'),
                                 50, 95, int(round(100 * mr.PUREZA_DEFECTO['puro_desde'])), 5,
                                 key='mrf_pureza_corte',
                                 help=ayuda('ayuda_mrf_pureza_corte', 
-                                    'Con menos verde que este, el píxel es mixto.\n\n'
-                                    'Recomendado: 75 %. El verde se estima con un error de '
-                                    'unos 10 puntos, así que un corte muy alto dejaría casi '
-                                    'todo como mixto.',
-                                    'Pixels with less green cover than this are classed as '
-                                    'mixed.\n\n'
-                                    'Recommended: 75 %. Green cover is estimated with an error of '
-                                    'about 10 percentage points, so a very high threshold would '
-                                    'make almost every pixel mixed.'))
+                                    'Los píxeles con una cobertura verde inferior a este '
+                                    'umbral se clasifican como mixtos.\n\n'
+                                    'Recomendado: 75 %. La cobertura verde se estima con '
+                                    'un error de unos 10 puntos porcentuales, por lo que '
+                                    'un umbral demasiado alto clasificaría casi todos '
+                                    'los píxeles como mixtos.',
+                                    'Pixels with green cover below this threshold are '
+                                    'classified as mixed.\n\n'
+                                    'Recommended: 75%. Green cover is estimated with an '
+                                    'error of approximately 10 percentage points, so an '
+                                    'excessively high threshold would classify almost '
+                                    'all pixels as mixed.'))
                             _pur_mal = bool(_pur_todo <= _pur_sin)
                             if not _pur_mal:
                                 _par_pur = {'sin_verde': float(_pur_sin),
@@ -12622,17 +12856,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _lag_pol, _f_lagunas = None, None
                     _amb_si_no = _topo_si_no and _con_aus
                     _ay_amb = (
-                        'El modelo decide si hay borreguil; la topografía la pone el mapa por la '
-                        'cercanía de cada píxel de borreguil a lagunas y cauces, así que no hace '
-                        'falta ningún punto con el tipo revisado. En el mapa, cada píxel de '
-                        'borreguil sale como «arroyo», «laguna» o «ladera». Los cauces son los '
-                        'ríos y arroyos de OpenStreetMap, los mismos que en los puntos.',
-                        'The model decides where there are alpine wet meadows. The map then '
-                        'assigns their topography from how close each alpine wet meadow pixel is '
-                        'to lakes and watercourses, so you do not need any points with a reviewed '
-                        'type. On the map, each alpine wet meadow pixel is labelled "stream", '
-                        '"lake" or "slope". Watercourses are the OpenStreetMap rivers and streams, '
-                        'the same ones used for the points.')
+                        'El modelo determina la presencia de pasto húmedo de alta '
+                        'montaña. La topografía se asigna a partir de la proximidad de '
+                        'cada píxel de pasto húmedo de alta montaña a lagunas y cauces, '
+                        'por lo que no se necesitan puntos con el tipo revisado. Cada '
+                        'píxel de pasto húmedo de alta montaña se clasifica como '
+                        '«arroyo», «laguna» o «ladera». Se utilizan los ríos y arroyos '
+                        'de OpenStreetMap, los mismos que para los puntos.',
+                        'The model determines alpine wet meadow presence. The topography '
+                        'is assigned based on the proximity of each alpine wet meadow '
+                        'pixel to lakes and watercourses, so points with verified types '
+                        'are not required. Each alpine wet meadow pixel is classified as '
+                        '“stream”, “lake” or “slope”. Rivers and streams are taken from '
+                        'OpenStreetMap, as for the sampling points.')
                     if _cercania or _amb_si_no:
                         with st.container(key='mapa_ambiente', gap='small'):
                             with st.container(horizontal=True, vertical_alignment='center',
@@ -12667,41 +12903,57 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     0.0, 1000.0, mam.DEFECTO['laguna_capa_m'], 10.0,
                                     format='%.0f', key='mrf_amb_capa',
                                     help=ayuda('ayuda_mrf_amb_capa', 
-                                        'Un píxel es de laguna si está a esta distancia o '
-                                        'menos de un punto de la capa de lagunas de la app '
-                                        '(65 lagunas de Sierra Nevada). El punto es el centro '
-                                        'de la laguna, no su orilla: sirve sobre todo para las '
-                                        'lagunas pequeñas, que Sentinel-2 no ve.\n\n'
-                                        'Recomendado: 120 m, lo que usa la app al proponer el '
-                                        'tipo de cada punto.\n\n'
-                                        'Solo sirve en Sierra Nevada: fuera de allí la capa no '
-                                        'tiene lagunas y el agua sale solo de Sentinel-2.',
-                                        'A pixel is labelled "lake" if it lies within this '
-                                        'distance of a point in the app\'s lake layer (65 lakes in '
-                                        'Sierra Nevada). Each point marks the centre of a lake, '
-                                        'not its shore, so this mainly helps with small lakes that '
-                                        'Sentinel-2 cannot see.\n\n'
-                                        'Recommended: 120 m, the value the app uses when it '
-                                        'proposes a type for each point.\n\n'
-                                        'It only works in Sierra Nevada: elsewhere the layer has '
-                                        'no lakes, and water is detected from Sentinel-2 alone.'))
+                                        'Un píxel se clasifica como «laguna» si se '
+                                        'encuentra a esta distancia o menos de un punto '
+                                        'de la capa de lagunas de la aplicación (65 '
+                                        'lagunas de Sierra Nevada). Los puntos '
+                                        'representan el centro de las lagunas, no su '
+                                        'orilla. Esta capa es especialmente útil para '
+                                        'lagunas pequeñas que Sentinel-2 no detecta.\n\n'
+                                        'Recomendado: 120 m, valor utilizado por la '
+                                        'aplicación para proponer el tipo de cada '
+                                        'punto.\n\n'
+                                        'Solo se aplica en Sierra Nevada. Fuera de esta '
+                                        'zona, el agua se detecta únicamente mediante '
+                                        'Sentinel-2.\n\n'
+                                        'Si subes tu propia capa de agua, sus puntos '
+                                        'cuentan con esta distancia en lugar de los de '
+                                        'la aplicación.',
+                                        'A pixel is classified as “lake” if it lies '
+                                        "within this distance of a point in the app's "
+                                        'lake layer (65 lakes in Sierra Nevada). Points '
+                                        'represent lake centres rather than shorelines. '
+                                        'This layer is particularly useful for small '
+                                        'lakes that Sentinel-2 cannot detect.\n\n'
+                                        'Recommended: 120 m, the value used by the app '
+                                        'to suggest a type for each point.\n\n'
+                                        'Applicable only in Sierra Nevada. Outside this '
+                                        'area, water is detected using Sentinel-2 '
+                                        'alone.\n\n'
+                                        'If you upload your own water layer, this '
+                                        'distance is applied to its points instead of '
+                                        "those in the app's layer."))
                                 _d_agua = _a2.number_input(
                                     i18n.pick('Agua de Sentinel-2 (m)', 'Sentinel-2 water (m)'),
                                     0.0, 1000.0, mam.DEFECTO['laguna_agua_m'], 10.0,
                                     format='%.0f', key='mrf_amb_agua',
                                     help=ayuda('ayuda_mrf_amb_agua', 
-                                        'Un píxel es de laguna si está a esta distancia o '
-                                        'menos de la orilla de una laguna que se ve en '
-                                        'Sentinel-2: píxeles con NDWI medio de verano (1 jun – 29 sep) mayor de '
-                                        '0,05, en terreno casi llano y en manchas de 3 o más. '
-                                        'Vale en cualquier sitio, aunque no haya capa de '
+                                        'Un píxel se clasifica como «laguna» si se '
+                                        'encuentra a esta distancia o menos de la orilla '
+                                        'de una laguna detectada mediante Sentinel-2: '
+                                        'agrupaciones de al menos 3 píxeles en terreno '
+                                        'casi llano con un NDWI medio de verano (1 jun – '
+                                        '29 sep) superior a 0,05. Se aplica en cualquier '
+                                        'zona, incluso si no existe una capa de '
                                         'lagunas.\n\n'
                                         'Recomendado: 100 m.',
-                                        'A pixel is labelled "lake" if it lies within this '
-                                        'distance of the shore of a lake visible in Sentinel-2. A '
-                                        'lake here is a patch of 3 or more pixels on nearly flat '
-                                        'ground with a mean summer (1 Jun – 29 Sep) NDWI above '
-                                        '0.05. This works anywhere, even without a lake layer.\n\n'
+                                        'A pixel is classified as “lake” if it lies '
+                                        'within this distance of the shoreline of a lake '
+                                        'detected using Sentinel-2: patches of at least '
+                                        '3 pixels on nearly flat terrain with a mean '
+                                        'summer (1 Jun – 29 Sep) NDWI above 0.05. '
+                                        'Applicable in any area, even where no lake '
+                                        'layer is available.\n\n'
                                         'Recommended: 100 m.'))
                                 _d_arroyo = _a3.number_input(
                                     i18n.pick('Arroyo: a un cauce (m)',
@@ -12709,18 +12961,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     0.0, 500.0, mam.DEFECTO['arroyo_m'], 10.0, format='%.0f',
                                     key='mrf_amb_arroyo',
                                     help=ayuda('ayuda_mrf_amb_arroyo', 
-                                        'Un píxel que no es de laguna es de arroyo si está a '
-                                        'esta distancia o menos de un río o arroyo de '
-                                        'OpenStreetMap (o de tu capa de cauces, si la '
-                                        'subes).\n\n'
-                                        'Recomendado: 30 m, lo que usa la app al proponer el '
-                                        'tipo de cada punto.',
-                                        'A pixel not labelled "lake" is labelled "stream" if it '
-                                        'lies within this distance of an OpenStreetMap river or '
-                                        'stream (or of your own watercourse layer, if you upload '
-                                        'one).\n\n'
-                                        'Recommended: 30 m, the value the app uses when it '
-                                        'proposes a type for each point.'))
+                                        'Un píxel no clasificado como «laguna» se '
+                                        'clasifica como «arroyo» si se encuentra a esta '
+                                        'distancia o menos de un río o arroyo de '
+                                        'OpenStreetMap (o de tu propia capa de cauces, '
+                                        'si la subes).\n\n'
+                                        'Recomendado: 30 m, valor utilizado por la '
+                                        'aplicación para proponer el tipo de cada punto.',
+                                        'A pixel not classified as “lake” is classified '
+                                        'as “stream” if it lies within this distance of '
+                                        'an OpenStreetMap river or stream (or your own '
+                                        'watercourse layer, if uploaded).\n\n'
+                                        'Recommended: 30 m, the value used by the app to '
+                                        'suggest a type for each point.'))
                                 # Los cauces son los ríos y arroyos de OpenStreetMap, como en
                                 # los puntos (24-11-2026, la autora). Los del relieve quedan
                                 # solo de reserva, si OpenStreetMap no responde fuera de
@@ -12739,34 +12992,42 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                           'prj', 'cpg', 'zip'],
                                     accept_multiple_files=True, key='mrf_lagunas_fich',
                                     help=ayuda('ayuda_mrf_lagunas_fich',
-                                        'Las lagunas de tu zona: sus contornos (polígonos) o su '
-                                        'centro (puntos). Un único KML, GeoJSON o GeoPackage, o '
-                                        'un shapefile (.shp + .shx + .dbf + .prj juntos, o un '
-                                        '.zip). Si la subes, se usa en lugar de la capa de '
-                                        'lagunas de la app, que solo es de Sierra Nevada; el agua '
-                                        'que se ve en Sentinel-2 se sigue usando.\n\n'
-                                        'Un polígono cuenta como el agua que ve Sentinel-2: es '
-                                        'laguna lo que está dentro y hasta «Agua de Sentinel-2» '
-                                        'de su orilla. Un punto cuenta como los de la capa de la '
-                                        'app: es laguna hasta «Laguna de tu capa» de él.\n\n'
-                                        'Recomendado: súbela si trabajas fuera de Sierra Nevada '
-                                        'y tienes las lagunas de tu zona, sobre todo las '
-                                        'pequeñas, que Sentinel-2 no ve.',
-                                        'The lakes in your area: their outlines (polygons) or '
-                                        'their centres (points). Upload a single KML, GeoJSON or '
-                                        'GeoPackage file, or a shapefile (.shp + .shx + .dbf + '
-                                        '.prj together, or in one .zip). If you upload one, it '
-                                        'replaces the app\'s lake layer, which only covers Sierra '
-                                        'Nevada; the water visible in Sentinel-2 is still '
+                                        'Capa que representa las lagunas de tu zona '
+                                        'mediante polígonos (contornos) o puntos '
+                                        '(centros). Sube un único archivo KML, GeoJSON o '
+                                        'GeoPackage, o un shapefile (.shp, .shx, .dbf y '
+                                        '.prj juntos o en un archivo .zip). Esta capa '
+                                        'sustituye a la capa de lagunas de la '
+                                        'aplicación, que solo cubre Sierra Nevada. Se '
+                                        'sigue utilizando el agua detectada mediante '
+                                        'Sentinel-2.\n\n'
+                                        'Para los polígonos, se asigna el tipo «laguna» '
+                                        'a los píxeles situados en su interior o dentro '
+                                        'de la distancia indicada en «Agua de '
+                                        'Sentinel-2» desde la orilla. Para los puntos, '
+                                        'se aplica la distancia indicada en «Laguna de '
+                                        'tu capa».\n\n'
+                                        'Recomendado: utiliza esta opción si trabajas '
+                                        'fuera de Sierra Nevada y dispones de una capa '
+                                        'de lagunas, especialmente de las pequeñas que '
+                                        'Sentinel-2 no detecta.',
+                                        'A layer representing lakes in your area as '
+                                        'polygons (outlines) or points (centres). Upload '
+                                        'a single KML, GeoJSON or GeoPackage file, or a '
+                                        'shapefile (.shp, .shx, .dbf and .prj together '
+                                        'or in a .zip archive). This layer replaces the '
+                                        "app's lake layer, which only covers Sierra "
+                                        'Nevada. Water detected by Sentinel-2 is still '
                                         'used.\n\n'
-                                        'A polygon counts like the water Sentinel-2 sees: '
-                                        'everything inside it, and up to "Sentinel-2 water" from '
-                                        'its shore, is lake. A point counts like those in the '
-                                        'app\'s layer: everything up to "Lake in your layer" from '
-                                        'it is lake.\n\n'
-                                        'Recommended: upload it if you work outside Sierra Nevada '
-                                        'and have the lakes of your area, especially the small '
-                                        'ones that Sentinel-2 cannot see.'))
+                                        'For polygons, pixels inside the polygon or '
+                                        'within the distance specified in “Sentinel-2 '
+                                        'water” from the shoreline are assigned the '
+                                        '“lake” type. For points, the distance specified '
+                                        'in “Lake in your layer” is applied.\n\n'
+                                        'Recommended: use this option if you work '
+                                        'outside Sierra Nevada and have a lake layer, '
+                                        'especially for small lakes that Sentinel-2 '
+                                        'cannot detect.'))
                                 if _f_lagunas:
                                     _clave_lag = tuple(sorted((f.name, f.size)
                                                               for f in _f_lagunas))
@@ -12810,22 +13071,24 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                           'prj', 'cpg', 'zip'],
                                     accept_multiple_files=True, key='mrf_cauces_fich',
                                     help=ayuda('ayuda_mrf_cauces_fich', 
-                                        'Las líneas de los cauces (por ejemplo, la red '
-                                        'hidrográfica oficial). Un único KML, GeoJSON o '
-                                        'GeoPackage, o un shapefile (.shp + .shx + .dbf + .prj '
-                                        'juntos, o un .zip). Si la subes, se usa en lugar de '
-                                        'los ríos y arroyos de OpenStreetMap.\n\n'
-                                        'Recomendado: no subir nada, salvo que tengas una red '
-                                        'de cauces de la zona más completa que la de '
-                                        'OpenStreetMap.',
-                                        'Watercourse lines (for example, the official river '
-                                        'network). Upload a single KML, GeoJSON or GeoPackage '
-                                        'file, or a shapefile (.shp + .shx + .dbf + .prj together, '
-                                        'or in one .zip). If you upload one, it replaces the '
-                                        'OpenStreetMap rivers and streams.\n\n'
-                                        'Recommended: leave this empty unless you have a '
-                                        'watercourse network for your area that is more complete '
-                                        'than OpenStreetMap\'s.'))
+                                        'Capa de líneas que representa los cauces (por '
+                                        'ejemplo, la red hidrográfica oficial). Sube un '
+                                        'único archivo KML, GeoJSON o GeoPackage, o un '
+                                        'shapefile (todos sus componentes: .shp, .shx, '
+                                        '.dbf y .prj, o un archivo .zip). Si subes una '
+                                        'capa, esta sustituye a los ríos y arroyos de '
+                                        'OpenStreetMap.\n\n'
+                                        'Recomendado: dejar vacío, salvo que dispongas '
+                                        'de una red hidrográfica más completa para tu '
+                                        'zona.',
+                                        'Line layer representing watercourses (e.g. the '
+                                        'official hydrographic network). Upload a single '
+                                        'KML, GeoJSON or GeoPackage file, or a shapefile '
+                                        '(all components: .shp, .shx, .dbf and .prj, or '
+                                        'a .zip archive). If uploaded, this layer '
+                                        'replaces OpenStreetMap rivers and streams.\n\n'
+                                        'Recommended: leave blank unless you have a more '
+                                        'complete watercourse network for your area.'))
                                 if _f_cauces:
                                     _clave_cau = tuple(sorted((f.name, f.size)
                                                               for f in _f_cauces))
@@ -12871,22 +13134,28 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                           'Remove lake water (it is not an alpine wet meadow)'),
                                 value=True, key='mrf_quitar_agua',
                                 help=ayuda('ayuda_mrf_quitar_agua', 
-                                    'El agua abierta de una laguna se parece a un borreguil '
-                                    'muy húmedo, y el modelo la puede dar por borreguil. Con '
-                                    'esto, los píxeles de agua que se ven en Sentinel-2 (NDWI '
-                                    'medio de verano (1 jun – 29 sep) mayor de 0,05, en terreno casi llano y en '
-                                    'manchas de 3 o más píxeles) pasan a «no borreguil». El '
-                                    'agua se guarda además en su propio fichero. Las '
-                                    'probabilidades no cambian.\n\n'
-                                    'Recomendado: marcado.',
-                                    'Open lake water looks like a very wet alpine wet meadow, so '
-                                    'the model may classify it as one. With this ticked, water '
-                                    'pixels visible in Sentinel-2 (mean summer (1 Jun – 29 Sep) '
-                                    'NDWI above 0.05, on nearly flat ground, in patches of 3 or '
-                                    'more pixels) are changed to "not an alpine wet meadow". The '
-                                    'water is also saved to its own file. The probabilities do not '
-                                    'change.\n\n'
-                                    'Recommended: ticked.'))
+                                    'El agua libre de las lagunas puede presentar '
+                                    'características similares a las de un pasto húmedo '
+                                    'de alta montaña muy húmedo y ser clasificada '
+                                    'erróneamente por el modelo. Al activar esta opción, '
+                                    'los píxeles de agua detectados mediante Sentinel-2 '
+                                    '(NDWI medio de verano, 1 jun – 29 sep, superior a '
+                                    '0,05, en terreno casi llano y en agrupaciones de al '
+                                    'menos 3 píxeles) se reclasifican como «no es pasto '
+                                    'húmedo de alta montaña». La superficie de agua se '
+                                    'guarda también en un archivo independiente. Las '
+                                    'probabilidades no se modifican.\n\n'
+                                    'Recomendado: activar esta opción.',
+                                    'Open lake water may have characteristics similar to '
+                                    'very wet alpine wet meadows and be misclassified by '
+                                    'the model. When this option is enabled, water '
+                                    'pixels detected using Sentinel-2 (mean summer NDWI, '
+                                    '1 Jun – 29 Sep, above 0.05, on nearly flat terrain '
+                                    'and in patches of at least 3 pixels) are '
+                                    'reclassified as “not an alpine wet meadow”. Water '
+                                    'extent is also saved in a separate file. Predicted '
+                                    'probabilities remain unchanged.\n\n'
+                                    'Recommended: enable this option.'))
                     # Lo que hay que leer de cada bloque: las variables del modelo y, detrás,
                     # las que solo hacen falta para la pureza, el ambiente o el agua, si el
                     # modelo no las lleva. (El relieve de los cauces se lee aparte, con su
@@ -12920,15 +13189,19 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             index=list(_zonas).index('rect'),
                             key='mrf_zona', format_func=lambda z: _zonas[z],
                             help=ayuda('ayuda_mrf_zona', 
-                                'Earth Engine sirve unos 6 km² por minuto. Conviene empezar '
-                                'por un rectángulo pequeño, ver cómo sale y ampliar después. '
-                                'Debajo se indica lo que tardará lo que elijas.\n\n'
+                                'Earth Engine procesa aproximadamente 6 km² por minuto. '
+                                'Se recomienda comenzar con un rectángulo pequeño, '
+                                'comprobar los resultados y ampliar después el área. '
+                                'Debajo se muestra el tiempo estimado para la zona '
+                                'seleccionada.\n\n'
                                 'Recomendado para empezar: un rectángulo de 2 × 2 km (un '
                                 'minuto).',
-                                'Earth Engine processes about 6 km² per minute. Start with a small '
-                                'rectangle, check the result, then make it bigger. The time your '
-                                'choice will take is shown below.\n\n'
-                                'Recommended to start: a 2 × 2 km rectangle (one minute).'))
+                                'Earth Engine processes approximately 6 km² per minute. '
+                                'Start with a small rectangle, check the results and '
+                                'then expand the area. The estimated processing time for '
+                                'the selected area is displayed below.\n\n'
+                                'Recommended starting area: a 2 × 2 km rectangle (one '
+                                'minute).'))
                         _lim_z, _pol_z = None, None
                         if _zona == 'rect':
                             # Centro por defecto: la muestra más cercana al centro de todas,
@@ -12954,28 +13227,35 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 i18n.pick('Longitud del centro', 'Centre longitude'),
                                 -180.0, 180.0, step=0.005, format='%.5f', key='mrf_rect_lon',
                                 help=ayuda('ayuda_mrf_rect_lon', 
-                                    'En grados decimales (oeste, negativo). También puedes '
-                                    'pinchar en el mapa.',
-                                    'In decimal degrees (west is negative). You can also '
-                                    'click on the map.'))
+                                    'Longitud en grados decimales (valores negativos al '
+                                    'oeste). También puedes seleccionar el centro '
+                                    'directamente en el mapa.',
+                                    'Longitude in decimal degrees (negative values west '
+                                    'of Greenwich). You can also select the centre '
+                                    'directly on the map.'))
                             _r_lat = _r2.number_input(
                                 i18n.pick('Latitud del centro', 'Centre latitude'),
                                 -90.0, 90.0, step=0.005, format='%.5f', key='mrf_rect_lat',
                                 help=ayuda('ayuda_mrf_rect_lat', 
-                                    'En grados decimales. También puedes pinchar en el mapa.',
-                                    'In decimal degrees. You can also click on the map.'))
+                                    'Latitud en grados decimales. También puedes '
+                                    'seleccionar el centro directamente en el mapa.',
+                                    'Latitude in decimal degrees. You can also select '
+                                    'the centre directly on the map.'))
                             _r_w = _r1.number_input(
                                 i18n.pick('Ancho (km)', 'Width (km)'), 0.1, 200.0, step=0.5,
                                 key='mrf_rect_ancho',
                                 help=ayuda('ayuda_mrf_rect_ancho', 
-                                    'De oeste a este. Recomendado para empezar: 2 km.',
-                                    'From west to east. Recommended starting value: 2 km.'))
+                                    'Dimensión de oeste a este. Valor inicial '
+                                    'recomendado: 2 km.',
+                                    'West–east extent. Recommended starting value: 2 km.'))
                             _r_h = _r2.number_input(
                                 i18n.pick('Alto (km)', 'Height (km)'), 0.1, 200.0, step=0.5,
                                 key='mrf_rect_alto',
                                 help=ayuda('ayuda_mrf_rect_alto', 
-                                    'De sur a norte. Recomendado para empezar: 2 km.',
-                                    'From south to north. Recommended starting value: 2 km.'))
+                                    'Dimensión de sur a norte. Valor inicial '
+                                    'recomendado: 2 km.',
+                                    'South–north extent. Recommended starting value: 2 '
+                                    'km.'))
                             st.session_state['_mrf_rect'] = (_r_lon, _r_lat, _r_w, _r_h)
                             _lim_z = mra.rect_centrado(_r_lon, _r_lat, _r_w, _r_h, _m_epsg)
                             _clave_z = ('rect', _r_lon, _r_lat, _r_w, _r_h)
@@ -13786,17 +14066,21 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         [''] + _nombres_m, key='mrf_ver_prob',
                         format_func=lambda c: _cat(c) if c else i18n.pick('Ninguna', 'None'),
                         help=ayuda('ayuda_mrf_ver_prob',
-                            'Añade al recuadro de capas del mapa una capa más, con la '
-                            'probabilidad que el modelo da a esa categoría en cada píxel, la '
-                            'elija o no. Sirve para ver dónde ve ese tipo de borreguil y las '
-                            'zonas de transición. La categoría, la probabilidad de borreguil y '
-                            'la clase más probable están siempre en ese recuadro.',
-                            'Adds a layer to the map\'s layer panel showing the probability the '
-                            'model gives this category at each pixel, whether or not the model '
-                            'picks that category there. Use it to see where the model finds this '
-                            'type of alpine wet meadow, and the transition zones. The category, '
-                            'alpine wet meadow probability and most probable class layers are '
-                            'always in that panel.'))
+                            'Añade al panel de capas del mapa una capa con la '
+                            'probabilidad estimada por el modelo para la categoría '
+                            'seleccionada en cada píxel, independientemente de la '
+                            'categoría asignada. Permite identificar la distribución '
+                            'potencial de ese tipo de pasto húmedo de alta montaña y las '
+                            'zonas de transición. Las capas de categoría asignada, '
+                            'probabilidad de presencia de pasto húmedo de alta montaña y '
+                            'clase más probable están siempre disponibles en el panel.',
+                            'Adds a layer to the map panel showing the model-estimated '
+                            'probability of the selected category for each pixel, '
+                            'regardless of the assigned category. This helps identify '
+                            'the potential distribution of that alpine wet meadow type '
+                            'and transition zones. The assigned category, alpine wet '
+                            'meadow presence probability and most probable class layers '
+                            'are always available in the panel.'))
 
                 with _col_vi:
                     _visor_del_mapa()
@@ -13905,22 +14189,28 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         key='mrf_peso_medida', format_func=lambda m: _med_txt[m],
                         horizontal=True, width='content',
                         help=ayuda('ayuda_mrf_peso_medida', 
-                            'Lo que pierde el modelo sin ella se mide con muestras que el '
-                            'modelo no ha visto (las de la validación): dice qué variables '
-                            'necesita para acertar en sitios nuevos.\n\n'
-                            'Uso interno se mide con las mismas muestras con las que se '
-                            'entrena: da algo de peso a todas las variables que el modelo usa, '
-                            'también a las que no le ayudan a acertar fuera.\n\n'
-                            'Recomendado: la primera para decidir qué variables importan. La '
-                            'segunda es la que suele darse en los artículos.',
-                            '"What the model loses without it" is measured on samples the model '
-                            'has not seen (the validation samples). It shows which variables the '
-                            'model needs to predict well in new places.\n\n'
-                            '"Internal use" is measured on the same samples used for training. It '
-                            'gives some weight to every variable the model uses, even those that '
-                            'do not help it predict well elsewhere.\n\n'
-                            'Recommended: use the first to decide which variables matter. The '
-                            'second is the one usually reported in papers.'))
+                            'Lo que pierde el modelo sin ella: se calcula con muestras '
+                            'no utilizadas durante el entrenamiento (muestras de '
+                            'validación). Indica qué variables contribuyen a la '
+                            'capacidad predictiva del modelo en nuevas ubicaciones.\n\n'
+                            'Uso interno: se calcula con las muestras de entrenamiento. '
+                            'Asigna importancia a las variables utilizadas por el '
+                            'modelo, incluso si no contribuyen a mejorar las '
+                            'predicciones fuera del conjunto de entrenamiento.\n\n'
+                            'Recomendado: la primera medida para identificar las '
+                            'variables más relevantes. La segunda es la que suele '
+                            'presentarse en artículos científicos.',
+                            '“What the model loses without it”: calculated using samples '
+                            'not used for training (validation samples). It indicates '
+                            'which variables contribute to predictive performance at new '
+                            'locations.\n\n'
+                            '“Internal use”: calculated using training samples. It '
+                            'assigns importance to variables used by the model, even if '
+                            'they do not improve predictions beyond the training '
+                            'dataset.\n\n'
+                            'Recommended: the first measure to identify the most '
+                            'relevant variables. The second is commonly reported in '
+                            'scientific papers.'))
             if not _mod:
                 st.info(i18n.pick(
                     'Todavía no hay modelo en este nivel. Entrénalo en «3 · Modelo» y '
@@ -13972,35 +14262,44 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                            if k == 'variable' else
                                            i18n.pick('Grupo de EBVs', 'EBV group')),
                     help=ayuda('ayuda_mrf_peso_por', 
-                        'Variable: cada variable del modelo por separado (por ejemplo, el NDVI '
-                        'de inicio de verano (15 jun – 24 jul) o la altitud), con su peso.\n\n'
-                        'Grupo de EBVs: las variables juntas según la variable esencial de '
-                        'biodiversidad (EBV, Essential Biodiversity Variables, de GEO BON) que '
-                        'miden de la vegetación o del agua: productividad y vigor (NDVI, EVI, '
-                        'WAVI), contenido de agua de la vegetación (NDMI), clorofila (borde del '
-                        'rojo), fenología (la caída del NDVI del inicio de verano, 15 jun – 24 jul, al fin de verano, 1 ago – 29 sep), agua en '
-                        'superficie (NDWI), cubierta y brillo del suelo (albedo) y '
-                        'perturbaciones (NBR). El relieve va aparte: no es una EBV, es el '
-                        'contexto físico. El peso de un grupo es la suma del de sus '
-                        'variables.\n\n'
-                        'Para qué: las variables de un mismo grupo dicen casi lo mismo y se '
-                        'reparten el peso, así que cada una parece pesar poco; juntas dicen '
-                        'cuánto importa esa característica del borreguil.\n\n'
-                        'Recomendado: mirar los dos.',
-                        'Variable: each model variable separately (for example, early-summer NDVI '
-                        '(15 Jun – 24 Jul) or elevation), with its weight.\n\n'
-                        'EBV group: variables grouped by the Essential Biodiversity Variable (EBV, '
-                        'from GEO BON) they measure in the vegetation or water: productivity and '
-                        'vigour (NDVI, EVI, WAVI), vegetation water content (NDMI), chlorophyll '
-                        '(red edge), phenology (the drop in NDVI from early summer, 15 Jun – 24 '
-                        'Jul, to late summer, 1 Aug – 29 Sep), surface water (NDWI), ground cover '
-                        'and brightness (albedo), and disturbance (NBR). Terrain is shown on its '
-                        'own: it is not an EBV but the physical setting. A group\'s weight is the '
-                        'sum of its variables\' weights.\n\n'
-                        'Why: variables in the same group carry almost the same information and '
-                        'share the weight, so each one seems to carry little weight. Together, '
-                        'they show how much that feature of alpine wet meadows matters.\n\n'
-                        'Recommended: look at both.'))
+                        'Variable: muestra la importancia de cada variable del modelo '
+                        'por separado (por ejemplo, el NDVI de inicio de verano, 15 jun '
+                        '– 24 jul, o la altitud).\n\n'
+                        'Grupo de EBVs: agrupa las variables según la variable esencial '
+                        'de biodiversidad (EBV, Essential Biodiversity Variable, de GEO '
+                        'BON) que representan en la vegetación o el agua: productividad '
+                        'y vigor (NDVI, EVI, WAVI), contenido de agua de la vegetación '
+                        '(NDMI), clorofila (borde del rojo), fenología (descenso del '
+                        'NDVI entre el inicio del verano, 15 jun – 24 jul, y el fin del '
+                        'verano, 1 ago – 29 sep), agua superficial (NDWI), cubierta y '
+                        'brillo del suelo (albedo) y perturbaciones (NBR). El relieve se '
+                        'presenta por separado, ya que no constituye una EBV, sino que '
+                        'representa el contexto físico. La importancia de cada grupo se '
+                        'calcula como la suma de las importancias de sus variables.\n\n'
+                        'Utilidad: las variables de un mismo grupo aportan información '
+                        'similar y comparten la importancia, por lo que su importancia '
+                        'individual puede parecer reducida. Al agruparlas, se puede '
+                        'evaluar la contribución conjunta de cada característica del '
+                        'pasto húmedo de alta montaña.\n\n'
+                        'Recomendado: consultar ambas representaciones.',
+                        'Variable: displays the importance of each individual model '
+                        'variable (e.g. early-summer NDVI, 15 Jun – 24 Jul, or '
+                        'elevation).\n\n'
+                        'EBV group: groups variables according to the Essential '
+                        'Biodiversity Variable (EBV, from GEO BON) they represent in '
+                        'vegetation or water: productivity and vigour (NDVI, EVI, WAVI), '
+                        'vegetation water content (NDMI), chlorophyll (red edge), '
+                        'phenology (the decrease in NDVI from early summer, 15 Jun – 24 '
+                        'Jul, to late summer, 1 Aug – 29 Sep), surface water (NDWI), '
+                        'ground cover and brightness (albedo), and disturbance (NBR). '
+                        'Terrain is displayed separately because it is not an EBV but '
+                        'represents the physical setting. Group importance is calculated '
+                        'as the sum of the importance scores of its variables.\n\n'
+                        'Purpose: variables within a group provide similar information '
+                        'and share importance, so their individual importance may appear '
+                        'low. Grouping them allows the combined contribution of each '
+                        'alpine wet meadow characteristic to be assessed.\n\n'
+                        'Recommended: compare both views.'))
 
                 def _barras(df, campo, titulo):
                     """Barras horizontales en verde, con su valor (3 decimales) al lado, como
