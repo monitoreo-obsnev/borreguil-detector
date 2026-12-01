@@ -659,7 +659,9 @@ def guion(lang):
               'en «Variables del modelo» se elige cómo verlo y qué comparar')
     # El grupo con el que se compara se llama «No borreguil», no «Resto» (25-11-2026)
     comprobar(comp is not None
-              and all(T('no borreguil', 'not an alpine wet meadow') in o for o in comp.options)
+              # (en una frase, «no pasto húmedo de alta montaña»: i18n.sin_borreguil)
+              and all(('not an alpine wet meadow' if en else
+                       'no pasto húmedo de alta montaña') in o for o in comp.options)
               and hay(at, T('No borreguil: ', 'Not an alpine wet meadow: '))
               and not hay(at, T('Resto: ', 'Rest: ')),
               'los puntos que no son borreguil se llaman «No borreguil», no «Resto»',
