@@ -1013,7 +1013,13 @@ def guion(lang):
                             'what you save applies to all of them')),
               'dice cuántos hay seleccionados y que lo guardado se aplica a todos')
     # el botón «Deseleccionar puntos (3)» debajo del mapa general (01-12-2026): los quita
-    # todos, y sigue abierto un punto; después se vuelven a marcar los tres
+    # todos, y sigue abierto un punto; después se vuelven a marcar los tres. (El mapa
+    # general y su botón solo se dibujan en la pantalla «2 · Revisar»: se va a ella y,
+    # al acabar, se vuelve a la de antes.)
+    _pant = at.session_state['pantalla']
+    at.session_state['pantalla'] = 'revisar'
+    at.run()
+    sincroniza(at)
     _bd = boton(at, 'rev_deseleccionar')
     comprobar(_bd is not None and T('Deseleccionar puntos (3)', 'Deselect points (3)')
               in str(_bd.label), 'debajo del mapa, el botón para deseleccionar los 3')
@@ -1026,6 +1032,9 @@ def guion(lang):
                   str(SELECCION['rows']))
         seleccionar(at, [i1, i2, j])
         sin_error(at, 'E (selección otra vez)')
+    at.session_state['pantalla'] = _pant
+    at.run()
+    sincroniza(at)
     comprobar(es_borreguil(at).value is None and desplegable(at, 'ambiente') is None,
               'con varios puntos no hay nada elegido (ni tipo, hasta decir que sí)')
     es_borreguil(at).set_value('si')
