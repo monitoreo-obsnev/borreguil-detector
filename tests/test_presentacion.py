@@ -402,14 +402,12 @@ def test_grafica_del_punto_con_el_modelo_de_sierra_nevada():
     assert fila['Este punto'] == '2935,835' and fila['Borreguiles (mitad central)'] == alt_['rango']
     assert list(tabla['Variable']) == [r['label'] for r in recs]
     assert tabla[tabla['Variable'] == pp.etiqueta('ndwi_sd')].iloc[0]['Este punto'] == '—'
-    # el no borreguil típico (24-11-2026): la mediana de los no borreguiles, en la misma
-    # escala de 0 a 100 y en la tabla
-    no = b['ref_stats']['features']['elev_dem_m']['no']
-    assert alt_['no_med'] == no['p50']
-    assert alt_['pct_no'] == pp.percentil_entre_borreguiles(no['p50'], si)
-    assert fila['No borreguil típico'] == f"{no['p50']:.3f}".replace('.', ',')
-    assert falta['pct_no'] is not None                     # aunque el punto no tenga dato
-    assert '"diamond"' in ch.to_json()
+    # sin el rombo del no borreguil típico (la autora lo quitó el 01-12-2026), ni en la
+    # gráfica ni en la tabla
+    assert 'no_med' not in alt_ and 'pct_no' not in alt_
+    assert list(tabla.columns) == ['Variable', 'Este punto', 'Borreguiles (mitad central)',
+                                   'Peso']
+    assert '"diamond"' not in ch.to_json()
     ch.to_dict()                                           # Vega-Lite válido
     i18n.set_lang('en')
     try:
@@ -421,38 +419,48 @@ def test_grafica_del_punto_con_el_modelo_de_sierra_nevada():
 
 def test_leyenda_de_la_grafica_del_punto():
     html = pp.leyenda_punto_vs_borreguiles()
-    # los dos colores del punto, la franja de los borreguiles y el rombo del no
-    # borreguil típico, cada uno explicado (como en la demo de 2 · Revisar, 27-11-2026)
-    for color in (pp.PERFIL_PUNTO, pp.PERFIL_FUERA, pp.PERFIL_FRANJA, pp.PERFIL_NO):
+    # los dos colores del punto y la franja de los borreguiles, cada uno explicado (como
+    # en la demo de 2 · Revisar, 27-11-2026); el rombo del no borreguil típico, quitado el
+    # 01-12-2026
+    for color in (pp.PERFIL_PUNTO, pp.PERFIL_FUERA, pp.PERFIL_FRANJA):
         assert color in html, color
     for texto in ('Este punto: dentro de lo habitual en los borreguiles',
                   'Este punto: más bajo o más alto que casi todos (por debajo de 10 o por '
                   'encima de 90)',
-                  'La mitad central de los borreguiles (25–75)', 'El no borreguil típico'):
+                  'La mitad central de los borreguiles (25–75)'):
         assert texto in html, texto
+    assert 'rotate(45deg)' not in html and 'no borreguil típico' not in html.lower()
     i18n.set_lang('en')
     try:
         en = pp.leyenda_punto_vs_borreguiles()
         assert 'This point: within the usual' in en and 'Este punto' not in en
-        assert 'The typical "not an alpine wet meadow"' in en
+        assert 'not an alpine wet meadow' not in en
     finally:
         i18n.set_lang('es')
 
 
 def test_grafica_del_punto_en_html():
     """2 · Revisar dibuja la gráfica del punto en HTML, como la demo: una fila por
-    variable con su posición a la derecha, el eje de 0 a 100, la tabla de valores (lo
-    que se sale de lo habitual, en naranja) y «Cómo se lee», con la nota del punto."""
+    variable con su posición a la derecha y el eje de 0 a 100; justo debajo, «Cómo
+    interpretar esta gráfica» (la frase de entrada, la leyenda y la nota del punto), y al
+    final la tabla de valores (lo que se sale de lo habitual, en naranja)."""
     b = bp.load_model_bundle(Path(__file__).resolve().parent.parent / 'rf_sierra_nevada.joblib')
     rs = dict(b['ref_stats'], importances=b['importances'], model_features=b['features'])
     sel = punto(evi_early=0.5, ndvi_drop=0.1, ndwi_sd=None)
     _, recs = pp.chart_punto_vs_borreguiles(sel, rs, n=8)
     html = pp.html_punto_vs_borreguiles(recs, 372)
     assert 'entre los <span style="font-weight:700">372 borreguiles verdaderos</span>' in html
-    assert html.count('transform:rotate(45deg)') == 1 + sum(
-        1 for r in recs if r['pct_no'] is not None)
+    assert 'rotate(45deg)' not in html and 'no borreguil típico' not in html.lower()
     assert all(pp._esc(r['label']) in html for r in recs)
-    assert 'Cómo se lee esta gráfica y para qué sirve' in html
+    # debajo de la gráfica (después del eje), «Cómo interpretar esta gráfica», abierto,
+    # con la frase de entrada y la leyenda; después, la tabla
+    eje = html.index('<span>100</span>')
+    como = html.index('<details class="rev-leer" open><summary>Cómo interpretar esta '
+                      'gráfica</summary>')
+    assert eje < como < html.index('Cada punto de color es') < html.index(
+        'La mitad central de los borreguiles') < html.index('Borreguiles (mitad central)')
+    assert 'white-space:nowrap' not in html.split('Borreguiles (mitad central)')[0].rsplit(
+        '<span', 1)[1]                                     # el título se parte, no se pisa
     assert pp.nota_punto_vs_borreguiles(recs) in html
     fuera = [r for r in recs if r['fuera']]
     assert (pp.PERFIL_VALOR_FUERA in html) == bool(fuera)

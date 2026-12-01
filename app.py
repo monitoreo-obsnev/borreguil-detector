@@ -2415,8 +2415,8 @@ def render_point_profile(sel, ref_stats):
     """«Este punto frente a los borreguiles verdaderos», como en la demo (Revisar.dc.html):
     una tarjeta que se pliega, abierta de entrada, con la gráfica del punto en HTML
     (point_profile.html_punto_vs_borreguiles: dónde cae entre los borreguiles verdaderos
-    en las variables que más pesan en el modelo), su tabla de valores y «Cómo se lee esta
-    gráfica y para qué sirve». Los estilos (.rev-perfil, .rev-leer) van con los de
+    en las variables que más pesan en el modelo), «Cómo interpretar esta gráfica» justo
+    debajo y su tabla de valores. Los estilos (.rev-perfil, .rev-leer) van con los de
     2 · Revisar."""
     import html as _html
     titulo = i18n.pick('Este punto frente a los borreguiles verdaderos',
@@ -6926,6 +6926,24 @@ with pant_resultados:
             except Exception:
                 return []
 
+        def _deseleccionar_puntos():
+            """Botón «Deseleccionar puntos» de los mapas (01-12-2026, la autora: «que en los
+            mapas haya un botón de deseleccionar puntos»): quita el punto pinchado en el
+            mapa de Resultados (como pinchar fuera de los puntos) y los marcados en la tabla
+            de «2 · Revisar». En Revisar sigue abierto el punto que se estaba mirando."""
+            st.session_state['_mapa_sin_sel'] = True
+            st.session_state['_mapa_n'] = int(st.session_state.get('_mapa_n') or 0) + 1
+            st.session_state['_mapa_obj_visto'] = None
+            st.session_state['_mapa_clic_visto'] = None
+            # La tabla: el navegador no aplica la selección que le manda la app si es igual
+            # que la última que le mandó (compara el texto), y la vacía ya se le había
+            # mandado (al terminar el análisis, al quitar puntos…): las casillas seguían
+            # marcadas y volvían en el clic siguiente. Así que primero se le manda otra
+            # (la primera fila) y, al final de esa pasada, la vacía (_vaciar_tabla_otra_vez).
+            st.session_state['results_table'] = {
+                'selection': {'rows': [0], 'columns': [], 'cells': []}}
+            st.session_state['_vaciar_otra_vez'] = True
+
         def _focus_idx(sel_rows):
             cur = set(sel_rows)
             prev = set(st.session_state.get('prev_sel_set', set()))
@@ -6933,6 +6951,10 @@ with pant_resultados:
             if not cur:
                 return None
             added = cur - prev
+            if added:
+                # marcar puntos en la tabla vuelve a elegir en el mapa de Resultados, aunque
+                # antes se hubiera quitado la selección (con el botón o pinchando fuera)
+                st.session_state['_mapa_sin_sel'] = False
             if len(added) == 1:
                 return next(iter(added))          # el punto recién clicado
             if added:
@@ -7409,6 +7431,22 @@ with pant_resultados:
                                 [rr.get('ID', '?')], 'quitado del análisis', '',
                                 'removed from the analysis', ''))
                             st.rerun()
+                    st.button(i18n.pick('Deseleccionar puntos', 'Deselect points'),
+                              key='res_deseleccionar',
+                              on_click=_deseleccionar_puntos)
+            elif _elegido is not None and not _anadir:
+                # el aro blanco es del punto marcado en la tabla de «2 · Revisar»: cuál es,
+                # y el botón para quitarlo (01-12-2026)
+                with st.container(key='res_sel_punto', horizontal=True,
+                                  vertical_alignment='center', gap='medium'):
+                    _nom_el = bp.nombres_de_punto([_elegido.get('ID')],
+                                                  i18n.pick('Punto', 'Point'))[0]
+                    st.markdown(f"**{_nom_el}** · "
+                                f"{i18n.tv_decision(_elegido.get('decision') or '—')}",
+                                width='content')
+                    st.button(i18n.pick('Deseleccionar puntos', 'Deselect points'),
+                              key='res_deseleccionar',
+                              on_click=_deseleccionar_puntos)
             st.caption(i18n.pick(
                 'Pincha en un punto para ver su globo. Verde: es borreguil (lo dice el modelo '
                 'o tu revisión); rojo: no lo es. El aro blanco marca el punto elegido.',
@@ -7810,9 +7848,25 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         folium.CircleMarker([sel['lat'], sel['lon']], radius=12,
                                             color='#FFFFFF', weight=4, fill=False,
                                             interactive=False).add_to(_g_abierto)
+                    # y un aro más fino en los demás marcados en la tabla, para ver qué
+                    # quita «Deseleccionar puntos» (01-12-2026)
+                    if _de_tabla:
+                        for _i_m in _sel_ok:
+                            _r_m = rows[_i_m]
+                            if _i_m != idx and _r_m.get('lat') is not None:
+                                folium.CircleMarker([_r_m['lat'], _r_m['lon']], radius=10,
+                                                    color='#FFFFFF', weight=2, fill=False,
+                                                    interactive=False).add_to(_g_abierto)
                     st_folium(mg, width=None, height=360, feature_group_to_add=_g_abierto,
                               returned_objects=['last_object_clicked'],
                               key='rev_general_mapa')
+                    # con puntos marcados en la tabla, el botón para quitarlos todos
+                    # (01-12-2026, la autora: «un botón de deseleccionar puntos»)
+                    if _de_tabla:
+                        st.button(i18n.pick(f'Deseleccionar puntos ({len(_sel_ok)})',
+                                            f'Deselect points ({len(_sel_ok)})'),
+                                  key='rev_deseleccionar',
+                                  on_click=_deseleccionar_puntos)
 
             with _rev_tabla:
                 st.html('<div class="rev-tabla-tit"><h2>'
@@ -8267,7 +8321,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             _tmp = [{'lat': sel['lat'], 'lon': sel['lon']}]
                             bp.attach_cauce_distance(_tmp, _cerca)
                             _dist_osm = _tmp[0].get('dist_cauce_m')
-                        _g_osm = folium.FeatureGroup(name=_capa_rios, show=True)
+                        # apagada al abrir el mapa (01-12-2026, la autora: «que no esté
+                        # activado por defecto los ríos y arroyos en los mapas»)
+                        _g_osm = folium.FeatureGroup(name=_capa_rios, show=False)
                         for _l in _cerca:
                             for _p in getattr(_l, 'geoms', [_l]):
                                 folium.PolyLine(
@@ -8295,7 +8351,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'punto, verde si es borreguil y rojo si no',
                         'Yellow square: the 10 m Sentinel-2 pixel · dot: where the point is, '
                         'green if it is an alpine wet meadow and red if not')
-                        + f'<span id="rev-rios">{_rios_txt}</span>')
+                        # (la nota de los ríos sale al encender su capa, que empieza apagada)
+                        + f'<span id="rev-rios" style="display:none">{_rios_txt}</span>')
                     fm.get_root().html.add_child(folium.Element(
                         '<div class="rev-leyenda" style="position:fixed;left:16px;bottom:14px;'
                         'max-width:60%;z-index:9999;background:#221F20E6;border:1px solid '
@@ -9620,8 +9677,9 @@ _CSS_MAPA = '''
 .st-key-mrf_paso>div>[data-baseweb="tab-border"],
 .st-key-mrf_paso>div>div>[data-baseweb="tab-list"],
 .st-key-mrf_paso>div>div>[data-baseweb="tab-border"]{display:none}
-[class*="st-key-mrf_ir_"] button{width:100%;min-height:64px;padding:10px 12px;border-radius:12px;
-  border:1px solid #494245;background:#2E2A2B;justify-content:flex-start;align-items:flex-start}
+[class*="st-key-mrf_ir_"] button{width:100%;min-height:88px;height:100%;padding:10px 12px;
+  border-radius:12px;border:1px solid #494245;background:#2E2A2B;justify-content:flex-start;
+  align-items:flex-start}
 [class*="st-key-mrf_ir_"] button [data-testid="stMarkdownContainer"]{text-align:left;width:100%}
 [class*="st-key-mrf_ir_"] button>div,[class*="st-key-mrf_ir_"] button>div>span{width:100%;
   justify-content:flex-start;text-align:left}
@@ -9629,9 +9687,16 @@ _CSS_MAPA = '''
 .st-key-mapa_pantalla [data-testid="stMarkdownContainer"]:has(h5){margin-bottom:0 !important}
 [class*="st-key-mrf_ir_"] button p{margin:0;font-size:14px;font-weight:600;color:#CDD3D9;
   line-height:1.35;text-align:left}
-[class*="st-key-mrf_ir_"] button p:nth-child(2){font-size:14px !important;font-weight:700}
-[class*="st-key-mrf_ir_"] button p:first-child{font-size:12px !important;opacity:.8}
-[class*="st-key-mrf_ir_"] button p:last-child{font-size:12px !important;font-weight:500;opacity:.85}
+/* como las tarjetas del menú de Resultados (01-12-2026): el icono arriba, en verde */
+[class*="st-key-mrf_ir_"] button p:nth-child(2){font-size:14px !important;font-weight:700;
+  color:#F5F7F8;margin-top:6px}
+[class*="st-key-mrf_ir_"] button p:first-child{font-size:20px !important;color:#7CC496;
+  line-height:1}
+[class*="st-key-mrf_ir_"] button p:last-child{font-size:12px !important;font-weight:500;
+  margin-top:2px}
+.st-key-mapa_pasos [data-testid="stHorizontalBlock"]{align-items:stretch}
+.st-key-mapa_pasos [data-testid="stColumn"]>div,
+.st-key-mapa_pasos [class*="st-key-mrf_ir_"]{height:100%}
 [class*="st-key-mrf_ir_"] button:hover{border-color:#7CC496}
 /* Opciones cortas como botones segmentados (la demo) */
 .st-key-mrf_seleccion [role="radiogroup"],.st-key-mrf_umbral_modo [role="radiogroup"],
@@ -9723,6 +9788,20 @@ _CSS_MAPA = '''
 .mapa-cifras .no .et{color:#F5A3A1}.mapa-cifras .no .n{color:#F28B88}
 .mapa-cifras .tot{background:#282526;border:1px solid #403A3C}
 .mapa-cifras .tot .et{color:#AEB6BE}.mapa-cifras .tot .n{color:#F5F7F8}
+/* El resumen de «¿Está todo listo para hacer mi mapa?», a lo ancho, y «Qué hacer»
+   (01-12-2026) */
+.mapa-resumen{max-width:none}
+.mapa-cifras .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;
+  background:#403A3C;margin:6px 0 4px}
+.mapa-cifras .bar i{display:block;height:100%}
+.mapa-cifras .cls{font-size:12px;color:#CDD3D9;line-height:1.4}
+.mapa-cifras .cls b{font-weight:700;color:#F5F7F8}
+@media (max-width:700px){.mapa-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mapa-hacer{background:#2E2A2B;border:1px solid #403A3C;border-radius:12px;padding:10px 14px;
+  font-size:13px;line-height:1.55;color:#CDD3D9;margin-bottom:8px}
+.mapa-hacer .t{color:#A3D9B5;font-weight:600;margin-bottom:4px}
+.mapa-hacer ul{margin:0;padding-left:18px}
+.mapa-hacer li{margin:2px 0}
 /* El F1 grande */
 .mapa-f1{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;font-size:13px;color:#CDD3D9}
 .mapa-f1 b{font-family:Montserrat,Inter,sans-serif;font-size:20px;font-weight:700;color:#7CC496}
@@ -10184,6 +10263,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
         # st.tabs con la barra oculta (todo se sigue ejecutando en cada pasada); los botones
         # de arriba cambian de pestaña con st.session_state['mrf_paso'].
         _estado = st.container(key='mapa_pasos')
+        # (cada paso con su icono, como las tarjetas del menú de Resultados, 01-12-2026)
+        _ICONO_PASO = {'datos': ':material/database:', 'tabla': ':material/table:',
+                       'modelo': ':material/model_training:', 'mapa': ':material/map:',
+                       'peso': ':material/balance:'}
         _PASOS_MAPA = (('datos', i18n.pick('Datos', 'Data')),
                        ('tabla', i18n.pick('Tabla', 'Table')),
                        ('modelo', i18n.pick('Modelo', 'Model')),
@@ -10239,19 +10322,26 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                                      mr.nombres_predictores([_g])) or [])
                             for _gi, _g in enumerate(mr.GRUPOS))
             _na_l = _na_m if _na_m is not None else _n_aus
-            _lp_l = mr.lectura_puntos(_nb + _na_l, _nb, _na_l)
 
             with st.container(key='tarjeta_mapa_muestras'):
                 # ¿Está todo listo para hacer el mapa? (30-11-2026, la autora: «que aquí me
                 # haga "Is it all set for making my map?" y que te diga la respuesta; el
                 # summary de cuántos puntos tengo, el accuracy medio, cuántos he revisado»).
-                # La respuesta sale de las muestras y de la curva de Sierra Nevada («¿Son
-                # bastantes puntos?»); el acierto es el del detector con tus puntos, el
-                # mismo de la tarjeta «Acierto con tus puntos» de Resultados.
+                # El acierto es el del detector con tus puntos, el mismo de la tarjeta
+                # «Acierto con tus puntos» de Resultados.
+                # La respuesta sale de las reglas generales, que no dependen de la zona
+                # (01-12-2026, la autora: «ese 100 es muy relativo al área»): hacen falta
+                # mr.MIN_POR_CLASE muestras por clase para poder entrenar, y se recomiendan
+                # mr.RECOMENDADO_POR_CLASE por clase y mr.MUESTRAS_POR_VARIABLE por variable.
+                # Las 100 de la curva de Sierra Nevada quedan como referencia, no como mínimo.
                 st.markdown('##### ' + i18n.pick('¿Está todo listo para hacer mi mapa?',
                                                  'Is it all set for making my map?'))
-                (_mn_l, _mb_l), (_rn_l, _rb_l) = mr.MINIMO_PUNTOS, mr.RECOMENDADO_PUNTOS
-                _nq_l = _nb + _na_l
+                import html as _hm
+                _mpv = mr.MUESTRAS_POR_VARIABLE
+                _justas = [a for a in _res['avisos'] if a[0] == 'muestras_justas']
+                _otros = [a for a in _res['avisos']
+                          if a[0] not in ('muestras_justas', 'sin_ausencia')]
+                _pocas_var = bool(_res['listo'] and _n_vars_l and _nm < _mpv * _n_vars_l)
                 if not _n_vars_l:
                     st.error(i18n.pick(
                         '**Todavía no.** Elige al menos una variable, abajo, en «Elige las '
@@ -10264,30 +10354,22 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         'que falta.',
                         '**Not yet.** These points are not enough to train: what is missing '
                         'is listed below.'))
-                elif _lp_l['nivel'] in ('sin_referencia', 'pocos', 'bajo_minimo'):
+                elif _justas or _otros or _pocas_var:
                     st.warning(i18n.pick(
-                        f"**Sí, pero el mapa será poco fiable.** Tienes {_nq_l} "
-                        f"muestra{'' if _nq_l == 1 else 's'} ({_nb} "
-                        f"borreguil{'' if _nb == 1 else 'es'} y {_na_l} "
-                        f"ausencia{'' if _na_l == 1 else 's'}); el mínimo son {_mn_l} "
-                        f'({_mb_l} borreguiles y {mr.MINIMO_AUSENCIAS} ausencias).',
-                        f"**Yes, but the map will be unreliable.** You have {_nq_l} "
-                        f"sample{'' if _nq_l == 1 else 's'} ({_nb} alpine wet "
-                        f"meadow{'' if _nb == 1 else 's'} and {_na_l} "
-                        f"absence{'' if _na_l == 1 else 's'}); the minimum is {_mn_l} "
-                        f'({_mb_l} alpine wet meadows and {mr.MINIMO_AUSENCIAS} absences).'))
-                elif _lp_l['nivel'] == 'minimo':
-                    st.success(i18n.pick(
-                        f'**Sí.** Llegas al mínimo ({_mn_l} puntos). Con más, hasta unos '
-                        f'{_rn_l}, el mapa todavía mejora algo.',
-                        f'**Yes.** You reach the minimum ({_mn_l} points). With more, up to '
-                        f'about {_rn_l}, the map still improves a little.'))
+                        '**Sí, pero el mapa puede salir poco fiable:** te faltan muestras. '
+                        'Abajo, qué hacer.',
+                        '**Yes, but the map may be unreliable:** you need more samples. See '
+                        'what to do below.'))
                 else:
                     st.success(i18n.pick(
-                        f'**Sí.** Llegas a lo recomendado ({_rn_l} puntos).',
-                        f'**Yes.** You reach the recommended number ({_rn_l} points).'))
-                # El resumen: los puntos, cuántos has revisado y el acierto medio del detector
-                import html as _hm
+                        f'**Sí.** Tienes al menos {mr.RECOMENDADO_POR_CLASE} muestras de cada '
+                        f'clase y {_mpv} por variable.',
+                        f'**Yes.** You have at least {mr.RECOMENDADO_POR_CLASE} samples of '
+                        f'each class and {_mpv} per variable.'))
+                # El resumen, en una fila a lo ancho (01-12-2026, la autora: «es un poco
+                # cutre el summary»; antes, seis cifras en dos filas con el mismo número
+                # repetido): las muestras con su reparto, cuántas has revisado, el acierto
+                # medio del detector y, en el de sí o no, la referencia de Sierra Nevada.
                 _orig_l = Counter(_de_donde(r)[0] for r in rows)
                 _n_rev_l = _orig_l['app'] + _orig_l['mapa'] + _orig_l['dudoso']
                 _hist_l = st.session_state.get('iter_history', [])
@@ -10318,56 +10400,66 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     + ([i18n.pick(f"+ {_orig_l['campo']} de campo",
                                   f"+ {_orig_l['campo']} from the field")]
                        if _orig_l['campo'] else []))
-                _res_l = [
-                    ('tot', i18n.pick('Puntos en la sesión', 'Points in the session'),
-                     len(rows), ''),
-                    ('tot', i18n.pick('Revisados por ti (en la app o en el mapa)',
-                                      'Reviewed by you (in the app or on the map)'),
-                     _n_rev_l, _s_rev_l),
-                    ('tot', i18n.pick('Acierto medio del detector en tus puntos',
-                                      'Mean accuracy of the detector on your points'),
-                     _v_ac_l, _s_ac_l)]
-                st.markdown(f'<div class="mapa-cifras" style="--n:{len(_res_l)}">' + ''.join(
-                    f'<div class="{k}"><span class="et">{_hm.escape(t)}</span>'
-                    f'<span class="n">{_hm.escape(str(n))}</span>'
-                    + (f'<span class="s">{_hm.escape(s)}</span>' if s else '') + '</div>'
-                    for k, t, n, s in _res_l) + '</div>', unsafe_allow_html=True)
-                # Las cifras de las muestras: presencias (en un nivel del tipo, una por
-                # categoría), ausencias y el total
+                # las muestras de cada clase: en el de sí o no, borreguiles y ausencias; en
+                # un nivel del tipo, una por categoría (también las que tienen 0)
                 if _nivel == mr.NIVEL_SI_NO:
-                    _cif = [('si', i18n.pick('Presencias (borreguil)',
-                                             'Presences (alpine wet meadow)'),
-                             _nb)]
+                    _cls = [('si', _nb, i18n.pick(
+                        'borreguil' if _nb == 1 else 'borreguiles',
+                        'alpine wet meadow' if _nb == 1 else 'alpine wet meadows'))]
                 else:
-                    _cif = [('si', f"{_cat(c['categoria'])} "
-                                   f"({i18n.pick('borreguil', 'alpine wet meadow')})", c['n'])
-                            for c in _res['clases'] if c['categoria'] != mr.AUSENCIA]
+                    _cls = []
+                    for _cl_m in _res['clases']:
+                        if _cl_m['categoria'] != mr.AUSENCIA:
+                            _t_c = _cat(_cl_m['categoria'])
+                            _cls.append(('si', _cl_m['n'], _t_c[:1].lower() + _t_c[1:]))
                 if _na_m is not None:
-                    _cif.append(('no', i18n.pick('Ausencias (no borreguil)',
-                                                 'Absences (not an alpine wet meadow)'), _na_m))
-                _cif.append(('tot', i18n.pick('Total de muestras', 'Total samples'), _nm))
-                st.markdown(f'<div class="mapa-cifras" style="--n:{len(_cif)}">' + ''.join(
-                    f'<div class="{k}"><span class="et">{_hm.escape(t)}</span>'
-                    f'<span class="n">{n}</span></div>' for k, t, n in _cif) + '</div>',
-                    unsafe_allow_html=True)
+                    _cls.append(('no', _na_m, i18n.pick(
+                        'ausencia' if _na_m == 1 else 'ausencias',
+                        'absence' if _na_m == 1 else 'absences')))
+                _verdes = ('#5BB57A', '#9AD3AC', '#3F8F5A', '#C9E8D2', '#2F6B45', '#6FC48D')
+                _tot_c = sum(_n for _, _n, _ in _cls) or 1
+                _barra_c = ''.join(
+                    f'<i style="width:{100 * _n / _tot_c:.1f}%;background:'
+                    + ('#E06C6C' if _k == 'no' else _verdes[_i % len(_verdes)]) + '"></i>'
+                    for _i, (_k, _n, _) in enumerate(_cls) if _n)
+                _de_l = i18n.pick(f'de {len(rows)} puntos de la sesión',
+                                  f'out of {len(rows)} points in the session')
+                _celdas = [
+                    (i18n.pick('Muestras', 'Samples'), _nm,
+                     f'<span class="bar">{_barra_c}</span><span class="cls">'
+                     + ' · '.join(f'<span class="cl"><b>{_n}</b>&nbsp;{_hm.escape(_t)}</span>'
+                                  for _, _n, _t in _cls)
+                     + f'</span><span class="s">{_hm.escape(_de_l)}</span>'),
+                    (i18n.pick('Revisados por ti (en la app o en el mapa)',
+                               'Reviewed by you (in the app or on the map)'), _n_rev_l,
+                     f'<span class="s">{_hm.escape(_s_rev_l)}</span>' if _s_rev_l else ''),
+                    (i18n.pick('Acierto medio del detector en tus puntos',
+                               'Mean accuracy of the detector on your points'), _v_ac_l,
+                     f'<span class="s">{_hm.escape(_s_ac_l)}</span>')]
                 if _nivel == mr.NIVEL_SI_NO:
-                    _nna = _na_m or 0
-                    st.markdown(i18n.pick(
-                        f"{_nm} muestra{'' if _nm == 1 else 's'}: {_nb} "
-                        f"borreguil{'' if _nb == 1 else 'es'} y {_nna} sin borreguil (de campo, "
-                        'revisados en la app o añadidos en el mapa).',
-                        f"{_nm} sample{'' if _nm == 1 else 's'}: {_nb} "
-                        f"alpine wet meadow{'' if _nb == 1 else 's'} and {_nna} without "
-                        'alpine wet meadow (from the field, reviewed in the app or added '
-                        'on the map).'))
-                elif _cercania:
+                    # (la curva de Sierra Nevada es la del mapa de sí o no)
+                    _mn_l, _mb_l = mr.MINIMO_PUNTOS
+                    _ref_l = i18n.pick(
+                        f'bastaron allí ({_mb_l} borreguiles y {mr.MINIMO_AUSENCIAS} '
+                        'ausencias); tu zona puede necesitar más o menos',
+                        f'were enough there ({_mb_l} alpine wet meadows and '
+                        f'{mr.MINIMO_AUSENCIAS} absences); your area may need more or fewer')
+                    _celdas.append((i18n.pick('Referencia: Sierra Nevada',
+                                              'Reference: Sierra Nevada'), _mn_l,
+                                    f'<span class="s">{_hm.escape(_ref_l)}</span>'))
+                st.markdown(
+                    f'<div class="mapa-cifras mapa-resumen" style="--n:{len(_celdas)}">'
+                    + ''.join(f'<div class="tot"><span class="et">{_hm.escape(_t)}</span>'
+                              f'<span class="n">{_hm.escape(str(_n))}</span>{_s}</div>'
+                              for _t, _n, _s in _celdas) + '</div>', unsafe_allow_html=True)
+                if _nivel != mr.NIVEL_SI_NO and _cercania:
                     st.markdown(i18n.pick(
                         'La humedad, de los borreguiles con la humedad revisada; la topografía '
                         'la pone el mapa por cercanía a lagunas y cauces.',
                         'The moisture, from the alpine wet meadows whose moisture has been '
                         'reviewed; the topography is set by the map from proximity to lakes and '
                         'watercourses.'))
-                else:
+                elif _nivel != mr.NIVEL_SI_NO:
                     st.markdown(i18n.pick(
                         'Solo los borreguiles con la humedad revisada'
                         + (', y las ausencias.' if _na_m is not None else '.'),
@@ -10403,12 +10495,15 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'Takes you to "2 · Review", where you can mark more points as '
                                   'alpine wet meadow or not (and their type). Each point you '
                                   'review is one more sample.'))
-                _otros = [a for a in _res['avisos'] if a[0] != 'sin_ausencia']
-                # Cada aviso, con su recomendación (30-11-2026, la autora: «que cuando te
-                # dé el warning te dé la recomendación. There should exist five variables
-                # per example»: al menos 5 muestras por variable, mr.MUESTRAS_POR_VARIABLE).
-                _rec_l = []
-                _justas = [a for a in _otros if a[0] == 'muestras_justas']
+                # Qué hacer: una sola lista, con los avisos y su recomendación (antes, dos
+                # recuadros naranjas seguidos; 30-11-2026, la autora: «que cuando te dé el
+                # warning te dé la recomendación»: al menos 5 muestras por variable), y al
+                # final cómo saber si en tu zona harían falta más puntos.
+                def _md_b(t):
+                    import re as _re
+                    return _re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', _hm.escape(str(t)))
+
+                _hacer = [mr.mensaje(a, _en, i18n.tv) for a in _otros]
                 if _justas:
                     _faltan_es = ' y '.join(
                         f'{mr.RECOMENDADO_POR_CLASE - a[2]} más de «{i18n.tv(a[1])}»'
@@ -10416,40 +10511,35 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _faltan_en = ' and '.join(
                         f'{mr.RECOMENDADO_POR_CLASE - a[2]} more of "{i18n.tv(a[1])}"'
                         for a in _justas)
-                    _rec_l.append(i18n.pick(
-                        f'consigue al menos {mr.RECOMENDADO_POR_CLASE} muestras de cada '
+                    _hacer.append(i18n.pick(
+                        f'Consigue al menos {mr.RECOMENDADO_POR_CLASE} muestras de cada '
                         f'clase: {_faltan_es}. Revisa más puntos en «2 · Revisar» o añádelos '
                         'pinchando en el mapa (Resultados → Mapa).',
-                        f'get at least {mr.RECOMENDADO_POR_CLASE} samples of each class: '
+                        f'Get at least {mr.RECOMENDADO_POR_CLASE} samples of each class: '
                         f'{_faltan_en}. Review more points under "2 · Review" or add them by '
                         'clicking on the map (Results → Map).'))
-                _mpv = mr.MUESTRAS_POR_VARIABLE
-                if _res['listo'] and _n_vars_l and _nm < _mpv * _n_vars_l:
+                if _pocas_var:
                     _max_v = _nm // _mpv
-                    _rec_l.append(i18n.pick(
-                        f'debe haber al menos {_mpv} muestras por variable. Con tus {_nm} '
+                    _hacer.append(i18n.pick(
+                        f'Debe haber al menos {_mpv} muestras por variable. Con tus {_nm} '
                         f'muestras, usa como mucho {_max_v} '
                         f"variable{'' if _max_v == 1 else 's'} (desmarca algunas abajo o "
                         f'aplica el PCA), o consigue {_mpv * _n_vars_l} muestras para quedarte '
                         f'con las {_n_vars_l}.',
-                        f'there should be at least {_mpv} samples per variable. With your '
+                        f'There should be at least {_mpv} samples per variable. With your '
                         f'{_nm} samples, use at most {_max_v} '
                         f"variable{'' if _max_v == 1 else 's'} (deselect some below or apply "
                         f'the PCA), or get {_mpv * _n_vars_l} samples to keep all '
                         f'{_n_vars_l}.'))
-                    if not _otros:
-                        _otros = [('pocas_por_variable',)]
-                if _otros:
-                    _txt_otros = ''.join(
-                        '- ' + (i18n.pick(
-                            f'{_nm} muestras para {_n_vars_l} variables: menos de {_mpv} '
-                            'por variable.',
-                            f'{_nm} samples for {_n_vars_l} variables: fewer than {_mpv} '
-                            'per variable.') if a[0] == 'pocas_por_variable'
-                            else mr.mensaje(a, _en, i18n.tv)) + '\n' for a in _otros)
-                    st.warning(_txt_otros + ''.join(
-                        '\n**' + i18n.pick('Recomendación', 'Recommendation') + ':** ' + r
-                        + '\n' for r in _rec_l))
+                _hacer.append(i18n.pick(
+                    'Para saber si más puntos mejorarían el mapa en tu zona: entrena el modelo '
+                    'y pulsa «Calcular la curva de rendimiento» en el paso 3.',
+                    'To know whether more points would improve the map in your area: train '
+                    'the model and press "Compute the performance curve" in step 3.'))
+                st.markdown('<div class="mapa-hacer"><div class="t">'
+                            + i18n.pick('Qué hacer', 'What to do') + '</div><ul>'
+                            + ''.join(f'<li>{_md_b(x)}</li>' for x in _hacer) + '</ul></div>',
+                            unsafe_allow_html=True)
                 if ('sin_ausencia',) in _res['avisos']:
                     if _nivel != mr.NIVEL_SI_NO and _n_aus and not _incluir:
                         _hay_si_no = mr.NIVEL_SI_NO in st.session_state.get('mrf_modelos', {})
@@ -14318,7 +14408,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 + '</style>')
             for _i, (_col_p, (_k, _t), (_c, _txt)) in enumerate(zip(
                     st.columns(5, gap='small'), _PASOS_MAPA, (_e1, _e2, _e3, _e4, _e5))):
-                _col_p.button(f"{i18n.pick('Paso', 'Step')} {_i + 1}\n\n{_t}\n\n{_txt}",
+                _col_p.button(f"{_ICONO_PASO[_k]}\n\n{i18n.pick('Paso', 'Step')} {_i + 1} · "
+                              f"{_t}\n\n{_txt}",
                               key=f'mrf_ir_{_k}', on_click=_ir_paso, args=(_i,),
                               width='stretch')
 
@@ -14339,4 +14430,25 @@ if PANTALLA == 'revisar' and 'rows' in st.session_state:
         st.button(i18n.pick('Siguiente → 3 · Hacer el mapa', 'Next → 3 · Make the map'),
                   type='primary', key='boton_siguiente_mapa', on_click=ir_a_arriba,
                   args=('mapa',), width='stretch')
+
+
+def _vaciar_tabla_otra_vez():
+    """Segundo paso de «Deseleccionar puntos» (_deseleccionar_puntos): la pasada que
+    mandó al navegador la primera fila marcada termina aquí y se vuelve a ejecutar con la
+    tabla vacía, que el navegador ahora sí aplica."""
+    if st.session_state.pop('_vaciar_otra_vez', False):
+        st.session_state['_vaciar_seleccion'] = True
+        st.session_state.sel_idx = None
+        st.session_state.sel_point = None
+        st.session_state.prev_sel_set = set()
+        st.session_state['_mapa_sin_sel'] = True
+        # el mapa de Resultados, otra vez nuevo: la pasada de en medio lo acercaba a la
+        # primera fila, y sin esto se quedaba ahí
+        st.session_state['_mapa_n'] = int(st.session_state.get('_mapa_n') or 0) + 1
+        st.session_state['_mapa_obj_visto'] = None
+        st.session_state['_mapa_clic_visto'] = None
+        st.rerun()
+
+
+_vaciar_tabla_otra_vez()
 _subir_si_hace_falta()

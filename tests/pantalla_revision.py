@@ -111,14 +111,15 @@ def textos(at, html=True):
     # «2 · Revisar» se dibujan como en la demo
     if html:
         out += [str(x.proto.body) for x in at.get('html')]
-    # Los cinco pasos de «3 · Hacer el mapa» son botones («Paso 2», «Tabla», «sin leer»,
-    # como en la demo, 27-11-2026): se leen como la línea de estado de antes,
-    # «2 · Tabla · sin leer».
+    # Los cinco pasos de «3 · Hacer el mapa» son botones (desde el 01-12-2026, como las
+    # tarjetas de Resultados: el icono, «Paso 2 · Tabla» y «sin leer»): se leen como la
+    # línea de estado de antes, «2 · Tabla · sin leer».
     for b in at.button:
         if str(b.key or '').startswith('mrf_ir_'):
             p = str(b.label).split('\n\n')
-            if len(p) == 3:
-                out.append(f"{p[0].split()[-1]} · {p[1]} · {p[2]}")
+            if len(p) == 3 and ' · ' in p[1]:
+                num, nombre = p[1].split(' · ', 1)
+                out.append(f"{num.split()[-1]} · {nombre} · {p[2]}")
     return out
 
 
@@ -284,37 +285,30 @@ def tabla_con_columna(at, *nombres):
 
 
 def clases_del_mapeo(at):
-    """{categoría: nº de muestras} de «3 · Hacer el mapa»: las cifras de la tarjeta
-    «Muestras» (desde el 27-11-2026, como en la demo: presencias —en un nivel del tipo, una
-    por categoría—, ausencias y el total)."""
+    """{categoría: nº de muestras} de «3 · Hacer el mapa»: el reparto de la cifra
+    «Muestras» del resumen de «¿Está todo listo para hacer mi mapa?» (desde el 01-12-2026:
+    «12 pastos húmedos de alta montaña · 8 ausencias»; en un nivel del tipo, una por
+    categoría)."""
     import html as _h
     import re
     for m in at.markdown:
         v = str(m.value)
-        # (desde el 30-11-2026 hay otra tarjeta igual encima, la de los puntos de la
-        # sesión: la de las muestras es la que lleva el total de muestras)
-        if 'class="mapa-cifras"' not in v or not any(
-                x in v for x in ('Total de muestras', 'Total samples')):
+        if 'class="mapa-cifras mapa-resumen"' not in v:
             continue
         out = {}
-        for et, n in re.findall(r'<span class="et">(.*?)</span><span class="n">(\d+)</span>',
-                                v):
+        for n, et in re.findall(r'<span class="cl"><b>(\d+)</b>&nbsp;(.*?)</span>', v):
             et = _h.unescape(et)
-            if et in ('Total de muestras', 'Total samples'):
-                continue
             # (desde el 30-11-2026, «borreguil» se ve como «pasto húmedo de alta montaña»)
-            if et == 'Presencias (pasto húmedo de alta montaña)':
+            if et in ('pasto húmedo de alta montaña', 'pastos húmedos de alta montaña'):
                 out['pasto húmedo de alta montaña'] = int(n)
-            elif et == 'Presences (alpine wet meadow)':
+            elif et in ('alpine wet meadow', 'alpine wet meadows'):
                 out['alpine wet meadow'] = int(n)
-            elif et == 'Ausencias (no pasto húmedo de alta montaña)':
+            elif et in ('ausencia', 'ausencias'):
                 out['no es pasto húmedo de alta montaña'] = int(n)   # la categoría
-            elif et == 'Absences (not an alpine wet meadow)':
+            elif et in ('absence', 'absences'):
                 out['not an alpine wet meadow'] = int(n)
             else:
-                k = et.replace(' (pasto húmedo de alta montaña)', '').replace(
-                    ' (alpine wet meadow)', '')
-                out[k[:1].lower() + k[1:]] = int(n)
+                out[et[:1].lower() + et[1:]] = int(n)
         return out
     return None
 
@@ -760,11 +754,18 @@ def guion(lang):
               and hay(at, 'entry.666897268=')
               and hay(at, T('Formulario anónimo', 'Anonymous form')),
               'y el formulario anónimo de la app, con la versión ya puesta')
-    comprobar(hay(at, T('1 muestra: 0 borreguiles y 1 sin borreguil (de campo, revisados en '
-                        'la app o añadidos en el mapa).',
-                        '1 sample: 0 alpine wet meadows and 1 without alpine wet meadow (from the field, '
-                        'reviewed in the app or added on the map).')),
-              'y dice cuántas muestras hay y de dónde salen (la demo, 27-11-2026)')
+    # (desde el 01-12-2026, en la cifra «Muestras» del resumen, con su reparto y de
+    # cuántos puntos de la sesión salen)
+    comprobar(hay(at, T('<span class="cl"><b>0</b>&nbsp;borreguiles</span> · '
+                        '<span class="cl"><b>1</b>&nbsp;ausencia</span>',
+                        '<span class="cl"><b>0</b>&nbsp;alpine wet meadows</span> · '
+                        '<span class="cl"><b>1</b>&nbsp;absence</span>'))
+              and hay(at, T('de 41 puntos de la sesión', 'out of 41 points in the session'))
+              and hay(at, T('Referencia: Sierra Nevada', 'Reference: Sierra Nevada'))
+              and hay(at, T('Qué hacer', 'What to do'))
+              and not hay(at, T('el mínimo son 100', 'the minimum is 100')),
+              'y dice cuántas muestras hay, de cada clase y de cuántos puntos; Sierra Nevada, '
+              'solo como referencia')
     comprobar(hay(at, T('Los 41 puntos de la sesión. Se usa 1', 'The 41 points in the session. '
                         '1 is used'))
               and hay(at, T('Solo hay muestras de una categoría',
@@ -856,9 +857,11 @@ def guion(lang):
                 'it is an alpine wet meadow and red if not') in _ley
               and (T('el más cercano, a ', 'the nearest, ') in _ley
                    or T('no hay ningún río ni arroyo de OpenStreetMap',
-                        'there is no OpenStreetMap river or stream') in _ley),
+                        'there is no OpenStreetMap river or stream') in _ley)
+              # (los ríos empiezan apagados, y su nota con ellos: 01-12-2026)
+              and '<span id="rev-rios" style="display:none">' in _ley,
               'la leyenda del mapa explica el recuadro y el punto, y dice a cuánto está el '
-              'arroyo de OpenStreetMap más cercano', _ley[:160])
+              'arroyo de OpenStreetMap más cercano (al encender los ríos)', _ley[:160])
     for niv in bp.NIVELES_TIPO:
         d = desplegable(at, niv)
         # con «Sí», el tipo trae la propuesta de la app, marcada «(propuesta)», y al final
@@ -896,9 +899,10 @@ def guion(lang):
                             'estás mirando</span>',
                             'Each coloured dot is <span style="font-weight:700">the point you '
                             'are looking at</span>'))
-              and hay(at, T('Cómo se lee esta gráfica y para qué sirve',
-                            'How to read this chart and what it is for')),
-              'la gráfica de la ficha lleva su leyenda de colores y «Cómo se lee»')
+              and hay(at, T('Cómo interpretar esta gráfica',
+                            'How to interpret this chart')),
+              'la gráfica de la ficha lleva debajo «Cómo interpretar esta gráfica», con su '
+              'leyenda de colores')
     opciones = list(desplegable(at, 'ambiente').options)
     comprobar(len(opciones) == 4 and opciones[-1] == T('No lo he podido ver', "I could not see it")
               and opciones[0].startswith(T('Laguna', 'Lake')),
@@ -1008,6 +1012,20 @@ def guion(lang):
               and hay(at, T('lo que guardes se aplica a todos',
                             'what you save applies to all of them')),
               'dice cuántos hay seleccionados y que lo guardado se aplica a todos')
+    # el botón «Deseleccionar puntos (3)» debajo del mapa general (01-12-2026): los quita
+    # todos, y sigue abierto un punto; después se vuelven a marcar los tres
+    _bd = boton(at, 'rev_deseleccionar')
+    comprobar(_bd is not None and T('Deseleccionar puntos (3)', 'Deselect points (3)')
+              in str(_bd.label), 'debajo del mapa, el botón para deseleccionar los 3')
+    if _bd is not None:
+        pulsar(at, _bd, 'E (deseleccionar)')
+        comprobar(SELECCION['rows'] == [] and boton(at, 'rev_deseleccionar') is None
+                  and not hay(at, T('3 puntos seleccionados', '3 points selected'))
+                  and punto_abierto(at) is not None,
+                  'el botón los deselecciona todos y queda un punto abierto',
+                  str(SELECCION['rows']))
+        seleccionar(at, [i1, i2, j])
+        sin_error(at, 'E (selección otra vez)')
     comprobar(es_borreguil(at).value is None and desplegable(at, 'ambiente') is None,
               'con varios puntos no hay nada elegido (ni tipo, hasta decir que sí)')
     es_borreguil(at).set_value('si')
@@ -4080,6 +4098,31 @@ def guion_anadir(lang):
                   and T('Añadido en el mapa', 'Added on the map') not in html
                   and 'Clasificación' not in html,
                   'la leyenda del mapa: «Borreguil» y «No borreguil», como los puntos')
+
+        # 7 · pinchar en un punto lo elige (aro blanco); «Deseleccionar puntos» lo quita
+        # (01-12-2026)
+        _p3 = {'lat': base[3]['lat'], 'lng': base[3]['lon']}
+        CLICS['mainmap'] = {'last_clicked': _p3, 'last_object_clicked': _p3}
+        # (dos pasadas: el visor simulado devuelve el clic anterior aunque el mapa haya
+        # cambiado de clave, y la primera lo toma por un clic fuera de los puntos)
+        at.run()
+        at.run()
+        sin_error(at, 'M8')
+        _bd = boton(at, 'res_deseleccionar')
+        comprobar(_bd is not None and T('Deseleccionar puntos', 'Deselect points')
+                  in str(_bd.label) and boton(at, 'res_revisarlo') is not None,
+                  'con un punto pinchado, debajo del mapa sale «Deseleccionar puntos»')
+        if _bd is not None:
+            # (el mapa se vuelve a crear con otra clave: el navegador ya no trae el clic)
+            CLICS.clear()
+            pulsar(at, _bd, 'M9')
+            v = _visor('mainmap')
+            comprobar(boton(at, 'res_deseleccionar') is None
+                      and boton(at, 'res_revisarlo') is None
+                      and not any(type(h).__name__ == 'CircleMarker' for h in v['otros'])
+                      and 'center' not in v['opciones'],
+                      'y al pulsarlo no queda ningún punto elegido (sin aro blanco) y el '
+                      'mapa no se acerca a ninguno')
     finally:
         for (mod, nombre), f in originales.items():
             setattr(mod, nombre, f)

@@ -28,7 +28,6 @@ PERFIL_PUNTO = '#4FA3F7'    # este punto, dentro de lo habitual
 PERFIL_FUERA = '#FF8A3D'    # este punto, por debajo de 10 o por encima de 90
 PERFIL_FRANJA = '#3E6B4F'   # la mitad central de los borreguiles (25–75), maciza
 PERFIL_MEDIANA = '#7CC496'  # el borreguil típico (50), raya continua
-PERFIL_NO = '#E57373'       # el no borreguil típico (rombo)
 PERFIL_VALOR_FUERA = '#FFB27D'  # en la tabla, el valor que se sale de lo habitual
 
 # Etiquetas legibles de TODAS las variables del modelo (para el ranking de importancia)
@@ -257,9 +256,8 @@ def chart_punto_vs_borreguiles(sel, ref_stats, n=8):
     parecidas, de arriba abajo por peso). Eje común de 0 a 100: la posición del punto
     entre los borreguiles (50 = como el borreguil mediano); franja verde = la mitad
     central de los borreguiles (25–75). Punto azul dentro del 10–90 y naranja fuera.
-    Rombo rojo: el NO borreguil típico (la mediana de los no borreguiles verdaderos),
-    en la misma escala, para ver si el punto se parece más a uno o a otro (añadido el
-    24-11-2026). A la derecha, el valor del punto y el rango habitual de los
+    (El rombo rojo del no borreguil típico, del 24-11-2026, lo quitó la autora el
+    01-12-2026.) A la derecha, el valor del punto y el rango habitual de los
     borreguiles (p25–p75), con 3 decimales. Colores PERFIL_* (los de la demo, que se
     leen sobre el fondo oscuro). Devuelve (chart|None, recs); 2 · Revisar dibuja los
     `recs` en HTML con html_punto_vs_borreguiles."""
@@ -276,11 +274,8 @@ def chart_punto_vs_borreguiles(sel, ref_stats, n=8):
         v = fnum(sel.get(f))
         pct = percentil_entre_borreguiles(v, si)
         rango = f"{_tres(si['p25'])}–{_tres(si['p75'])}"
-        no = (feats[f] or {}).get('no') or {}
-        no_med = fnum(no.get('p50'))
         recs.append({
             'feat': f, 'label': etiqueta(f), 'val': v, 'pct': pct, 'peso': k['peso'],
-            'no_med': no_med, 'pct_no': percentil_entre_borreguiles(no_med, si),
             'fuera': pct is not None and (pct < 10 or pct > 90),
             'rango': rango,
             'texto': (f"{_tres(v)} ({'alpine wet meadows' if en else 'borreguiles'}: {rango})"
@@ -313,25 +308,14 @@ def chart_punto_vs_borreguiles(sel, ref_stats, n=8):
                  alt.Tooltip('texto:N', title=''),
                  alt.Tooltip('peso_txt:N', title=('weight in the model' if en
                                                   else 'peso en el modelo'))])
-    # El no borreguil típico, debajo del punto para que no lo tape
-    con_no = df[df['pct_no'].notna()]
-    capas = [franja, mediana]
-    if len(con_no):
-        capas.append(alt.Chart(con_no).mark_point(
-            shape='diamond', filled=True, size=110, color=PERFIL_NO, opacity=1).encode(
-            x=alt.X('pct_no:Q', scale=xsc), y=y,
-            tooltip=[alt.Tooltip('label:N', title='variable'),
-                     alt.Tooltip('no_med:Q', title=('typical "not an alpine wet meadow"' if en
-                                                    else 'no borreguil típico'),
-                                 format='.3f')]))
-    capas.append(puntos)
-    grafica = alt.layer(*capas).properties(height=34 * len(recs))
+    grafica = alt.layer(franja, mediana, puntos).properties(height=34 * len(recs))
     return grafica.configure_view(stroke=None).configure_axis(grid=False), recs
 
 
 def leyenda_punto_vs_borreguiles():
-    """Leyenda (HTML) de la gráfica del punto, como en la demo (Revisar.dc.html): cuatro
-    entradas en una fila que se parte si no cabe."""
+    """Leyenda (HTML) de la gráfica del punto, como en la demo (Revisar.dc.html): tres
+    entradas en una fila que se parte si no cabe (el rombo del no borreguil típico, quitado
+    el 01-12-2026)."""
     en = i18n.get_lang() == 'en'
     caja = 'display:inline-block;flex:none'
     items = [
@@ -348,9 +332,6 @@ def leyenda_punto_vs_borreguiles():
          f'background:{PERFIL_FRANJA}"></span>',
          'The middle half of the alpine wet meadows (25–75)' if en else
          'La mitad central de los borreguiles (25–75)'),
-        (f'<span style="{caja};width:10px;height:10px;background:{PERFIL_NO};'
-         'transform:rotate(45deg)"></span>',
-         'The typical "not an alpine wet meadow"' if en else 'El no borreguil típico'),
     ]
     filas = ''.join(f'<span style="display:flex;align-items:center;gap:6px">{s}{t}</span>'
                     for s, t in items)
@@ -370,7 +351,7 @@ def _minuscula(t):
 
 
 def nota_punto_vs_borreguiles(recs):
-    """La frase del punto bajo «Cómo se lee esta gráfica»: en qué variables se sale de
+    """La frase del punto bajo «Cómo interpretar esta gráfica»: en qué variables se sale de
     lo habitual en los borreguiles (por debajo de 10 o por encima de 90), o que no se
     sale en ninguna."""
     en = i18n.get_lang() == 'en'
@@ -390,12 +371,14 @@ def nota_punto_vs_borreguiles(recs):
 
 
 def html_punto_vs_borreguiles(recs, n_si='?'):
-    """La gráfica del punto en HTML, como en la demo (Revisar.dc.html): la frase de
-    entrada, la leyenda, una fila por variable (su nombre, la pista de 0 a 100 con la
-    franja 25–75, la raya del 50, el rombo del no borreguil típico y el punto, y a la
-    derecha su posición), el eje, la tabla de valores (los que se salen de lo habitual,
-    en naranja) y «Cómo se lee esta gráfica y para qué sirve», cerrado. Sin la
-    interactividad de Altair, que la demo no tiene, y con los colores de la demo."""
+    """La gráfica del punto en HTML, como en la demo (Revisar.dc.html): una fila por
+    variable (su nombre, la pista de 0 a 100 con la franja 25–75, la raya del 50 y el
+    punto, y a la derecha su posición) y el eje; justo debajo, «Cómo interpretar esta
+    gráfica», abierto (la frase de entrada, la leyenda, para qué sirve y la nota del
+    punto), y al final la tabla de valores (los que se salen de lo habitual, en naranja).
+    Sin la interactividad de Altair, que la demo no tiene, y con los colores de la demo.
+    El 01-12-2026 la autora quitó el rombo del no borreguil típico y pidió la
+    explicación debajo de la gráfica, con ese título."""
     en = i18n.get_lang() == 'en'
     b = 'font-weight:700'
     if en:
@@ -416,10 +399,6 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
     filas = []
     for r in recs:
         marcas = ''
-        if r.get('pct_no') is not None:
-            marcas += (f'<span style="position:absolute;top:3px;left:calc({r["pct_no"]:.1f}% '
-                       f'- 6px);width:12px;height:12px;background:{PERFIL_NO};'
-                       'transform:rotate(45deg)"></span>')
         if r.get('pct') is not None:
             col = PERFIL_FUERA if r.get('fuera') else PERFIL_PUNTO
             marcas += (f'<span style="position:absolute;top:2px;left:calc({r["pct"]:.1f}% '
@@ -444,12 +423,12 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
            '<div style="flex:1;display:flex;justify-content:space-between;min-width:80px">'
            + ''.join(f'<span>{v}</span>' for v in (0, 25, 50, 75, 100))
            + '</div><span style="width:40px;flex:none"></span></div>')
-    cab = (('Variable', 'This point', 'Alpine wet meadows (middle half)',
-            'Typical "not an alpine wet meadow"', 'Weight') if en else
-           ('Variable', 'Este punto', 'Borreguiles (mitad central)', 'No borreguil típico',
-            'Peso'))
+    cab = (('Variable', 'This point', 'Alpine wet meadows (middle half)', 'Weight') if en
+           else ('Variable', 'Este punto', 'Borreguiles (mitad central)', 'Peso'))
+    # (los títulos se parten en dos líneas si no caben: sin partirse se pisaban)
     h = ('padding:8px 10px;color:#AEB6BE;font-weight:500;font-size:12.5px;'
-         'border-bottom:1px solid #403A3C;white-space:nowrap')
+         'border-bottom:1px solid #403A3C;white-space:normal;line-height:1.3;'
+         'align-self:end')
     c = 'padding:7px 10px;font-size:12.5px;border-bottom:1px solid #393335;white-space:nowrap'
     celdas = ''.join(f'<span style="{h}">{t}</span>' for t in cab)
     for r in recs:
@@ -460,40 +439,37 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
                    f'{_esc(r["label"])}</span>'
                    f'<span style="{c};{val}">{_tres(r["val"])}</span>'
                    f'<span style="{c};color:#CDD3D9">{r["rango"]}</span>'
-                   f'<span style="{c};color:#CDD3D9">{_tres(r.get("no_med"))}</span>'
                    f'<span style="{c};color:#CDD3D9">{r["peso_txt"]}</span>')
     tabla = ('<div style="overflow-x:auto;border:1px solid #403A3C;border-radius:12px;'
              'background:#2E2A2B"><div style="display:grid;grid-template-columns:'
-             'minmax(150px,1.4fr) minmax(90px,0.8fr) minmax(150px,1.2fr) '
-             'minmax(110px,0.9fr) minmax(60px,0.5fr);min-width:600px">'
+             'minmax(140px,1.6fr) minmax(80px,0.8fr) minmax(140px,1.2fr) '
+             'minmax(56px,0.5fr);min-width:440px">'
              + celdas + '</div></div>')
     if en:
-        leer = ('How to read this chart and what it is for',
+        leer = ('How to interpret this chart',
                 'If almost all the coloured dots fall in the green band, the point looks '
-                'like the alpine wet meadows the model learnt from. If they fall near the red '
-                'diamond, it looks more like a typical point that is not an alpine wet '
-                'meadow. The orange ones are '
+                'like the alpine wet meadows the model learnt from; the more fall outside '
+                'it, the less it looks like them. The orange ones are '
                 'the variables in which the point is outside the usual range.',
                 'It helps to understand why the model says what it says, and what to look '
                 'at on the orthophoto. It does not decide for you: always look at the '
                 'yellow square.')
     else:
-        leer = ('Cómo se lee esta gráfica y para qué sirve',
+        leer = ('Cómo interpretar esta gráfica',
                 'Si casi todos los puntos de color caen en la franja verde, el punto se '
-                'parece a los borreguiles con los que aprendió el modelo. Si caen cerca del '
-                'rombo rojo, se parece más al no borreguil típico. Los naranjas son las '
-                'variables en las que el punto se sale de lo habitual.',
+                'parece a los borreguiles con los que aprendió el modelo; cuantos más caen '
+                'fuera, menos se parece. Los naranjas son las variables en las que el punto '
+                'se sale de lo habitual.',
                 'Sirve para entender por qué el modelo dice lo que dice, y en qué fijarte '
                 'en la ortofoto. No decide por ti: mira siempre el recuadro amarillo.')
-    como = ('<details class="rev-leer"><summary>' + leer[0] + '</summary>'
-            '<div class="rev-leer-cuerpo">'
-            f'<span>{leer[1]}</span><span>{leer[2]}</span>'
+    como = ('<details class="rev-leer" open><summary>' + leer[0] + '</summary>'
+            '<div class="rev-leer-cuerpo" style="gap:8px">'
+            f'<span>{entrada}</span>' + leyenda_punto_vs_borreguiles()
+            + f'<span>{leer[1]}</span><span>{leer[2]}</span>'
             f'<span style="color:#ECEFF1">{_esc(nota_punto_vs_borreguiles(recs))}</span>'
             '</div></details>')
-    return (f'<span style="line-height:1.5">{entrada}</span>'
-            + leyenda_punto_vs_borreguiles()
-            + '<div style="display:flex;flex-direction:column;gap:9px">'
-            + ''.join(filas) + eje + '</div>' + tabla + como)
+    return ('<div style="display:flex;flex-direction:column;gap:9px">'
+            + ''.join(filas) + eje + '</div>' + como + tabla)
 
 
 def tabla_punto_vs_borreguiles(recs):
@@ -505,8 +481,6 @@ def tabla_punto_vs_borreguiles(recs):
         ('This point' if en else 'Este punto'): _tres(r['val']),
         ('Alpine wet meadows (middle half)' if en else 'Borreguiles (mitad central)'):
             r['rango'],
-        ('Typical "not an alpine wet meadow"' if en else 'No borreguil típico'):
-            _tres(r.get('no_med')),
         ('Weight' if en else 'Peso'): r['peso_txt'],
     } for r in recs])
 
