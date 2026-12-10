@@ -2837,13 +2837,17 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
 .st-key-rev_punto_oculto{display:none}
 .rev-cerrado{background:#2E2A2B;border:1px solid #403A3C;border-radius:12px;
 padding:14px 16px;color:#CDD3D9;font-size:14px}
-.st-key-rev_desel_mapa{height:0;overflow:visible;position:relative;z-index:20;
-margin-bottom:-1rem}
-.st-key-rev_desel_mapa .stButton{position:absolute;top:24px;left:62px;width:max-content}
-.st-key-rev_desel_mapa button{background:#282526F2;border:1px solid #524A4D;color:#ECEFF1;
+.st-key-rev_desel_mapa,.st-key-rev_desel_mapa_punto{height:0;overflow:visible;
+position:relative;z-index:20;margin-bottom:-1rem}
+.st-key-rev_desel_mapa .stButton,.st-key-rev_desel_mapa_punto .stButton{position:absolute;
+top:24px;left:62px;width:max-content}
+.st-key-rev_desel_mapa_punto .stButton{top:14px}
+.st-key-rev_desel_mapa button,.st-key-rev_desel_mapa_punto button{background:#282526F2;
+border:1px solid #524A4D;color:#ECEFF1;
 border-radius:10px;min-height:0;padding:4px 12px;box-shadow:0 4px 12px rgba(0,0,0,.35);
 white-space:nowrap;width:auto}
-.st-key-rev_desel_mapa button:hover{border-color:#7CC496;color:#FFFFFF}
+.st-key-rev_desel_mapa button:hover,.st-key-rev_desel_mapa_punto button:hover{
+border-color:#7CC496;color:#FFFFFF}
 .st-key-tarjeta_ayuda_sugerir,.st-key-tarjeta_ayuda_instalacion{background:#2E2A2B;
   border:1px solid #403A3C;border-radius:16px;padding:20px;height:100%}
 .st-key-registros_documentacion button{display:block;width:100%;text-align:left;
@@ -8577,24 +8581,47 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         folium.Polygon(_px10, color='#F5C842', weight=3, fill=False).add_to(fm)
                     except Exception:
                         pass                      # sin la huella el mapa sigue sirviendo
+                    # Al pincharlo, su globo, como en el mapa de Resultados (10-12-2026,
+                    # la autora: «porque no me sale el globo con la info encima del punto al
+                    # pincharlo?»)
+                    _rs_glb = load_ref_stats(MODEL_PATH)
+                    _vars_glb = [(_var(k['feat']), k['feat']) for k in pp.variables_clave(
+                        (_rs_glb or {}).get('importances'),
+                        set((_rs_glb or {}).get('model_features') or []) or None, 3)]
+                    _globo_p = bp.popup_html(
+                        sel, i18n.tv, i18n.pick(
+                            {'tipo': 'Tipo', 'revisado': 'revisado',
+                             'variables': 'Las que más pesan en el modelo',
+                             'prob': 'Probabilidad de borreguil',
+                             'propuesta': '(propuesta de la app)'},
+                            {'tipo': 'Type', 'revisado': 'reviewed',
+                             'variables': 'Those that weigh most in the model',
+                             'prob': 'Probability of alpine wet meadow',
+                             'propuesta': "(the app's proposal)"}),
+                        nombre=_nombres_sel[idx], variables=_vars_glb, num=_num,
+                        oscuro=True, es_borreguil=_es_borreguil(sel))
                     folium.CircleMarker(
                         [sel['lat'], sel['lon']], radius=6, weight=3,
                         color='rgba(0,0,0,0.6)', fill=True, fill_opacity=1,
-                        fill_color=COLOR_SI if _es_borreguil(sel) else COLOR_NO).add_to(fm)
-                    # La ventana de unos 50 m que promedia el detector de puntos (5 × 5
-                    # píxeles de 10 m), apagada de entrada; y los ríos y arroyos de
-                    # OpenStreetMap, los mismos con los que se propone «arroyo» (a 30 m
-                    # o menos), encendidos (25-11-2026, la autora).
-                    try:
-                        _g_win = folium.FeatureGroup(
-                            name=i18n.pick('▢ Ventana del detector de puntos (50 m)',
-                                           '▢ Point detector window (50 m)'), show=False)
-                        folium.Polygon(bp.pixel_footprints([sel])[0]['win_s2_10'],
-                                       color='#00E5FF', weight=2, fill=False,
-                                       dash_array='6').add_to(_g_win)
-                        _g_win.add_to(fm)
-                    except Exception:
-                        pass
+                        fill_color=COLOR_SI if _es_borreguil(sel) else COLOR_NO,
+                        # (que al abrirse deje sitio arriba para «Deseleccionar el punto»)
+                        popup=folium.Popup(_globo_p, max_width=280,
+                                           auto_pan_padding_top_left=[10, 64])).add_to(fm)
+                    fm.get_root().header.add_child(folium.Element(
+                        '<style>.leaflet-popup-content-wrapper{background:rgba(46,42,43,.96);'
+                        'color:#CDD3D9;border:1px solid #60575A;border-radius:12px;'
+                        'box-shadow:0 8px 22px rgba(0,0,0,.45)}'
+                        '.leaflet-popup-content{margin:10px 12px;font-family:Inter,system-ui,'
+                        'sans-serif}'
+                        '.leaflet-popup-tip{background:#2E2A2B;border:1px solid #60575A}'
+                        '.leaflet-container a.leaflet-popup-close-button{color:#AEB6BE;'
+                        'font:700 15px Inter,sans-serif;top:8px;right:8px}'
+                        '.leaflet-container a.leaflet-popup-close-button:hover{color:#ECEFF1}'
+                        '</style>'))
+                    # (Sin la capa «Ventana del detector de puntos (50 m)»: 10-12-2026, la
+                    # autora: «que en las capas del mapa se elimine ventana del detector de
+                    # puntos». Los ríos y arroyos de OpenStreetMap, los mismos con los que se
+                    # propone «arroyo» (a 30 m o menos), apagados de entrada.)
                     _dist_osm = None
                     try:
                         _cerca = _cauces_cerca(float(sel['lon']), float(sel['lat']))
@@ -8649,6 +8676,19 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     # (para comprobarlo sin navegador: lo que dice la leyenda del mapa)
                     st.session_state['_rev_leyenda_mapa'] = _leyenda_mapa
                     with st.container(key='rev_mapa'):
+                        # también aquí, encima del mapa del punto (10-12-2026, la autora:
+                        # «tambien deseleccionar punto»); como en el mapa de arriba
+                        with st.container(key='rev_desel_mapa_punto'):
+                            if _de_tabla:
+                                st.button(i18n.pick(f'Deseleccionar puntos ({_n})',
+                                                    f'Deselect points ({_n})'),
+                                          key='rev_deseleccionar_abajo',
+                                          on_click=_deseleccionar_puntos)
+                            else:
+                                st.button(i18n.pick('Deseleccionar el punto',
+                                                    'Deselect the point'),
+                                          key='rev_cerrar_punto_abajo',
+                                          on_click=_cerrar_punto)
                         st_folium(fm, width=None, height=420, returned_objects=[],
                                   center=[sel['lat'], sel['lon']], zoom=17, key='focusmap')
                     # Por qué miramos dentro del recuadro amarillo (el recuadro de la demo,
@@ -8668,7 +8708,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                          'confundiría.',
                          'Además, el punto puede estar unos metros desplazado (el GPS, la '
                          'ortofoto), y el detector de puntos promedia una ventana de unos 50 m '
-                         'alrededor (enciéndela en «Capas» para verla).',
+                         'alrededor.',
                          'Si el cuadrado es una mezcla, márcalo como heterogéneo (con agua o con roca) o marca «No estoy seguro/a».'),
                         ('Why we look inside the yellow square',
                          'The square is the <b>10 × 10 m pixel</b> of Sentinel-2 the point falls '
@@ -8687,8 +8727,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                          'that it '
                          'is would confuse it.',
                          'Also, the point may be a few metres off (the GPS, the orthophoto), and '
-                         'the point detector averages a window of about 50 m around it (turn it '
-                         'on in "Layers" to see it).',
+                         'the point detector averages a window of about 50 m around it.',
                          'If the square is a mix, mark it as heterogeneous (with water or with rock) or choose "Not sure".'))
                     st.html('<details class="rev-amarillo" open><summary>' + _por_que[0]
                             + '</summary><div class="rev-amarillo-cuerpo">'
@@ -8707,8 +8746,14 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         _si = ((_feats_ref.get(k['feat']) or {}).get('si')) or {}
                         _rango = (f"{_num(_si.get('p25'))}–{_num(_si.get('p75'))}"
                                   if _si else '')
+                        # el nombre, con un globo que dice qué mide (10-12-2026)
+                        _que_k = pp.que_mide(k['feat'])
+                        _nom_k = _html_rev.escape(pp.etiqueta(k['feat']))
                         _tarj += (
-                            '<div><span class="e">' + _html_rev.escape(pp.etiqueta(k['feat']))
+                            '<div><span class="e">'
+                            + (f'<span class="var-globo" tabindex="0">{_nom_k}<span '
+                               f'class="globo">{_html_rev.escape(_que_k)}</span></span>'
+                               if _que_k else _nom_k)
                             + ('' if k['peso'] is None else
                                i18n.pick(' · pesa ', ' · weighs ') + f"{100 * k['peso']:.0f} %")
                             + f'</span><span class="v">{_num(sel.get(k["feat"]))}</span>'

@@ -925,7 +925,7 @@ Satélite, que admite más zoom.
 
 **Mira el píxel, no solo el punto.** El mapa del Random Forest aprende del píxel de
 10 m (el recuadro amarillo), y el detector de puntos promedia unos 50 m alrededor (5 ×
-5 píxeles; capa **▢ Ventana del detector de puntos (50 m)**, apagada de entrada). Decide si es
+5 píxeles). Decide si es
 pasto húmedo de alta montaña por lo que hay dentro del recuadro: si el píxel es casi todo roca o agua,
 márcalo como heterogéneo (con roca o con agua) o marca **No estoy seguro/a**. Así no se le
 enseña al modelo una roca con la etiqueta «pasto húmedo de alta montaña».
