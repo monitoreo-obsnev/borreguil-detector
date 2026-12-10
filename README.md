@@ -187,7 +187,7 @@ puntos mejorarían el mapa en tu zona), **4 · Mapa** (GeoTIFF) y
   el modelo?» elijas reentrenar o desde cero. Las versiones de `sin_radar/` no salen en
   la lista: se usan solas con Planetary Computer.
 - **Guardar**: tras reentrenar (o entrenar desde cero), en Resultados → Descargas
-  aparece **«Guardar el modelo reentrenado»** (o **«nuevo»**), con «Guardar en la app» y
+  aparece **«Guardar modelo entrenado»**, con «Guardar en la app» y
   «Descargar el modelo». El fichero se llama `rf_<nombre de la zona>.joblib`; el nombre
   se propone a partir del área y se puede cambiar. El modelo guarda también tus puntos:
   si lo vuelves a reentrenar, se suman a los nuevos.

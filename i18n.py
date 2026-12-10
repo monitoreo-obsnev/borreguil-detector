@@ -155,18 +155,40 @@ def _sin_borreguil_en(obj):
     return obj
 
 
-def _wrap_altair(fn):
-    """st.altair_chart con los textos de la gráfica sin «borreguil» (30-11-2026)."""
+def _wrap_altair(fn, vega_fn=None):
+    """st.altair_chart con los textos de la gráfica sin «borreguil» (30-11-2026).
+
+    La gráfica traducida se dibuja con st.vega_lite_chart (`vega_fn`), con sus datos
+    dentro. Antes se volvía a hacer una gráfica de Altair con from_dict y se pasaba a
+    st.altair_chart, pero así salía VACÍA (10-12-2026, la autora: «PORQUE no se ven los
+    graficos ahí?», en «Las que más pesan, grupo a grupo»): st.altair_chart solo recoge
+    los datos que son tablas (DataFrame) y sustituye por los suyos los que la gráfica
+    ya trae escritos, así que una gráfica rehecha se quedaba sin datos. Les pasaba a
+    todas las que llevan «borreguil» en algún texto o dato (grupos, ejes, leyendas).
+    La especificación se saca como lo hace Streamlit, con el tema de Altair «none»
+    (sin el ancho y el alto de 300 px del tema por defecto)."""
     def inner(chart, *args, **kwargs):
         try:
+            import contextlib
             import json
-            spec = chart.to_dict()
+            import altair as alt
+            try:
+                from streamlit.elements.vega_charts import _altair_globals_lock as cerrojo
+            except Exception:                           # noqa: BLE001
+                cerrojo = contextlib.nullcontext()
+            tema = getattr(alt, 'theme', None) or alt.themes
+            with cerrojo:
+                with (tema.enable('none') if tema.active == 'default'
+                      else contextlib.nullcontext()):
+                    spec = chart.to_dict()
             if 'orreguil' not in json.dumps(spec, ensure_ascii=False).lower():
                 return fn(chart, *args, **kwargs)
-            chart = type(chart).from_dict(_sin_borreguil_en(spec), validate=False)
+            spec = _sin_borreguil_en(spec)
         except Exception:                               # noqa: BLE001
-            pass                                        # tal cual, antes que romperla
-        return fn(chart, *args, **kwargs)
+            return fn(chart, *args, **kwargs)           # tal cual, antes que romperla
+        if vega_fn is None:
+            return fn(chart, *args, **kwargs)
+        return vega_fn(spec=spec, *args, **kwargs)
     return inner
 
 
@@ -188,7 +210,7 @@ def install(st):
     if getattr(st, '_i18n_installed', False):
         return
     if hasattr(st, 'altair_chart'):
-        st.altair_chart = _wrap_altair(st.altair_chart)
+        st.altair_chart = _wrap_altair(st.altair_chart, getattr(st, 'vega_lite_chart', None))
     if hasattr(st, 'vega_lite_chart'):
         st.vega_lite_chart = _wrap_vega(st.vega_lite_chart)
     text_fns = ['title', 'header', 'subheader', 'markdown', 'caption', 'write',

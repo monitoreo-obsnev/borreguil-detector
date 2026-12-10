@@ -182,7 +182,9 @@ def test_la_app_usa_el_descargado_antes_que_el_suyo():
     _modelo(desc / 'rf_alpes.joblib', 4)
     _modelo(desc / 'sin_radar' / 'rf_alpes_sin_radar.joblib', 5)
     _modelo(datos / 'rf_mi_zona.joblib', 6)                            # guardado por quien usa la app
-    ns = funciones_de_app({'APP_DIR': app, 'DATA_DIR': datos, 'DESCARGADOS': desc},
+    # (_RUTAS_MODELO: lo que model_path ya ha buscado en esta pasada; 10-12-2026)
+    ns = funciones_de_app({'APP_DIR': app, 'DATA_DIR': datos, 'DESCARGADOS': desc,
+                           '_RUTAS_MODELO': {}},
                           'carpetas_de_modelos', 'model_path', 'list_models',
                           '_es_modelo_real', 'modelo_sin_radar')
     assert ns['list_models']() == ['rf_sierra_nevada.joblib', 'rf_alpes.joblib',
@@ -197,7 +199,8 @@ def test_la_app_usa_el_descargado_antes_que_el_suyo():
         app / 'sin_radar' / 'rf_sierra_nevada_sin_radar.joblib'
     assert ns['modelo_sin_radar'](datos / 'rf_mi_zona.joblib') is None
     # ejecutando desde la carpeta de la app (sin carpeta de datos aparte)
-    ns = funciones_de_app({'APP_DIR': app, 'DATA_DIR': app, 'DESCARGADOS': app / mrm.CARPETA},
+    ns = funciones_de_app({'APP_DIR': app, 'DATA_DIR': app, 'DESCARGADOS': app / mrm.CARPETA,
+                           '_RUTAS_MODELO': {}},
                           'carpetas_de_modelos', 'model_path')
     assert ns['carpetas_de_modelos']() == [app / mrm.CARPETA, app]
     assert ns['model_path']('rf_sierra_nevada.joblib') == app / 'rf_sierra_nevada.joblib'

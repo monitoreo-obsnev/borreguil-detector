@@ -77,14 +77,15 @@ def test_grafica_con_y_sin_tus_puntos():
     textos = str(con)
     assert 'Tus puntos: 60' in textos and 'Mínimo: 100 puntos' in textos
     assert "replace(format(datum.value, '.2f'), '.', ',')" in textos   # coma decimal
-    assert 'AUC en el conjunto de puntos de entrenamiento' in textos
+    # el título del eje y, en dos líneas (10-12-2026: en una salía cortado)
+    assert "['AUC en el conjunto', 'de puntos de entrenamiento']" in textos
     assert 'Puntos de entrenamiento de Sierra Nevada' in textos        # la leyenda
     # el punto va sobre la curva, con el AUC de Sierra Nevada con esos puntos
     assert abs(pp.auc_en_curva(mr.CURVA_PUNTOS_SN, 60) - mr.auc_esperado(60)) < 1e-12
     assert "'auc': 0.936" in textos
     # fuera de la escala, el punto se queda en el borde
     lejos = pp.chart_curva_puntos(mr.CURVA_PUNTOS_SN, n=5000, en=True).to_dict()
-    assert 'Your points: 5000' in str(lejos) and 'AUC in set of training points' in str(lejos)
+    assert 'Your points: 5000' in str(lejos) and "['AUC in set', 'of training points']" in str(lejos)
     # por debajo de lo medido no hay AUC: abajo, sin la línea hasta el eje
     poco = pp.chart_curva_puntos(mr.CURVA_PUNTOS_SN, n=8, marcas=marcas, en=True).to_dict()
     assert 'Your points: 8 (the curve starts at 20)' in str(poco)

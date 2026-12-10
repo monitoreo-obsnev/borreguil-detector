@@ -338,6 +338,11 @@ def test_la_app_tiene_enviar_los_registros():
             at = AppTest.from_file(str(APP / 'app.py'), default_timeout=180)
             at.run()
             assert not at.exception, at.exception
+            # El de la documentación está en la Ayuda, que solo se monta cuando se mira
+            # (velocidad, 10-12-2026)
+            at.session_state['pantalla'] = 'ayuda'
+            at.run()
+            assert not at.exception, at.exception
             botones = [b for b in at.button if b.key and b.key.startswith('registros_')]
             assert {b.key for b in botones} >= {'registros_lateral', 'registros_documentacion'}
             assert all(b.label.startswith('→ Enviar los registros de este ordenador') for b in botones)

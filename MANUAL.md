@@ -1868,8 +1868,7 @@ pestañas, dice:
   la primera fila sale más alto de lo real.
 
 ### Guardar el modelo y seguir mejorándolo
-En Resultados → **Descargas**, en **Guardar el modelo reentrenado** (o **Guardar el modelo
-nuevo**, si es desde cero) escribe el nombre de tu zona y pulsa **Guardar en la app**:
+En Resultados → **Descargas**, en **Guardar modelo entrenado** escribe el nombre de tu zona y pulsa **Guardar en la app**:
 saldrá en la lista de modelos en las siguientes sesiones. **Descargar el modelo** te da
 el `.joblib` para pasárselo a otra persona.
 

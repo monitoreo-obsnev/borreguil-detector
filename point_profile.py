@@ -370,6 +370,134 @@ def nota_punto_vs_borreguiles(recs):
             'borreguiles.')
 
 
+# Qué mide cada variable, para el globo de su nombre en «Este punto frente a los pastos
+# húmedos de alta montaña verdaderos» (10-12-2026, la autora: «que al pasar el ratón por
+# encima de la variable un globo explique qué significa»). Las del óptico y el relieve
+# salen de mapeo_rf.que_mide (la tabla «Qué mide cada variable» de Hacer el mapa); aquí,
+# las que no tiene: radar, foto aérea, ortofoto infrarroja y las del píxel. Según el
+# MANUAL (sección 8) y cómo las calcula borreguil_pipeline.
+QUE_MIDE = {
+    'twi': ('índice topográfico de humedad: dónde tiende a acumularse el agua por la forma '
+            'del terreno',
+            'topographic wetness index: where water tends to collect because of the shape '
+            'of the terrain'),
+    'gndvi_early': ('clorofila de la vegetación (GNDVI) al inicio del verano',
+                    'vegetation chlorophyll (GNDVI) in early summer'),
+    'gndvi_late': ('clorofila de la vegetación (GNDVI) al fin del verano',
+                   'vegetation chlorophyll (GNDVI) in late summer'),
+    'ndvi_early_pixel': ('verdor (NDVI) de inicio de verano en el píxel de 10 m del punto; '
+                         'con él se propone si el píxel es homogéneo',
+                         'early-summer greenness (NDVI) of the 10 m pixel of the point; it is '
+                         'used to propose whether the pixel is homogeneous'),
+    'agua_pixel_vecinos': ('si el píxel de 10 m es agua o toca agua (1) o no (0)',
+                           'whether the 10 m pixel is water or touches water (1) or not (0)'),
+    'verde_estimado': ('parte del píxel de 10 m que se estima verde, de 0 a 1',
+                       'estimated green share of the 10 m pixel, from 0 to 1'),
+    's1_vv_mean': ('Radar Sentinel-1, polarización VV: media de las pasadas de verano '
+                   '(1 jun – 30 sep, 2019-2024). Sube con la humedad y la rugosidad del '
+                   'suelo; atraviesa las nubes',
+                   'Radar Sentinel-1, VV polarisation: mean of the summer passes (1 Jun – '
+                   '30 Sep, 2019-2024). It rises with soil moisture and roughness; it sees '
+                   'through clouds'),
+    's1_vh_mean': ('Radar Sentinel-1, polarización VH: media de las pasadas de verano. '
+                   'Responde sobre todo a la vegetación y a su humedad',
+                   'Radar Sentinel-1, VH polarisation: mean of the summer passes. It '
+                   'responds mostly to the vegetation and its moisture'),
+    's1_vv_sd': ('Radar Sentinel-1, polarización VV: variabilidad (desviación típica) entre '
+                 'las pasadas de verano',
+                 'Radar Sentinel-1, VV polarisation: variability (standard deviation) '
+                 'between the summer passes'),
+    's1_vh_sd': ('Radar Sentinel-1, polarización VH: variabilidad (desviación típica) entre '
+                 'las pasadas de verano',
+                 'Radar Sentinel-1, VH polarisation: variability (standard deviation) '
+                 'between the summer passes'),
+    's1_ratio_mean': ('diferencia entre las dos polarizaciones del radar (VV menos VH, en '
+                      'dB), media del verano: separa el suelo húmedo de la vegetación',
+                      'difference between the two radar polarisations (VV minus VH, in '
+                      'dB), summer mean: it separates wet soil from vegetation'),
+    'frac_bgreen': ('parte de verde brillante en el centro de la foto aérea',
+                    'share of bright green in the centre of the aerial photo'),
+    'exg_mean': ('exceso de verde (2 × verde − rojo − azul) medio en el centro de la foto '
+                 'aérea',
+                 'mean excess green (2 × green − red − blue) in the centre of the aerial '
+                 'photo'),
+    'glcm_homog': ('homogeneidad de la textura de la foto aérea: alta si es lisa y uniforme',
+                   'homogeneity of the texture of the aerial photo: high if it is smooth '
+                   'and even'),
+    'glcm_contrast': ('contraste de la textura de la foto aérea: alto si hay cambios bruscos '
+                      'de tono, como roca y piedras',
+                      'contrast of the texture of the aerial photo: high if there are sharp '
+                      'changes of tone, such as rock and stones'),
+    'edge_density': ('cuántos bordes marcados hay en el centro de la foto aérea',
+                     'how many sharp edges there are in the centre of the aerial photo'),
+    'laplacian_var': ('nitidez de la foto aérea: cuánto detalle fino tiene',
+                      'sharpness of the aerial photo: how much fine detail it has'),
+    'vegcontrast': ('cuánto más verde es el centro de la foto aérea que lo de alrededor',
+                    'how much greener the centre of the aerial photo is than its '
+                    'surroundings'),
+    'surr_rock': ('parte de roca alrededor del centro de la foto aérea',
+                  'share of rock around the centre of the aerial photo'),
+    'granul_5': ('qué parte de lo verde forma manchas anchas y no salpicadas',
+                 'how much of the green forms wide patches rather than scattered specks'),
+    'largest_frac': ('qué parte de lo verde está en la mancha más grande',
+                     'how much of the green is in the largest patch'),
+    'matorral_score': ('cuánto se parece lo verde a un matorral: muchas manchas pequeñas y '
+                       'dispersas (de 0 a 100)',
+                       'how much the green looks like scrub: many small, scattered patches '
+                       '(0 to 100)'),
+    'n_components': ('número de manchas verdes separadas en la foto aérea',
+                     'number of separate green patches in the aerial photo'),
+    'cir_ndvi_mean': ('verdor (NDVI) a 25 cm de la ortofoto infrarroja en los 25 m centrales '
+                      'del punto: la mediana',
+                      'greenness (NDVI) at 25 cm from the infrared orthophoto in the central '
+                      '25 m of the point: the median'),
+    'cir_ndvi_p90': ('verdor (NDVI) a 25 cm de la ortofoto infrarroja en los 25 m centrales '
+                     'del punto: el percentil 90 (lo más verde)',
+                     'greenness (NDVI) at 25 cm from the infrared orthophoto in the central '
+                     '25 m of the point: the 90th percentile (the greenest part)'),
+    'cir_ndvi_sd': ('verdor (NDVI) a 25 cm de la ortofoto infrarroja en los 25 m centrales '
+                    'del punto: la variabilidad (desviación típica)',
+                    'greenness (NDVI) at 25 cm from the infrared orthophoto in the central '
+                    '25 m of the point: the variability (standard deviation)'),
+    'cir_vegfrac': ('parte con vegetación (NDVI mayor de 0,180) en los 25 m centrales de la '
+                    'ortofoto infrarroja',
+                    'share with vegetation (NDVI above 0.180) in the central 25 m of the '
+                    'infrared orthophoto'),
+    'cir_nir_mean': ('infrarrojo cercano de la ortofoto infrarroja en los 25 m centrales del '
+                     'punto (la mediana): sube con la vegetación viva',
+                     'near infrared of the infrared orthophoto in the central 25 m of the '
+                     'point (the median): it rises with living vegetation'),
+    'cir_ndvi_contrast': ('contraste del verdor a 25 cm: el del centro menos el del anillo de '
+                          'alrededor. Alto si hay un borde nítido entre la mancha verde y la '
+                          'roca',
+                          'greenness contrast at 25 cm: the centre minus the ring around it. '
+                          'High if there is a sharp edge between the green patch and the '
+                          'rock'),
+}
+
+
+def que_mide(f, en=None):
+    """Qué mide la variable `f`, en una frase que empieza en mayúscula, para el globo de
+    su nombre. Las fechas, como en los nombres de la app (25 jul y 30 sep, no los 24 jul
+    y 29 sep de Earth Engine, que no cuenta el último día). '' si no se sabe."""
+    en = i18n.get_lang() == 'en' if en is None else en
+    if f in QUE_MIDE:
+        t = QUE_MIDE[f][1 if en else 0]
+    else:
+        try:
+            import mapeo_rf as _mr            # aquí: mapeo_rf importa el pipeline
+            t = _mr.que_mide(f, en) or ''
+        except Exception:                     # noqa: BLE001
+            t = ''
+        if t == f:
+            t = ''
+        for a, b in (('24 jul', '25 jul'), ('29 sep', '30 sep'), ('24 Jul', '25 Jul'),
+                     ('29 Sep', '30 Sep')):
+            t = t.replace(a, b)
+    t = t.strip()
+    return (t[:1].upper() + t[1:] + ('' if t.endswith('.') else '.')) if t else ''
+
+
 def html_punto_vs_borreguiles(recs, n_si='?'):
     """La gráfica del punto en HTML, como en la demo (Revisar.dc.html): una fila por
     variable (su nombre, la pista de 0 a 100 con la franja 25–75, la raya del 50 y el
@@ -405,10 +533,16 @@ def html_punto_vs_borreguiles(recs, n_si='?'):
                        f'- 7px);width:14px;height:14px;border-radius:50%;background:{col};'
                        'border:2px solid #221F20;box-sizing:border-box"></span>')
         pos = '—' if r.get('pct') is None else f'{r["pct"]:.0f}'
+        # el nombre, con un globo que dice qué mide (10-12-2026): estilo en app.py,
+        # .var-globo, como los de las «?»
+        _que = que_mide(r.get('feat'))
+        _nombre = (f'<span class="var-globo" tabindex="0">{_esc(r["label"])}'
+                   f'<span class="globo">{_esc(_que)}</span></span>' if _que
+                   else _esc(r['label']))
         filas.append(
             '<div style="display:flex;align-items:center;gap:10px">'
             '<span style="width:250px;max-width:42%;flex:none;font-size:12.5px;'
-            f'line-height:1.3;color:#ECEFF1">{_esc(r["label"])}</span>'
+            f'line-height:1.3;color:#ECEFF1">{_nombre}</span>'
             '<div style="flex:1;height:18px;position:relative;min-width:80px">'
             '<div style="position:absolute;left:0;right:0;top:8px;height:2px;'
             'background:#494245"></div>'
@@ -504,6 +638,7 @@ def auc_en_curva(curva, n):
 # El título del eje y de la curva de Sierra Nevada (30-11-2026, la autora: «en vez de que
 # ponga AUC in new areas, poner AUC in set of training points», con un aviso de cómo se
 # midió, que pone la app junto a la gráfica).
+ALTO_CURVA = 300                 # alto del dibujo de chart_curva_puntos, sin la leyenda
 TITULO_AUC_SN = ('AUC en el conjunto de puntos de entrenamiento', 'AUC in set of training points')
 
 
@@ -527,8 +662,9 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
     n_todos = int(df['n'].iloc[-1])
     xmin, xmax = 15, int(df['n'].max() * 1.15)
     escala_x = alt.Scale(type='log', domain=[xmin, xmax], nice=False)
-    titulo_x = ('Reviewed points the model learns from (log scale)' if en else
-                'Puntos revisados con los que aprende el modelo (escala logarítmica)')
+    # en dos líneas: en una columna estrecha (la de la Ayuda) se cortaba por la derecha
+    titulo_x = (['Reviewed points the model learns from', '(log scale)'] if en else
+                ['Puntos revisados con los que aprende el modelo', '(escala logarítmica)'])
     eje_x = alt.Axis(values=[20, 30, 50, 100, 250, 500, n_todos], format='d', grid=False)
     n_tu = int(n) if n else None
     auc_tu = auc_en_curva(curva, n_tu) if n_tu else None
@@ -541,6 +677,10 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
     # curva queda aplastada arriba.
     escala = alt.Scale(domain=[lo, hi], zero=False, clamp=True)
     titulo_y = TITULO_AUC_SN[1 if en else 0]
+    # En dos líneas: en una no cabía a lo alto y salía cortado («…de entrena», 10-12-2026)
+    _p = titulo_y.split(' ')
+    _m = (len(_p) + 1) // 2
+    titulo_y = [' '.join(_p[:_m]), ' '.join(_p[_m:])] if len(_p) > 3 else titulo_y
     eje_y = alt.Axis(labelExpr="format(datum.value, '.2f')" if en else
                      "replace(format(datum.value, '.2f'), '.', ',')", tickCount=6)
 
@@ -561,9 +701,14 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
                f'Sierra Nevada: con los {n_todos} puntos')
     l_tu = 'Your points' if en else 'Tus puntos'
 
-    def _leyenda(**kw):
-        return alt.Legend(title=None, orient='bottom', direction='horizontal',
-                          labelLimit=420, labelFontSize=11.5, **kw)
+    # Cada texto de la leyenda, en dos líneas (lo de antes de «:» y lo de después), y las
+    # entradas en dos filas: la franja y «Tus puntos» encima de la gráfica, las líneas
+    # debajo. En una sola fila se salían por la derecha en una columna estrecha, como la de
+    # la Ayuda (10-12-2026, la autora: «en la gráfica no se ve nada»).
+    def _leyenda(orient='bottom', **kw):
+        return alt.Legend(title=None, orient=orient, direction='horizontal',
+                          labelLimit=420, labelFontSize=11.5,
+                          labelExpr="split(datum.label, ': ')", **kw)
 
     def _una(campo, texto, rango):
         return alt.Scale(domain=[texto], range=[rango])
@@ -579,7 +724,7 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
     capas = [base.mark_area(opacity=0.15).encode(
                  x=_x('n'), y=_y('p10'), y2='p90:Q',
                  fill=alt.Fill('l_franja:N', scale=_una('f', l_franja, COL_PT),
-                               legend=_leyenda(symbolType='square', symbolOpacity=0.35,
+                               legend=_leyenda('top', symbolType='square', symbolOpacity=0.35,
                                                symbolStrokeWidth=0))),
              base.mark_line(strokeWidth=2).encode(
                  x=_x('n'), y=_y('auc'),
@@ -633,7 +778,7 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
                                               stroke='white', strokeWidth=2).encode(
             x=_x('n'), y=_y('auc'), tooltip=tip_tu,
             color=alt.Color('l_tu:N', scale=_una('u', l_tu, COL_OUT),
-                            legend=_leyenda(symbolType='circle'))))
+                            legend=_leyenda('top', symbolType='circle'))))
         # La flecha y el rótulo, encima del punto (o debajo, si está muy arriba)
         arriba = (yv - lo) / max(hi - lo, 1e-9) < 0.62
         alinea = 'left' if nv < 25 else 'right' if nv > 420 else 'center'
@@ -644,7 +789,7 @@ def chart_curva_puntos(curva, n=None, marcas=(), en=None):
         capas.append(alt.Chart(dn).mark_text(
             align=alinea, dx=dx, dy=-33 if arriba else 33, fontSize=12,
             fontWeight='bold', color=COL_OUT).encode(x=_x('n'), y=_y('auc'), text='txt:N'))
-    return alt.layer(*capas).properties(height=300)
+    return alt.layer(*capas).properties(height=ALTO_CURVA)
 
 
 def chart_curva_propia(cifras, en=None):

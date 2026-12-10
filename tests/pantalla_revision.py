@@ -745,13 +745,21 @@ def guion(lang):
               'ausencias, con el mínimo, lo recomendado y lo que falta; la frase dice que '
               '100 = 33 + 67', str(cuentas.values.tolist())
               if cuentas is not None else 'no está')
-    comprobar(hay(at, T('¿Cuántos puntos necesito para el mapa?',
-                        'How many points do I need for the map?'))
+    # (la Documentación está en la Ayuda, que solo se monta cuando se mira (velocidad,
+    # 10-12-2026): se va a ella y, al acabar, se vuelve a la de antes)
+    _pant = at.session_state['pantalla']
+    at.session_state['pantalla'] = 'ayuda'
+    at.run()
+    comprobar(hay(at, T('Cuántos puntos hacen falta para el mapa',
+                        'How many points the map needs'))
               and hay(at, T('Mínimo: unos 100 puntos revisados, con unos 33 borreguiles y '
                             '67 ausencias',
                             'Minimum: about 100 reviewed points, with about 33 '
                             'alpine wet meadows and 67 absences')),
               'la Documentación explica cuántos puntos hacen falta')
+    at.session_state['pantalla'] = _pant
+    at.run()
+    sincroniza(at)
     comprobar(hay(at, T('Sugerir un cambio o informar de un error',
                         'Suggest a change or report an error'))
               and hay(at, 'github.com/monitoreo-obsnev/borreguil-detector/issues/new/choose?version=')

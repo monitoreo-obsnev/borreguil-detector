@@ -420,8 +420,7 @@ El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
    hacer un modelo nuevo solo con mis puntos (desde cero)**, con las variables del
    modelo elegido. Desde entonces, cada punto verificado o añadido lo vuelve a entrenar
    al momento. El acierto en tus puntos se mide por zonas.
-5. Guárdalo en Resultados → **Descargas** → **Guardar el modelo reentrenado** (o
-   **nuevo**): «Guardar en la app» o «Descargar el modelo». Guarda también tus puntos:
+5. Guárdalo en Resultados → **Descargas** → **Guardar modelo entrenado**: «Guardar en la app» o «Descargar el modelo». Guarda también tus puntos:
    si otro día lo eliges y lo vuelves a reentrenar, se suman a los nuevos.
 
 ### Hacer el mapa de pastos húmedos de alta montaña

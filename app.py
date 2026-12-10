@@ -131,13 +131,34 @@ def carpetas_de_modelos():
     return ([DATA_DIR] if propia else []) + [DESCARGADOS, APP_DIR]
 
 
+# Velocidad (10-12-2026): la app pregunta por las mismas rutas de modelos cientos de
+# veces en cada clic (el desplegable, sus números por AUC, las pantallas), y cada vez
+# miraba las tres carpetas en el disco. Ahora lo mira una vez por pasada: este
+# diccionario se crea de nuevo en cada pasada, porque Streamlit vuelve a ejecutar el
+# guion entero, y se vacía cuando llegan modelos de GitHub. Guardar un modelo vuelve a
+# ejecutar la app (st.rerun), así que el nuevo aparece en la pasada siguiente.
+_RUTAS_MODELO = {}
+_NUMEROS_MODELOS = []
+
+
+def _olvidar_modelos():
+    _RUTAS_MODELO.clear()
+    _NUMEROS_MODELOS.clear()
+
+
 def model_path(name):
     """Ruta de un modelo por nombre, en el orden de carpetas_de_modelos()."""
+    p = _RUTAS_MODELO.get(name)
+    if p is not None:
+        return p
     for d in carpetas_de_modelos():
         p = d / name
         if p.exists():
-            return p
-    return APP_DIR / name
+            break
+    else:
+        p = APP_DIR / name
+    _RUTAS_MODELO[name] = p
+    return p
 
 
 def modelo_sin_radar(ruta):
@@ -679,19 +700,20 @@ def mostrar_sugerencias(donde='lateral'):
     # aparezca»).
 
 
-def render_docs(con_sugerencias=True):
-    """Pestaña de documentación y recomendaciones (cuerpo ancho, no el sidebar)."""
-    st.markdown('## 📖 Documentación y recomendaciones')
+def _docs_intro():
+    """Qué hace la app por dentro (antes, el principio de «Documentación y recomendaciones»)."""
     st.markdown(
         'Esta herramienta identifica **borreguiles** (cervunales higroturbosos / '
         '*mountain wet meadows*) combinando teledetección multi-fuente con un '
         'clasificador Random Forest, validado de forma **honesta** (GroupKFold por '
         'cuenca: entrena en unas cuencas y evalúa en otras nunca vistas).')
 
+
+def _docs_modelos():
+    """Qué modelo elegir: los seis modelos, su tabla y las recomendaciones."""
     # ---- 1. Estrategia de modelos -------------------------------------------
     # (30-11-2026, paso 6) Los seis modelos de la lista, con la misma tabla que «Comparar
     # los modelos y cuál usar», en vez de «General» y «Con infrarrojo».
-    st.markdown(i18n.pick('### 🧭 ¿Qué modelo elegir?', '### 🧭 Which model to choose?'))
     st.markdown(i18n.pick(
         'La app trae **seis modelos**, numerados de mayor a menor AUC (Modelo 1…6). Todos '
         'usan el relieve, el Óptico Sentinel-2 y la foto aérea de cada punto; cambian en tres '
@@ -714,7 +736,21 @@ def render_docs(con_sugerencias=True):
             '100 puntos de Sierra Nevada y Earth Engine.',
             'AUC measured in Sierra Nevada with validation by basins (it trains on some '
             'basins and evaluates on others never seen): elsewhere it may differ. Time measured '
-            'with 100 Sierra Nevada points and Earth Engine.'))
+            'with 100 Sierra Nevada points and Earth Engine.'),
+            help=ayuda('ayuda_auc', 
+                'El AUC mide la capacidad del modelo para distinguir la presencia de pasto '
+                'húmedo de alta montaña de su ausencia: 0,5 equivale a una clasificación '
+                'aleatoria y 1 indica una discriminación perfecta. Se ha calculado en zonas '
+                'no utilizadas durante el entrenamiento. «Sin radar» indica el rendimiento '
+                'cuando no se dispone de datos de Sentinel-1 (por ejemplo, con Microsoft '
+                'Planetary Computer). En ese caso, la aplicación utiliza automáticamente una '
+                'versión del modelo sin radar.',
+                "AUC measures the model's ability to discriminate between alpine wet meadow "
+                'presence and absence: 0.5 corresponds to random discrimination and 1 '
+                'indicates perfect discrimination. It was calculated in areas not used for '
+                'training. “Without radar” indicates performance when Sentinel-1 data are '
+                'unavailable (e.g. with Microsoft Planetary Computer). In this case, the app '
+                'automatically uses a model version without radar.'))
         st.markdown(texto_recomendacion())
     _n_l = (_nombre_numerado if all(c in modelos_de_la_lista()
                                     for c in ('esri_ir_sr', 'esri_sr'))
@@ -745,43 +781,12 @@ def render_docs(con_sugerencias=True):
         '- When it opens, the app fetches new or updated models from GitHub; the last '
         'line of "This installation", in Help, says whether they are up to date.'))
 
-    # ---- 2. Cobertura geográfica del CIR ------------------------------------
-    st.markdown(i18n.pick('### 🗺️ Cobertura de la ortofoto infrarroja (modelos con infrarrojo, gratis)',
-                           '### 🗺️ Coverage of the infrared orthophoto (models with infrared, free)'))
-    c1, c2 = st.columns(2)
-    with c1:
-        st.success(
-            '**✅ Con WMS infrarrojo (0,25 m)**\n\n'
-            '- **Andalucía** → Sierra Nevada\n'
-            '- **Cataluña** → Aigüestortes, Pirineos\n'
-            '- **Canarias** → Teide, Garajonay, Caldera de Taburiente\n'
-            '- **Portugal** → Peneda-Gerês, Serra da Estrela (DGT 2018; con precaución)')
-    with c2:
-        st.warning(i18n.pick(
-            '**❌ Sin WMS infrarrojo** (usa un modelo sin infrarrojo)\n\n'
-            '- **Aragón** → Ordesa y Monte Perdido\n'
-            '- **Cantabria / Castilla y León** → Picos de Europa\n'
-            '- **Madrid / CyL** → Sierra de Guadarrama\n'
-            '- **Italia** → Gran Paradiso, Abruzzo, Maiella\n'
-            '- **Marruecos** → Toubkal, Alto Atlas Oriental',
-            '**❌ Without infrared WMS** (use a model without infrared)\n\n'
-            '- **Aragón** → Ordesa y Monte Perdido\n'
-            '- **Cantabria / Castile-León** → Picos de Europa\n'
-            '- **Madrid / Castile-León** → Sierra de Guadarrama\n'
-            '- **Italy** → Gran Paradiso, Abruzzo, Maiella\n'
-            '- **Morocco** → Toubkal, Haut Atlas Oriental'))
-    st.caption(
-        'El IGN tiene PNOA Falso Color Infrarrojo a 0,25 m para **toda España**, pero solo '
-        'como descarga COG por hojas MTN25 (sin WMS) → conectarlo cubriría también Ordesa, '
-        'Picos y Guadarrama. Los modelos con infrarrojo se calibraron con Andalucía; en otras CCAA las '
-        'variables IR son comparables pero no idénticas → para máxima precisión, entrena '
-        'con verdad-terreno local.')
 
+def _docs_fuentes():
+    """Fuentes de datos y variables de cada modelo."""
     # ---- 4. Fuentes de datos y variables ------------------------------------
     # Qué variables usa cada modelo, con radar y sin él, leídas de los propios modelos
     # (la autora, 27-11-2026: «poner en data source los detalles de modelos y variables»).
-    st.markdown(i18n.pick('### 🛰️ Fuentes de datos y variables de cada modelo',
-                          '### 🛰️ Data sources and variables of each model'))
     _nombre_f = {
         'img': i18n.pick('Imagen aérea (ESRI o PNOA)', 'Aerial image (ESRI or PNOA)'),
         'topo': i18n.pick('Relieve (Copernicus DEM 30 m)', 'Terrain (Copernicus DEM 30 m)'),
@@ -849,26 +854,28 @@ def render_docs(con_sugerencias=True):
         'sharp edge of the alpine wet meadow against the rock, which the Optical Sentinel-2 '
         '(10 m) averages out and loses.'))
     if _cols_m:
-        with st.expander(i18n.pick('Ver las variables de cada fuente',
-                                   'See the variables of each source')):
-            _todas = []
-            for _, _v in _cols_m:
-                _todas += [f for f in _v if f not in _todas]
-            _solo = {'s1': i18n.pick(' · no están en las versiones sin radar',
-                                     ' · not in the versions without radar'),
-                     'cir': i18n.pick(' · solo en los modelos con infrarrojo',
-                                      ' · only in the models with infrared')}
-            st.markdown('\n'.join(
-                f'- **{_nombre_f[c]}** ({len(_vs)}{_solo.get(c, "")}): '
-                + ', '.join(pp.etiqueta(f) for f in _vs)
-                for c in FUENTES_VARIABLES
-                for _vs in [[f for f in _todas if fuente_de_variable(f) == c]] if _vs))
+        st.markdown('**' + i18n.pick('Las variables de cada fuente',
+                                     'The variables of each source') + '**')
+        _todas = []
+        for _, _v in _cols_m:
+            _todas += [f for f in _v if f not in _todas]
+        _solo = {'s1': i18n.pick(' · no están en las versiones sin radar',
+                                 ' · not in the versions without radar'),
+                 'cir': i18n.pick(' · solo en los modelos con infrarrojo',
+                                  ' · only in the models with infrared')}
+        st.markdown('\n'.join(
+            f'- **{_nombre_f[c]}** ({len(_vs)}{_solo.get(c, "")}): '
+            + ', '.join(pp.etiqueta(f) for f in _vs)
+            for c in FUENTES_VARIABLES
+            for _vs in [[f for f in _todas if fuente_de_variable(f) == c]] if _vs))
 
+
+def _docs_importancia():
+    """Qué variables pesan más y cómo leer las gráficas."""
     # ---- 4b. Importancia de variables y lectura jerárquica ------------------
-    st.markdown('### 🔑 Qué variables pesan más y cómo leer las gráficas')
     st.markdown(i18n.pick(
         'El modelo es un **Random Forest**: cada variable recibe una **importancia** '
-        '(0–100 %) según cuánto ayuda a separar *borreguil* de *no-borreguil*. Muchas '
+        '(0–100 %) según cuánto ayuda a separar el *pasto húmedo de alta montaña* de *lo que no lo es*. Muchas '
         'variables son casi iguales (por ejemplo, 13 índices de verdor de Sentinel-2 con '
         'correlación de 0,89 o más), así que el modelo usa **una sola de cada grupo**: '
         'si usara todas, se repartiría el peso entre ellas y cada una parecería poco '
@@ -918,10 +925,11 @@ def render_docs(con_sugerencias=True):
             'This model does not carry the weight of its variables, so the ranking cannot '
             'be shown.'))
 
+
+def _docs_cuantos_puntos():
+    """Cuántos puntos revisados hacen falta para el mapa (curva de Sierra Nevada)."""
     # ---- 4c. Cuántos puntos hacen falta (curva de Sierra Nevada, 24-11) ------
     import mapeo_rf as mr      # aquí, como en «Mapa Modelo RF»: la app lo carga tarde
-    st.markdown(i18n.pick('### 📏 ¿Cuántos puntos necesito para el mapa?',
-                          '### 📏 How many points do I need for the map?'))
     (_mn, _mb), (_rn, _rb) = mr.MINIMO_PUNTOS, mr.RECOMENDADO_PUNTOS
     _ma, _ra = mr.MINIMO_AUSENCIAS, mr.RECOMENDADO_AUSENCIAS
     _todos = mr.CURVA_PUNTOS_SN[-1]
@@ -999,13 +1007,17 @@ def render_docs(con_sugerencias=True):
         'points. Same procedure as the app with "Remove correlated variables: With '
         'VIF" (threshold 10), Random Forest and spatial validation.'))
 
+
+def _docs_flujo():
+    """Cómo se usa la app, paso a paso."""
+    import mapeo_rf as mr      # aquí, como en «Mapa Modelo RF»: la app lo carga tarde
+    _mn, _mb = mr.MINIMO_PUNTOS
     # ---- 5. Cómo usar la app ------------------------------------------------
-    st.markdown('### ▶️ Flujo de trabajo')
     st.markdown(i18n.pick(
         '1. **Tus puntos**: súbelos o deja que la app los genere al azar en el área '
         '(vector, WDPA ID o nombre).\n'
         '2. Elige la **fuente de datos** (Earth Engine: más rápido y con radar; Planetary '
-        'Computer: sin cuenta y sin radar), el **modelo** según la tabla de arriba y la '
+        'Computer: sin cuenta y sin radar), el **modelo** (ver «Qué modelo elegir», más abajo) y la '
         '**fuente de imágenes** (PNOA en España, ESRI fuera).\n'
         '3. Pulsa **Analizar** (en «1 · Analizar»). La app descarga cada fuente, extrae las '
         'variables y predice con el **modelo de partida**. Si tus puntos traen '
@@ -1024,7 +1036,7 @@ def render_docs(con_sugerencias=True):
         '1. **Your points**: upload them or let the app generate them at random in the '
         'area (vector, WDPA ID or name).\n'
         '2. Choose the **data source** (Earth Engine: faster and with radar; Planetary '
-        'Computer: no account and no radar), the **model** according to the table above '
+        'Computer: no account and no radar), the **model** (see "Which model to choose", below) '
         'and the **image source** (PNOA in Spain, ESRI elsewhere).\n'
         '3. Click **Analyse** (in "1 · Analyse"). The app downloads each source, extracts the variables '
         'and predicts with the **starting model**. If your points carry field labels, '
@@ -1040,11 +1052,6 @@ def render_docs(con_sugerencias=True):
         f'6. Under **3 · Make the map**, with your reviewed points (at least {_mn}, '
         f'with {_mb} alpine wet meadows), train and validate a model for your area and make '
         'the 10 m alpine wet meadow map. It needs Earth Engine.'))
-
-    # ---- 6. Manual y sugerencias --------------------------------------------
-    if con_sugerencias:
-        st.markdown(i18n.pick('### 💬 Manual y sugerencias', '### 💬 Manual and suggestions'))
-        mostrar_sugerencias('documentacion')
 
 
 # ---- Qué modelo ha dado la probabilidad y cuánto acierta con los puntos de campo ----
@@ -2781,7 +2788,7 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
   white-space:normal !important}
 .st-key-ir_inicio button p{white-space:nowrap}
 /* Ayuda, como en la demo. */
-.ayuda-tarjetas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ayuda-tarjetas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:760px){.ayuda-tarjetas{grid-template-columns:1fr}}
 .ayuda-tarjeta{text-decoration:none;background:#2E2A2B;border:1px solid #403A3C;
   border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px;color:#ECEFF1}
@@ -2812,6 +2819,14 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
   padding:10px 12px;font-size:13px;font-weight:400;line-height:1.5;color:#ECEFF1;
   text-align:left;white-space:normal;cursor:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .q-html:hover .globo,.q-html:focus .globo,.q-html:focus-within .globo{display:block}
+.var-globo{position:relative;cursor:help;outline:none;
+  text-decoration:underline dotted #6E6668;text-underline-offset:3px}
+.var-globo:hover,.var-globo:focus{text-decoration-color:#7CC496}
+.var-globo .globo{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:50;
+  width:24em;max-width:70vw;background:#282526;border:1px solid #3E6B4F;border-radius:8px;
+  padding:10px 12px;font-size:13px;font-weight:400;line-height:1.5;color:#ECEFF1;
+  text-align:left;white-space:normal;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.var-globo:hover .globo,.var-globo:focus .globo{display:block}
 .ayuda-inst{gap:8px}
 .ayuda-inst .nota{font-size:13px;color:#AEB6BE}
 .ayuda-sug .enlace{display:block;border:1px solid #60575A;background:#393335;
@@ -2819,6 +2834,16 @@ div.inicio a.obsnev:hover{color:#A3D9B5}
 .ayuda-sug .enlace:hover{border-color:#7CC496}
 .ayuda-sug .enlace span{font-size:13px;color:#AEB6BE}
 .ayuda-aviso{font-size:12px;color:#F5B83D}
+.st-key-rev_punto_oculto{display:none}
+.rev-cerrado{background:#2E2A2B;border:1px solid #403A3C;border-radius:12px;
+padding:14px 16px;color:#CDD3D9;font-size:14px}
+.st-key-rev_desel_mapa{height:0;overflow:visible;position:relative;z-index:20;
+margin-bottom:-1rem}
+.st-key-rev_desel_mapa .stButton{position:absolute;top:24px;left:62px;width:max-content}
+.st-key-rev_desel_mapa button{background:#282526F2;border:1px solid #524A4D;color:#ECEFF1;
+border-radius:10px;min-height:0;padding:4px 12px;box-shadow:0 4px 12px rgba(0,0,0,.35);
+white-space:nowrap;width:auto}
+.st-key-rev_desel_mapa button:hover{border-color:#7CC496;color:#FFFFFF}
 .st-key-tarjeta_ayuda_sugerir,.st-key-tarjeta_ayuda_instalacion{background:#2E2A2B;
   border:1px solid #403A3C;border-radius:16px;padding:20px;height:100%}
 .st-key-registros_documentacion button{display:block;width:100%;text-align:left;
@@ -2927,6 +2952,7 @@ if st.session_state.pop('_abrir_registros', False):
 # --- Modelos nuevos de GitHub ------------------------------------------------
 # Una vez por arranque (antes del desplegable de modelos, para que ya salgan en él).
 _modelos_gh = modelos_de_github()
+_olvidar_modelos()          # por si acaban de llegar modelos de GitHub
 if _modelos_gh.get('estado') == 'descargados' and not st.session_state.get('_aviso_gh'):
     st.session_state['_aviso_gh'] = True
     st.toast(i18n.pick('⬇️ Modelos nuevos de GitHub: ', '⬇️ New models from GitHub: ')
@@ -3394,8 +3420,12 @@ def _auc_de_lista(clave):
 
 
 def numeros_de_modelos():
-    """{clave: número} de los modelos de la lista que hay, por AUC (Modelo 1, 2…)."""
-    return bp.numerar_modelos({c: _auc_de_lista(c) for c in modelos_de_la_lista()})
+    """{clave: número} de los modelos de la lista que hay, por AUC (Modelo 1, 2…). Se
+    calcula una vez por pasada (_NUMEROS_MODELOS); cada vez se da una copia."""
+    if not _NUMEROS_MODELOS:
+        _NUMEROS_MODELOS.append(
+            bp.numerar_modelos({c: _auc_de_lista(c) for c in modelos_de_la_lista()}))
+    return dict(_NUMEROS_MODELOS[0])
 
 
 def opciones_de_modelos():
@@ -4846,7 +4876,7 @@ def _puntos_vista(partes):
 SIERRA_NEVADA_CAJA = (-3.55, 36.95, -2.85, 37.20)      # oeste, sur, este, norte
 
 
-def capas_oscuras(fm, abiertas=True, nota_id=None, nota_capa=None):
+def capas_oscuras(fm, abiertas=False, nota_id=None, nota_capa=None):
     """El control de capas como el panel «Capas» de la demo (Revisar.dc.html): en
     oscuro, con su título («▾ Capas», que pliega y despliega la lista) y los dos
     grupos, FONDO (las capas de fondo) y ENCIMA (las que se encienden encima); los
@@ -4854,7 +4884,8 @@ def capas_oscuras(fm, abiertas=True, nota_id=None, nota_capa=None):
     zoom, oscuros. Se llama después de añadir el folium.LayerControl(collapsed=False).
     `nota_id`/`nota_capa`: un elemento del mapa que se ve solo mientras esté
     encendida la capa cuyo nombre contiene `nota_capa` (la parte de los ríos en la
-    leyenda del mapa de 2 · Revisar)."""
+    leyenda del mapa de 2 · Revisar). La lista sale plegada: se abre pulsando en
+    «▸ Capas» (10-12-2026, la autora: «que por defecto las capas estén plegadas»)."""
     import json as _json
     from branca.element import MacroElement
     from jinja2 import Template
@@ -5203,12 +5234,34 @@ def parar_ejecucion():
 
 
 def render_ayuda():
-    """La pantalla Ayuda, como en la demo: el manual, los primeros pasos y los puntos de
-    campo; qué modelo elegir según tu zona; sugerir un cambio o informar de un error; esta
-    instalación; y debajo, la documentación completa (antes, su pestaña)."""
+    """La pantalla Ayuda (la autora, 10-12-2026: «la ayuda está fatal, super desordenada»;
+    después, «pon al principio manual y sugerir un cambio, luego lo demás»): un índice; el
+    manual; sugerir un cambio o informar de un error, con esta instalación; cómo se usa; cómo
+    preparar tus puntos; qué modelo elegir; cuántos puntos hacen falta para el mapa; y para
+    saber más (en desplegables). Antes, los modelos salían dos veces (una de ellas, una tabla
+    vieja de dos modelos), cómo preparar los puntos tres, y lo básico iba al final. La
+    cobertura de la ortofoto infrarroja se quitó («esto quítalo»)."""
     import html as _html
     e = enlaces_sugerencias()
+    _secc = [('ayuda-manual', i18n.pick('Manual', 'Manual')),
+             # Con su sitio en el índice y el mismo tamaño que las demás secciones (la
+             # autora, 27-11-2026, lo quiso grande, «igual que help»; 10-12: «reordénala»)
+             ('ayuda-sugerir', i18n.pick('Sugerir un cambio o informar de un error',
+                                         'Suggest a change or report an error')),
+             ('ayuda-uso', i18n.pick('Cómo se usa', 'How to use it')),
+             ('ayuda-puntos', i18n.pick('Cómo preparar tus puntos', 'How to prepare your points')),
+             ('ayuda-modelo', i18n.pick('Qué modelo elegir', 'Which model to choose')),
+             ('ayuda-cuantos', i18n.pick('Cuántos puntos hacen falta para el mapa',
+                                         'How many points the map needs')),
+             ('ayuda-mas', i18n.pick('Para saber más', 'Further details'))]
+
+    def _titulo(ancla):
+        st.subheader(dict(_secc)[ancla], anchor=ancla)
+
     st.title(i18n.pick('Ayuda', 'Help'))
+    st.markdown(' · '.join(f'[{t}](#{a})' for a, t in _secc))
+
+    _titulo('ayuda-manual')
     _tarjetas = [
         (i18n.pick('Manual (wiki)', 'Manual (wiki)'),
          i18n.pick('Cada opción explicada, en español e inglés.',
@@ -5216,76 +5269,13 @@ def render_ayuda():
         (i18n.pick('Primeros pasos', 'Getting started'),
          i18n.pick('Instalar, abrir y hacer la primera prueba.',
                    'Install, open and run the first test.'),
-         WIKI_URL + i18n.pick('/Primeros-pasos', '/Getting-started')),
-        (i18n.pick('Cómo preparar tus puntos', 'How to prepare your points'),
-         i18n.pick('La plantilla, las columnas y por qué incluir ausencias.',
-                   'The template, the columns and why to include absences.'),
-         WIKI_URL + i18n.pick('/Puntos-de-campo', '/Field-points'))]
+         WIKI_URL + i18n.pick('/Primeros-pasos', '/Getting-started'))]
     st.html('<div class="ayuda-tarjetas">' + ''.join(
         f'<a class="ayuda-tarjeta" href="{_html.escape(u)}" target="_blank">'
         f'<span class="t">{_html.escape(ti)}</span><span class="d">{_html.escape(tx)}</span>'
         '</a>' for ti, tx, u in _tarjetas) + '</div>')
 
-    # Qué modelo elegir según tu zona: el resumen; el detalle, en la documentación de abajo.
-    # Columnas (la autora, 27-11-2026, en inglés): Model · Variables · AUC (performance),
-    # con su «?» · Trained in · Usable in. Cada modelo, en dos líneas: con radar y sin radar
-    # (la versión sin radar tiene 5 variables menos, las del radar; la autora: «el número
-    # de variables cambiará con o sin radar»). Comprobado en los modelos el 27-11-2026.
-    _entrenado = i18n.pick('Sierra Nevada (España)', 'Sierra Nevada (Spain)')
-    _modelos_tabla = [
-        (i18n.pick('General', 'General'), (27, 0.847), (22, 0.833),
-         i18n.pick('En cualquier sitio', 'Anywhere')),
-        (i18n.pick('Con infrarrojo', 'With infrared'), (32, 0.945), (27, 0.937),
-         i18n.pick('Andalucía, Cataluña, Canarias y, con precaución, Portugal',
-                   'Andalusia, Catalonia, the Canary Islands and, with caution, Portugal'))]
-    _con_r, _sin_r = i18n.pick('Con radar', 'With radar'), i18n.pick('Sin radar', 'Without radar')
-    _cuerpo = ''.join(
-        f'<tr><td rowspan="2"><strong>{_html.escape(m)}</strong></td>'
-        f'<td class="r">{_con_r}</td><td>{con[0]}</td><td>{_num(con[1])}</td>'
-        f'<td rowspan="2">{_html.escape(_entrenado)}</td><td rowspan="2">{_html.escape(u)}</td>'
-        f'</tr><tr class="sin"><td class="r">{_sin_r}</td><td>{sin[0]}</td>'
-        f'<td>{_num(sin[1])}</td></tr>'
-        for m, con, sin, u in _modelos_tabla)
-    _q_auc = (
-        '<span class="q-html" tabindex="0">?<span class="globo">'
-        + ayuda('ayuda_auc', 
-            'El AUC mide la capacidad del modelo para distinguir la presencia de pasto '
-            'húmedo de alta montaña de su ausencia: 0,5 equivale a una clasificación '
-            'aleatoria y 1 indica una discriminación perfecta. Se ha calculado en zonas '
-            'no utilizadas durante el entrenamiento. «Sin radar» indica el rendimiento '
-            'cuando no se dispone de datos de Sentinel-1 (por ejemplo, con Microsoft '
-            'Planetary Computer). En ese caso, la aplicación utiliza automáticamente una '
-            'versión del modelo sin radar.',
-            "AUC measures the model's ability to discriminate between alpine wet meadow "
-            'presence and absence: 0.5 corresponds to random discrimination and 1 '
-            'indicates perfect discrimination. It was calculated in areas not used for '
-            'training. “Without radar” indicates performance when Sentinel-1 data are '
-            'unavailable (e.g. with Microsoft Planetary Computer). In this case, the app '
-            'automatically uses a model version without radar.')
-        + '</span></span>')
-    _cab = [_html.escape(i18n.pick('Modelo', 'Model')), '',
-            _html.escape(i18n.pick('Variables', 'Variables')),
-            _html.escape(i18n.pick('AUC (acierto)', 'AUC (performance)')) + ' ' + _q_auc,
-            _html.escape(i18n.pick('Entrenado en', 'Trained in')),
-            _html.escape(i18n.pick('Se puede usar en', 'Usable in'))]
-    st.html(
-        '<section class="ayuda-caja"><span class="t">'
-        + i18n.pick('Qué modelo elegir según tu zona', 'Which model to choose for your area')
-        + '</span><span>'
-        + i18n.pick('La guía de los modelos, cuánto acierta cada uno, las recomendaciones '
-                    'por parque y cuántos puntos hacen falta para el mapa están más abajo, '
-                    'en «Documentación y recomendaciones».',
-                    'The guide to the models, how accurate each one is, the recommendations '
-                    'per park and how many points the map needs are further down, under '
-                    '"Documentation and recommendations".')
-        + '</span><div class="tabla-modelos"><table><tr>'
-        + ''.join(f'<th>{c}</th>' for c in _cab) + '</tr>' + _cuerpo
-        + '</table></div></section>')
-
-    # El título, del mismo tamaño que «Ayuda» (la autora, 27-11-2026: «poner este título
-    # igual de grande que help»): encima de sus dos tarjetas, no dentro (no cabría).
-    st.title('💬 ' + i18n.pick('Sugerir un cambio o informar de un error',
-                               'Suggest a change or report an error'), anchor=False)
+    _titulo('ayuda-sugerir')
     c_sug, c_inst = st.columns(2, gap='small')
     with c_sug.container(key='tarjeta_ayuda_sugerir'):
         st.html(
@@ -5346,15 +5336,40 @@ def render_ayuda():
                             'It updates itself when opened. To open it in the browser: '
                             'Borreguil --navegador.')
                 + '</span></div>')
-    st.write('')
-    st.markdown('### ' + i18n.pick('Cómo preparar tus puntos',
-                                   'How to prepare your points'))
+
+    _titulo('ayuda-uso')
+    _docs_flujo()
+
+    _titulo('ayuda-puntos')
     st.markdown(texto_puntos_campo())
-    render_docs(con_sugerencias=False)
+    st.caption(i18n.pick('Con más detalle, en el manual: ', 'In more detail, in the manual: ')
+               + '[' + i18n.pick('Puntos de campo', 'Field points') + ']('
+               + WIKI_URL + i18n.pick('/Puntos-de-campo', '/Field-points') + ')')
 
+    _titulo('ayuda-modelo')
+    _docs_modelos()
 
-with pant_ayuda:
-    render_ayuda()
+    _titulo('ayuda-cuantos')
+    _docs_cuantos_puntos()
+
+    _titulo('ayuda-mas')
+    _docs_intro()
+    with st.expander(i18n.pick('Fuentes de datos y variables de cada modelo',
+                               'Data sources and variables of each model')):
+        _docs_fuentes()
+    with st.expander(i18n.pick('Qué variables pesan más y cómo leer las gráficas',
+                               'Which variables weigh most and how to read the charts')):
+        _docs_importancia()
+
+# Velocidad (10-12-2026): la Ayuda (con toda la documentación) se monta solo cuando se
+# mira. Las pantallas son pestañas ocultas y antes se montaba en cada clic, aunque se
+# estuviera en otra: se llevaba casi un tercio de cada clic. Para ir a la Ayuda hay que
+# pulsar en la cabecera, y eso vuelve a ejecutar la app con PANTALLA == 'ayuda'.
+# (Los mapas, en cambio, siguen montados siempre: así, al volver a ellos, conservan el
+# zoom y las capas que se habían tocado. La autora lo prefirió así, 10-12-2026.)
+if PANTALLA == 'ayuda':
+    with pant_ayuda:
+        render_ayuda()
 
 # El botón «Probar con 20 puntos de ejemplo» de la pantalla de inicio deja aquí su
 # petición (on_click corre antes que el guion): así esta pasada ya no dibuja la
@@ -7101,6 +7116,13 @@ with pant_resultados:
             if st.session_state.get('rev_punto_id') is not None:
                 st.session_state['_rev_abrir_tras_vaciar'] = st.session_state['rev_punto_id']
 
+        def _cerrar_punto():
+            """«Deseleccionar el punto» del mapa de 2 · Revisar, con un solo punto abierto
+            (10-12-2026, la autora: «que salga también con un solo punto y en el mapa»): lo
+            cierra (sin aro blanco ni panel de revisión) hasta que se abra otro, o el mismo,
+            en el mapa o en la lista."""
+            st.session_state['_rev_cerrado'] = st.session_state.get('rev_punto_id')
+
         def _seleccion_en_dos_pasos(filas, foco=None, abrir=None):
             """Deja marcadas en la tabla exactamente las filas `filas`, desde el guion (al
             pinchar en el mapa de «2 · Revisar» con puntos marcados, 10-12-2026). Como en
@@ -7494,7 +7516,8 @@ with pant_resultados:
             _add_points(m, rows)
             _add_pixel_layers(m, rows, show=False)
             _add_legend(m, rows)
-            folium.LayerControl(collapsed=False).add_to(m)
+            # plegado: se abre al pasar por encima (10-12-2026, como los demás mapas)
+            folium.LayerControl(collapsed=True).add_to(m)
             # Lo que cambia sin volver a dibujar el mapa: el aro blanco del punto elegido
             # (el último en el que se ha pinchado o, si no, el elegido en «2 · Revisar»)
             # y, al añadir puntos, dónde se ha pinchado.
@@ -7997,6 +8020,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             _nuevos, foco=None if _quita else _i_gen,
                             abrir=_ids[_i_gen] if not _nuevos else None)
                     elif _i_gen is not None and _d_gen < 0.00045 ** 2:
+                        st.session_state.pop('_rev_cerrado', None)
                         st.session_state['rev_punto_id'] = _ids[_i_gen]
                         st.session_state['results_table'] = {
                             'selection': {'rows': [], 'columns': [], 'cells': []}}
@@ -8014,6 +8038,11 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                        else (_lista[0] if _lista else 0))
                 _sel_ok = [idx]
             st.session_state['rev_punto_id'] = _ids[idx]
+            # cerrado con «Deseleccionar el punto»: hasta que se abra otro (o con puntos
+            # marcados en la tabla, que mandan)
+            _cerrado = (not _de_tabla and st.session_state.get('_rev_cerrado') == _ids[idx])
+            if not _cerrado:
+                st.session_state.pop('_rev_cerrado', None)
             sel_ids = [rows[i].get('ID') for i in _sel_ok]
             _n = len(sel_ids)
             sel = dict(rows[idx])
@@ -8057,7 +8086,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     # el aro blanco del punto abierto: cambia sin volver a dibujar el mapa
                     _g_abierto = folium.FeatureGroup(name=i18n.pick('Punto abierto',
                                                                     'Open point'))
-                    if sel.get('lat') is not None:
+                    if sel.get('lat') is not None and not _cerrado:
                         folium.CircleMarker([sel['lat'], sel['lon']], radius=12,
                                             color='#FFFFFF', weight=4, fill=False,
                                             interactive=False).add_to(_g_abierto)
@@ -8070,16 +8099,27 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 folium.CircleMarker([_r_m['lat'], _r_m['lon']], radius=10,
                                                     color='#FFFFFF', weight=2, fill=False,
                                                     interactive=False).add_to(_g_abierto)
+                    # con puntos marcados en la tabla, el botón para quitarlos todos
+                    # (01-12-2026, la autora: «un botón de deseleccionar puntos»), dentro
+                    # del mapa, arriba a la derecha (10-12-2026: «que aparezca la opción de
+                    # deseleccionar dentro del mapa»): va antes del mapa, en una caja sin
+                    # alto que el CSS pone encima de él (.st-key-rev_desel_mapa)
+                    # (y también con un solo punto abierto, «Deseleccionar el punto»:
+                    # 10-12-2026, «que salga también con un solo punto y en el mapa»)
+                    if _de_tabla or not _cerrado:
+                        with st.container(key='rev_desel_mapa'):
+                            if _de_tabla:
+                                st.button(i18n.pick(f'Deseleccionar puntos ({len(_sel_ok)})',
+                                                    f'Deselect points ({len(_sel_ok)})'),
+                                          key='rev_deseleccionar',
+                                          on_click=_deseleccionar_puntos)
+                            else:
+                                st.button(i18n.pick('Deseleccionar el punto',
+                                                    'Deselect the point'),
+                                          key='rev_cerrar_punto', on_click=_cerrar_punto)
                     st_folium(mg, width=None, height=360, feature_group_to_add=_g_abierto,
                               returned_objects=['last_object_clicked'],
                               key=_clave_gen)
-                    # con puntos marcados en la tabla, el botón para quitarlos todos
-                    # (01-12-2026, la autora: «un botón de deseleccionar puntos»)
-                    if _de_tabla:
-                        st.button(i18n.pick(f'Deseleccionar puntos ({len(_sel_ok)})',
-                                            f'Deselect points ({len(_sel_ok)})'),
-                                  key='rev_deseleccionar',
-                                  on_click=_deseleccionar_puntos)
 
             with _rev_tabla:
                 st.html('<div class="rev-tabla-tit"><h2>'
@@ -8452,6 +8492,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             def _abrir_de_lista():
                 _v = st.session_state.get('rev_lista')
                 if _v is not None:
+                    st.session_state.pop('_rev_cerrado', None)
                     st.session_state['rev_punto_id'] = _v
                     st.session_state['_vaciar_seleccion'] = True   # la tabla deja de mandar
                     st.session_state.sel_point = None
@@ -8475,7 +8516,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     f':{_c}-badge[{_md_rev(_corta)}]')
 
             _ids_lista = [_ids[i] for i in _lista]
-            st.session_state['rev_lista'] = _ids[idx] if _ids[idx] in _ids_lista else None
+            # (con el punto cerrado, ninguno marcado: así se puede volver a abrir ese mismo)
+            st.session_state['rev_lista'] = (_ids[idx] if _ids[idx] in _ids_lista
+                                             and not _cerrado else None)
             with _caja_lista:
                 if _ids_lista:
                     st.radio(i18n.pick('Puntos', 'Points'), _ids_lista, index=None,
@@ -8486,6 +8529,15 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.caption(i18n.pick('No queda ningún punto sin revisar.',
                                          'There are no points left to review.'))
 
+            if _cerrado:
+                with _rev_punto:
+                    st.html('<div class="rev-cerrado">' + i18n.pick(
+                        'No hay ningún punto abierto. Pincha en un punto del mapa o de la '
+                        'lista para revisarlo.',
+                        'No point is open. Click a point on the map or in the list to '
+                        'review it.') + '</div>')
+                # el panel se sigue calculando (mantiene sus controles), pero no se ve
+                _rev_punto = _rev_punto.container(key='rev_punto_oculto')
             with _rev_punto:
                 _espera = (i18n.pick('Guardando y entrenando…', 'Saving and training…')
                            if _cero else
@@ -8801,6 +8853,50 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 'así)</span>',
                                 'Type <span>(proposed by the app; change it if you do not see '
                                 'it that way)</span>') + '</div>')
+                            # Una «?» en cada nivel (10-12-2026, la autora: «pon una ? al
+                            # lado de cada categoría, topografía, etc»); el texto, también
+                            # en el Excel de las ayudas
+                            _ayuda_tipo = {
+                                'ambiente': ayuda('ayuda_rev_topografia', 
+                                    'Posición del pasto húmedo de alta montaña en el relieve: Arroyo (junto '
+                                    'a un río o arroyo, a 30 m o menos), Laguna (junto a una laguna) o '
+                                    'Ladera (en la ladera, sin agua cerca). La aplicación lo propone según '
+                                    'la distancia a las lagunas y a los ríos y arroyos de OpenStreetMap; si '
+                                    'la ortofoto muestra otra cosa, cámbialo. Si no se distingue, elige «No '
+                                    'lo he podido ver»: ese nivel no cuenta como revisado.',
+                                    'Position of the alpine wet meadow in the landscape: Stream (next to a '
+                                    'river or stream, 30 m or less away), Lake (next to a lake) or Slope '
+                                    '(on a slope, with no water nearby). The app proposes it from the '
+                                    'distance to lakes and to the OpenStreetMap rivers and streams; if the '
+                                    'orthophoto shows otherwise, change it. If it cannot be told, choose “I '
+                                    'could not see it”: that level is not counted as reviewed.'),
+                                'humedad': ayuda('ayuda_rev_humedad', 
+                                    'Húmedo o Seco, según la humedad de la vegetación en verano. La '
+                                    'aplicación propone Húmedo si el NDMI medio del punto supera 0,100 y '
+                                    'Seco en caso contrario. Es un valor fijo, ajustado en Sierra Nevada: '
+                                    'en zonas más lluviosas o más secas conviene revisarlo. El mapa de '
+                                    'tipos aprende la humedad solo de los puntos con la humedad revisada.',
+                                    'Wet or Dry, according to the moisture of the vegetation in summer. The '
+                                    'app proposes Wet if the mean NDMI of the point is above 0.100 and Dry '
+                                    'otherwise. It is a fixed value, set in Sierra Nevada: in rainier or '
+                                    'drier areas it is worth reviewing. The type map learns moisture only '
+                                    'from the points whose moisture has been reviewed.'),
+                                'pureza': ayuda('ayuda_rev_homogeneidad', 
+                                    'Cuánto pasto húmedo de alta montaña hay en el recuadro amarillo, el '
+                                    'píxel de 10 m. Homogéneo: casi todo el píxel es pasto; la aplicación '
+                                    'lo propone si el verde estimado, según el NDVI de inicio de verano, '
+                                    'llega al 75 %. Heterogéneo, con agua: el píxel es agua o toca agua. '
+                                    'Heterogéneo, con roca: en los demás casos. Con 5 o más puntos '
+                                    'revisados como homogéneos, la aplicación ajusta la propuesta a tu '
+                                    'criterio.',
+                                    'How much alpine wet meadow there is in the yellow square, the 10 m '
+                                    'pixel. Homogeneous: almost the whole pixel is meadow; the app proposes '
+                                    'it if the estimated green, from early-summer NDVI, reaches 75 %. '
+                                    'Heterogeneous, with water: the pixel is water or touches water. '
+                                    'Heterogeneous, with rock: in the other cases. With 5 or more points '
+                                    'reviewed as homogeneous, the app adjusts the proposal to your '
+                                    'criterion.'),
+                            }
                             for _niv, _etq in (
                                     ('ambiente', i18n.pick('Topografía', 'Topography')),
                                     ('humedad', i18n.pick('Humedad', 'Moisture')),
@@ -8820,6 +8916,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 st.selectbox(
                                     _etq, _ops, index=_ops.index(_ini),
                                     key=f'rev_{_niv}_{_firma}',
+                                    help=_ayuda_tipo.get(_niv),
                                     # (un dict hecho ya, como en la lista)
                                     format_func={o: (
                                         i18n.pick('No lo he podido ver', "I could not see it")
@@ -9397,22 +9494,26 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             _saved_msg = st.session_state.pop('_model_saved_msg', None)
             _puede_guardar = bool(bundle) and _info_ult.get('mode') == 'trained'
             with _dl2, st.container(key='res_tarjeta_guardar', gap='small'):
-                st.markdown('<span class="res-t">' + (
-                    i18n.pick('Guardar el modelo nuevo', 'Save the new model')
-                    if _info_ult.get('desde_cero') else
-                    i18n.pick('Guardar el modelo reentrenado', 'Save the fine-tuned model'))
+                # (10-12-2026, la autora: el nombre y el texto, tal cual)
+                st.markdown('<span class="res-t">' + i18n.pick(
+                    'Guardar modelo entrenado', 'Save trained model')
                     + '</span>', unsafe_allow_html=True)
                 # Mensaje PERSISTENTE: sobrevive al st.rerun que sigue a guardar.
                 if _saved_msg:
                     st.success(_saved_msg)
                 st.caption(i18n.pick(
-                    'Solo si has reentrenado el modelo con tus puntos o has entrenado uno '
-                    'nuevo desde cero. Lo podrás elegir otro día en «Modelo», y guarda también '
-                    'tus puntos: si lo vuelves a reentrenar, se suman a los nuevos.',
-                    'Only if you have fine-tuned the model with your points or trained a new '
-                    'one from scratch. You will be able to choose it another day in "Model", '
-                    'and it also keeps your points: if you fine-tune it again, they are added '
-                    'to the new ones.'))
+                    'Si has reentrenado el modelo con tus puntos o has creado uno desde cero, '
+                    'puedes guardarlo para utilizarlo en futuras sesiones desde el apartado '
+                    '«Modelo».\n\n'
+                    'También se guardarán los puntos utilizados en el entrenamiento, de modo '
+                    'que podrás incorporar nuevos puntos en futuros reentrenamientos sin '
+                    'perder los anteriores.',
+                    'If you have fine-tuned the model with your points or created one from '
+                    'scratch, you can save it to use it in future sessions from the "Model" '
+                    'section.\n\n'
+                    'The points used in the training are also saved, so you will be able to '
+                    'add new points in future fine-tunings without losing the previous '
+                    'ones.'))
                 # Con el nombre del área de estudio, sin sufijos largos tipo «, Comarca
                 # de…, Andalucía, España»
                 _si = st.session_state.get('study_info') or {}
@@ -9502,13 +9603,23 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'September, without snow): the details, in the "?" of the years, in '
                         'Analyse.')) + '</span>', unsafe_allow_html=True)
                     _max_p = max(k['peso'] for k in _top) or 1
+
+                    def _nombre_con_globo(f):
+                        """El nombre de la variable con un globo que dice qué mide, al pasar
+                        el ratón (10-12-2026, la autora), como en la ficha del punto
+                        (.var-globo)."""
+                        _que = pp.que_mide(f)
+                        _n = _hres.escape(_etq_larga(f))
+                        return (f'<span class="var-globo" tabindex="0">{_n}<span '
+                                f'class="globo">{_hres.escape(_que)}</span></span>'
+                                if _que else _n)
                     st.markdown(
                         '<div style="display:flex;flex-direction:column;gap:7px;'
                         'font-size:13px">'
                         + ''.join(
                             '<span style="display:flex;gap:10px;align-items:center">'
                             '<span style="width:300px;flex:none;line-height:1.3;'
-                            f'color:#ECEFF1">{_hres.escape(_etq_larga(k["feat"]))}</span>'
+                            f'color:#ECEFF1">{_nombre_con_globo(k["feat"])}</span>'
                             '<span style="flex:1;display:flex;align-items:center;gap:8px">'
                             '<span style="display:block;flex:none;height:12px;'
                             f'width:{85 * k["peso"] / _max_p:.1f}%;background:#7CC496;'
@@ -9615,6 +9726,27 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     txt = _etq_larga(f) + (f' · {peso}' if peso else '')
                     return '|'.join(_tw.wrap(txt, 34)) or txt
 
+                # Qué mide cada variable, en un globo al pasar el ratón por su panel
+                # (10-12-2026, la autora: «que pases el ratón por encima y se abra un globo
+                # que explique la variable»). Vega no pone globos en los rótulos, así que
+                # va en un fondo casi transparente que ocupa todo el panel.
+                _tt_var = [alt.Tooltip('nombre:N', title=i18n.pick('Variable', 'Variable')),
+                           alt.Tooltip('que:N', title=i18n.pick('Qué mide',
+                                                                 'What it measures'))]
+
+                def _fondo(feats, rot):
+                    """Una fila por variable con su nombre y qué mide, para el fondo."""
+                    return [{'variable': rot[f], 'parte': 'fondo',
+                             'nombre': _etq_larga(f), 'que': pp.que_mide(f) or '—'}
+                            for f in feats]
+
+                def _capa_fondo(ancho, alto):
+                    return alt.Chart().transform_filter(
+                        alt.datum.parte == 'fondo').mark_rect(
+                        fill='#FFFFFF', fillOpacity=0.001, stroke=None).encode(
+                        x=alt.value(0), x2=alt.value(ancho), y=alt.value(0),
+                        y2=alt.value(alto), tooltip=_tt_var)
+
                 _eje_num = ("replace(format(datum.value, '~r'), '.', ',')"
                             if i18n.get_lang() != 'en' else "format(datum.value, '~r')")
                 _cabecera = alt.Header(title=None, labelExpr="split(datum.label, '|')",
@@ -9646,6 +9778,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 continue
                             q = _np.percentile(v, [10, 25, 50, 75, 90])
                             _recs.append({
+                                'parte': 'caja',
                                 'variable': _rot[f], 'grupo': g, 'p10': q[0], 'p25': q[1],
                                 'p50': q[2], 'p75': q[3], 'p90': q[4],
                                 'tt': i18n.pick(
@@ -9656,7 +9789,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                     f'from {_num(q[1])} to {_num(q[3])} · almost all (10 % '
                                     f'to 90 %), from {_num(q[0])} to {_num(q[4])}')})
                     if _recs:
-                        _dfc = pd.DataFrame(_recs)
+                        _dfc = pd.DataFrame(_recs + _fondo([f for f, _ in _vars_box], _rot))
                         _x = alt.X('grupo:N', sort=_gr, axis=None,
                                    scale=alt.Scale(paddingOuter=0.35, paddingInner=0.3))
                         _y = alt.Y('p10:Q', title=None, scale=alt.Scale(zero=False),
@@ -9665,8 +9798,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                                  labelColor='#AEB6BE'))
                         _c_b = alt.Color('grupo:N', legend=None, scale=alt.Scale(
                             domain=_gr, range=[_bord[g] for g in _gr]))
-                        _base = alt.Chart()
+                        _base = alt.Chart().transform_filter(alt.datum.parte == 'caja')
                         _ch = alt.layer(
+                            _capa_fondo(190, 190),
                             _base.mark_rule(strokeWidth=2).encode(x=_x, y=_y, y2='p90:Q',
                                                                   color=_c_b),
                             _base.mark_tick(thickness=2, size=14).encode(x=_x, y='p10:Q',
@@ -9716,11 +9850,18 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             h = 1.06 * esc * len(v) ** (-0.2)
                             dens = _np.exp(-0.5 * ((malla[:, None] - v[None, :]) / h) ** 2
                                            ).sum(axis=1) / (len(v) * h * (2 * _np.pi) ** 0.5)
-                            _recs += [{'variable': _rot[f], 'grupo': g, 'x': float(x),
-                                       'd': float(d)} for x, d in zip(malla, dens)]
+                            _nom_f, _que_f = _etq_larga(f), pp.que_mide(f) or '—'
+                            _recs += [{'variable': _rot[f], 'parte': 'curva', 'grupo': g,
+                                       'x': float(x), 'd': float(d), 'nombre': _nom_f,
+                                       'que': _que_f}
+                                      for x, d in zip(malla, dens)]
                     if _recs:
-                        _dfd = pd.DataFrame(_recs)
-                        _ch = alt.Chart(_dfd).mark_area(
+                        _con_curva = {r['variable'] for r in _recs}
+                        _dfd = pd.DataFrame(_recs + [
+                            x for x in _fondo([f for f, _ in _vars_box], _rot)
+                            if x['variable'] in _con_curva])
+                        _curvas = alt.Chart().transform_filter(
+                            alt.datum.parte == 'curva').mark_area(
                             fillOpacity=0.22, interpolate='monotone',
                             line={'strokeWidth': 2}).encode(
                             x=alt.X('x:Q', title=None, axis=alt.Axis(
@@ -9729,7 +9870,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             y=alt.Y('d:Q', axis=None, stack=None),
                             color=alt.Color('grupo:N', legend=None, scale=alt.Scale(
                                 domain=_gr, range=[_bord[g] for g in _gr])),
-                            detail='grupo:N').properties(width=330, height=70).facet(
+                            detail='grupo:N', tooltip=_tt_var)
+                        _ch = alt.layer(_capa_fondo(330, 70), _curvas, data=_dfd).properties(
+                            width=330, height=70).facet(
                             facet=alt.Facet('variable:N', sort=_orden_rot, header=_cabecera),
                             columns=2, spacing=18).resolve_scale(x='independent',
                                                                  y='independent')
@@ -9747,7 +9890,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     _recs, _filas_d = [], []
                     for f, _lab in _vars_box:
                         no = _np.asarray(_vals_g.get((f, _rest), []), dtype=float)
-                        _filas_d.append({'variable': _rot[f], 'a': -1.0, 'b': 1.0})
+                        _filas_d.append({'variable': _rot[f], 'a': -1.0, 'b': 1.0,
+                                         'nombre': _etq_larga(f),
+                                         'que': pp.que_mide(f) or '—'})
                         if len(no) < pp.MIN_GRUPO:
                             continue
                         for g in _gr:
@@ -9790,7 +9935,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         _ch = alt.layer(
                             alt.Chart(_dff).mark_bar(size=12, color='#363133',
                                                      cornerRadius=3).encode(
-                                y=_yv, x=alt.X('a:Q', scale=_sx, axis=_ax), x2='b:Q'),
+                                y=_yv, x=alt.X('a:Q', scale=_sx, axis=_ax), x2='b:Q',
+                                tooltip=_tt_var),
                             alt.Chart(pd.DataFrame({'cero': [0.0]})).mark_rule(
                                 color='#98A2AB', strokeWidth=2).encode(
                                 x=alt.X('cero:Q', scale=_sx, axis=_ax)),
@@ -13980,7 +14126,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         '<div style="width:132px;display:flex;justify-content:space-between;'
                         'color:#AEB6BE;">'
                         f'<span>0</span><span>{_num(0.5, 1)}</span><span>1</span></div></div>'))
-                    _ctl = folium.LayerControl(collapsed=False)
+                    _ctl = folium.LayerControl(collapsed=True)      # plegado (10-12-2026)
                     _ctl.add_to(_fm)
                     _Guion(lambda: mra.guion_registro(
                         _fm.get_name(), _ctl.get_name(),
