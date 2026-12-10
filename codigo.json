@@ -1,15 +1,15 @@
 {
   "formato": 1,
   "nota": "Código publicado que los programas instalados descargan solos al abrirse. No se edita a mano: usar publicar_codigo.py.",
-  "version": "1.0.16",
-  "commit": "65713510acb4264740fe60337040f2d0f84363b5",
-  "fecha": "2026-12-10",
+  "version": "1.0.17",
+  "commit": "e9ac6f884011960e4ed15ddc882168449c755af1",
+  "fecha": "2026-12-11",
   "instalador_minimo": 1,
   "ficheros": [
     {
       "ruta": "app.py",
-      "sha256": "ca90ef33bc422e56306e66c7fd85a88e3e52e690c6fd1f46614f4869e3db23bb",
-      "bytes": 979232
+      "sha256": "36a8d1c9c4b4486f8d11cd712bffea60419b190ae57bd6c7014f39cf4a6802af",
+      "bytes": 992438
     },
     {
       "ruta": "borreguil_pipeline.py",
@@ -18,13 +18,13 @@
     },
     {
       "ruta": "point_profile.py",
-      "sha256": "b7bffdc0b951ab6003d24c5608cb15f13b53cb0c2a31e8eaa0c87b0933983a49",
-      "bytes": 72944
+      "sha256": "255a972fcf23360665558fdc8ab49b9a1987631671c3be64d600c6c89cb0649c",
+      "bytes": 82968
     },
     {
       "ruta": "i18n.py",
-      "sha256": "aba78594691fdc4093e6bec0c2674b77ae2bc67c17ff4a90b9ccbe9b3d1a3e86",
-      "bytes": 49102
+      "sha256": "95e7a81a7c2615830beb82a567c990fe6e27e125ba326e3721c56b924a017a16",
+      "bytes": 50478
     },
     {
       "ruta": "gee_backend.py",
@@ -73,17 +73,17 @@
     },
     {
       "ruta": "MANUAL.md",
-      "sha256": "ccfc0826fd2e21e41e48391455f13f347d04946eb3889092398cd44506b081bd",
-      "bytes": 137211
+      "sha256": "74ede7cbe6e73e03c3e6b2793fa979fba505916c9f5393e638068d77f4005502",
+      "bytes": 140510
     },
     {
       "ruta": "TUTORIAL.md",
-      "sha256": "95f91576e5abdf3a3a42727fc12b1a87432cf560ce072741937a817e16493044",
-      "bytes": 24269
+      "sha256": "2ab27f063c41cde493030720c9492a543a01cf4c64fbb837099f03cf00bd3d3e",
+      "bytes": 27612
     },
     {
       "ruta": "CITATION.cff",
-      "sha256": "c6c6311513ddcffb2763c997fb40b04f188c7e07a92bf9fd306c90b00eb67319",
+      "sha256": "5ba67e48f222c3936631c8621a624a255634b66a3eed8b266ab4373e1249a1fa",
       "bytes": 4039
     },
     {
@@ -158,8 +158,8 @@
     },
     {
       "ruta": "textos/textos_ayuda.xlsx",
-      "sha256": "137e6e0212073aa0aa02797034d7ffd1f25a9dbe0022bdfb9fdd320e3d04093b",
-      "bytes": 35465
+      "sha256": "56be0203516800cbce33ef6e842565649705446e95719fb289afee329a3e231a",
+      "bytes": 36450
     }
   ]
 }
