@@ -1,20 +1,20 @@
 {
   "formato": 1,
   "nota": "Código publicado que los programas instalados descargan solos al abrirse. No se edita a mano: usar publicar_codigo.py.",
-  "version": "1.0.15",
-  "commit": "9e65b73bf4a1d3eb8a5925ebf267767ac34b7000",
-  "fecha": "2026-12-01",
+  "version": "1.0.16",
+  "commit": "65713510acb4264740fe60337040f2d0f84363b5",
+  "fecha": "2026-12-10",
   "instalador_minimo": 1,
   "ficheros": [
     {
       "ruta": "app.py",
-      "sha256": "7b082f1acdec429950c65510ab55da668075f354f22974ac52261a94f2f54a0d",
-      "bytes": 967109
+      "sha256": "ca90ef33bc422e56306e66c7fd85a88e3e52e690c6fd1f46614f4869e3db23bb",
+      "bytes": 979232
     },
     {
       "ruta": "borreguil_pipeline.py",
-      "sha256": "919e4f229413ce88138c9f2feef32101916cb4d9798e568187d4799e74102ed8",
-      "bytes": 215331
+      "sha256": "259e64629aedbfc3198003dceef53d04a742cb066ea804ac8c3b1dd011a3d1c4",
+      "bytes": 216768
     },
     {
       "ruta": "point_profile.py",
@@ -23,8 +23,8 @@
     },
     {
       "ruta": "i18n.py",
-      "sha256": "6b31d75a9c38f765208942379ddd1a1a69cc8679f4d321bc80842559759351d0",
-      "bytes": 48077
+      "sha256": "aba78594691fdc4093e6bec0c2674b77ae2bc67c17ff4a90b9ccbe9b3d1a3e86",
+      "bytes": 49102
     },
     {
       "ruta": "gee_backend.py",
@@ -33,8 +33,8 @@
     },
     {
       "ruta": "random_points.py",
-      "sha256": "3c76b0e90190908f83728f667b7929acdc1b35f7213253aeb28798491e3ecaae",
-      "bytes": 39863
+      "sha256": "09dda0d062012ba95af0c7a8b5f40e14f0b9ba731810a4637c1650dc375eb675",
+      "bytes": 40995
     },
     {
       "ruta": "study_area.py",
@@ -73,17 +73,17 @@
     },
     {
       "ruta": "MANUAL.md",
-      "sha256": "6cde8a1b2f7b158e07511c21ea00686ae220f25d47228ffc13d2cb6f1d959896",
-      "bytes": 134847
+      "sha256": "ccfc0826fd2e21e41e48391455f13f347d04946eb3889092398cd44506b081bd",
+      "bytes": 137211
     },
     {
       "ruta": "TUTORIAL.md",
-      "sha256": "06f5d8bea791c9e10729f295ef931c8ab6b9f5eb509e43e5d06cf8eda4b55e85",
-      "bytes": 24161
+      "sha256": "95f91576e5abdf3a3a42727fc12b1a87432cf560ce072741937a817e16493044",
+      "bytes": 24269
     },
     {
       "ruta": "CITATION.cff",
-      "sha256": "13bee63c5e5472ad80c0cfb12c19ae2fc5580f87436a09e9c659fbacf090c2c9",
+      "sha256": "c6c6311513ddcffb2763c997fb40b04f188c7e07a92bf9fd306c90b00eb67319",
       "bytes": 4039
     },
     {
@@ -103,8 +103,8 @@
     },
     {
       "ruta": "areas_deciles.csv",
-      "sha256": "c917d537670bdb93c9f89d244232959675d4ba17e3381bebd3245db9564066e0",
-      "bytes": 3197960
+      "sha256": "d459886f7d55ceff800ef3563b4477199afec5efc6f15a1fba9afb4487e65196",
+      "bytes": 3245765
     },
     {
       "ruta": "plantilla/definitions_EN.md",
@@ -158,8 +158,8 @@
     },
     {
       "ruta": "textos/textos_ayuda.xlsx",
-      "sha256": "0ff9ceca65f86ffeb9a261b057f5937606c0b8d99fc549a24a1bb502af8293c1",
-      "bytes": 34911
+      "sha256": "137e6e0212073aa0aa02797034d7ffd1f25a9dbe0022bdfb9fdd320e3d04093b",
+      "bytes": 35465
     }
   ]
 }
