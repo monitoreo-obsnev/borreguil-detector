@@ -330,10 +330,10 @@ Con puntos seleccionados, junto al mapa del punto (ortofoto, con el píxel de 10
 amarillo) sale la revisión, en dos pasos:
 
 1. **¿Es pasto húmedo de alta montaña?** Sí, No o No estoy seguro, con la certidumbre.
-2. **Tipo**, solo si es sí: la app propone ambiente, humedad y pureza, y tú los
+2. **Tipo**, solo si es sí: la app propone ambiente, humedad y homogeneidad, y tú los
    aceptas, los corriges o eliges «No lo he podido ver».
 
-**💾 Guardar la revisión** guarda las dos cosas a la vez; **↩ Deshacer** deshace la
+**Guardar y siguiente punto** guarda las dos cosas a la vez; **↩ Deshacer** deshace la
 última, y **🗑 Quitar del análisis** quita los puntos. Si en «¿Usar tus puntos para
 entrenar el modelo?» has elegido «Sí», al cambiar el sí o el no el modelo se vuelve a
 entrenar al momento.
@@ -359,12 +359,12 @@ Lo que ha encontrado la app, de arriba abajo:
 
 - **Ambiente**: arroyo · laguna · ladera
 - **Humedad**: húmedo · seco
-- **Pureza**: puro · mixto-agua · mixto-roca
+- **Homogeneidad del píxel**: homogéneo · heterogéneo con agua · heterogéneo con roca
 
-> La *pureza* se propone como en el mapa: cuánto verde hay en el píxel de 10 m del
-> punto, según su NDVI de inicio de verano. Es **puro** si llega al 75 %; si no,
-> **mixto-agua** si el píxel es agua o toca agua, y **mixto-roca** si no. Necesita
-> Earth Engine; sin él, la pureza se queda sin propuesta (—).
+> La *homogeneidad* se propone como en el mapa: cuánto verde hay en el píxel de 10 m del
+> punto, según su NDVI de inicio de verano. Es **homogéneo** si llega al 75 %; si no,
+> **heterogéneo con agua** si el píxel es agua o toca agua, y **heterogéneo con roca** si no. Necesita
+> Earth Engine; sin él, la homogeneidad se queda sin propuesta (—).
 
 ### Variables del modelo
 
@@ -430,7 +430,7 @@ La pestaña **🌿 Mapa Modelo RF** (necesita Earth Engine) entrena otro modelo 
 puntos revisados y lo aplica a cada píxel de 10 m: **1 · Datos** («¿Son bastantes
 puntos?»: mínimo 100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias, recomendado 250 con 83
 y 167; «Quitar las variables correlacionadas»: ninguna, con el VIF o con un PCA, con el
-botón «Aplicar», que dice qué variables se quedan y por qué), **2 · Tabla**, **3 · Modelo**
+botón «Aplicar», que dice qué variables se quedan y por qué), **2 · Tabla de entrenamiento**, **3 · Modelo**
 (con «📈 Calcular la curva con mis puntos», que dice si más puntos mejorarían el mapa
 en tu zona), **4 · Mapa** (GeoTIFF) y **5 · Peso**. Ver el
 [manual](MANUAL.md#mapa-de-tipos-con-random-forest).

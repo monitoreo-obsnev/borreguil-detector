@@ -186,6 +186,14 @@ Español o inglés. Cambia toda la interfaz al instante.
     - **Al azar** — sin ninguna regla.
     - **Al azar, separados una distancia mínima** — ningún par de puntos queda más
       cerca de esa distancia (evita puntos pegados).
+    - **Al azar, estratificados por altitud** — el rango de altitud se divide en 5
+      tramos iguales, con el mismo número de puntos en cada uno.
+    - **Al azar, por clase de probabilidad** — solo en 14 espacios protegidos (sale
+      si la zona cae en uno). En 13, los puntos se reparten por deciles de
+      probabilidad dentro de las áreas de presencia potencial de un modelo de
+      distribución, con una regla fija. En Sierra Nevada hay una sola clase: los
+      puntos caen al azar, según la superficie, en las áreas de pasto húmedo de alta
+      montaña por encima de 2300 m, con una franja de 30 m alrededor.
     - **Por cuartiles de una capa** — subes una capa de polígonos (por ejemplo, las
       áreas probables de pasto húmedo de alta montaña de cada parque) y una parte de los puntos (75 %
       de entrada) cae en los polígonos del **cuartil 1** y el resto en los de los
@@ -509,8 +517,8 @@ El modelo aprendió en Sierra Nevada. Funciona en macizos comparables, pero:
     Nevada. Fuera, un punto es de laguna solo si se ve agua cerca, y los ríos se
     descargan de OpenStreetMap al analizar; si no se pueden descargar, «arroyo» se
     decide solo por la pendiente.
-  - **Pureza**: la regla es física (verde y agua del píxel) y viaja mejor. Con 5 o
-    más puntos revisados como *puro*, se ajusta a tu zona.
+  - **Homogeneidad del píxel**: la regla es física (verde y agua del píxel) y viaja mejor. Con 5 o
+    más puntos revisados como *homogéneo*, se ajusta a tu zona.
 
 ---
 
@@ -712,11 +720,11 @@ en amarillo) y, a su lado, el formulario de revisión:
 1. **¿Es pasto húmedo de alta montaña?** — **Sí**, **No** o **No estoy seguro**, y la **certidumbre**
    (alta, media o baja), que se guarda con quién revisa y su perfil (ver el principio
    de esta sección).
-2. **Tipo** — solo si dices **Sí**: topografía, humedad y pureza, con la propuesta de la
+2. **Tipo** — solo si dices **Sí**: topografía, humedad y homogeneidad, con la propuesta de la
    app ya puesta para aceptarla o corregirla. Lo que dejes en **No lo he podido ver**
    no cuenta como revisado. Con **No** o **No estoy seguro** el tipo se apaga.
 
-Un solo botón, **💾 Guardar la revisión**, guarda todo a la vez:
+Un solo botón, **Guardar y siguiente punto**, guarda todo a la vez y pasa al siguiente:
 
 | Respuesta | Queda como | Tipo |
 |---|---|---|
@@ -730,6 +738,10 @@ no elijas. **↩ Deshacer** deshace la última revisión guardada, y **🗑 Quit
 análisis** quita los puntos seleccionados. Guardar sin decir si es pasto húmedo de alta montaña no
 guarda nada: la app pide elegirlo primero. (Hasta el 25-11-2026 el sí o no y el tipo
 se guardaban por separado, con dos botones.)
+
+**Comentario.** Debajo del tipo hay un cuadro **Comentario (opcional)** para apuntar lo que quieras del punto (qué se ve en la ortofoto, por qué hay dudas). Se guarda con la revisión y sale en las descargas: columna `notes` del GeoJSON y «Comentario» del Excel. Con varios puntos seleccionados se aplica a todos; si se deja vacío, cada punto conserva el suyo.
+
+**Ordenar y seleccionar.** Encima de la lista de puntos se elige qué puntos salen y en qué orden: *Sin revisar*, *Dudosos primero*, *Todos*, *Probabilidad, de menos a más* y *Probabilidad, de más a menos*. Con puntos marcados en la tabla, al pinchar en el mapa en uno de ellos se quita de la selección, y al pinchar en otro se añade (los seleccionados llevan un aro blanco). **Deseleccionar puntos**, junto a «N puntos seleccionados», los quita todos y deja abierto el punto que se estaba mirando.
 
 Lo que verificas cuenta en el recuadro «🧭 Modelo usado» para medir cuánto acierta
 el modelo. Con el modelo de partida, la probabilidad de los demás puntos no cambia.
@@ -754,13 +766,13 @@ tener ausencias repartidas por toda la zona:
 3. En **Revisar puntos**, mira cada punto `rand_…` con la ortofoto y contesta
    **¿Es pasto húmedo de alta montaña?**: **No** si no lo es; **Sí** si lo es, revisando su tipo en el
    mismo sitio; **No estoy seguro**, o nada, si no lo tienes claro. Después,
-   **💾 Guardar la revisión**.
+   **Guardar y siguiente punto**.
 4. Al terminar, descarga `puntos.geojson`: guarda todo lo que has marcado.
 
 Son ausencias revisadas por ti, no inventadas: la app no da ningún punto por
 ausencia sin que una persona lo haya mirado.
 
-El tipo (topografía, humedad y pureza) se revisa en el mismo formulario, después de
+El tipo (topografía, humedad y homogeneidad) se revisa en el mismo formulario, después de
 decir que sí (ver [sección 10](#10-clasificación-jerárquica-del-tipo)). Encima de la
 tabla, un contador dice cuántos tipos llevas revisados: son las muestras del mapa de
 tipos, que se hace en la pestaña **🌿 Mapa Modelo RF**.
@@ -774,7 +786,7 @@ a Google Satélite, que admite más zoom.
 10 m (el recuadro amarillo), y el detector de puntos promedia unos 50 m alrededor (5 ×
 5 píxeles; capa **Ventana del detector de puntos**, apagada de entrada). Decide si es
 pasto húmedo de alta montaña por lo que hay dentro del recuadro: si el píxel es casi todo roca o agua,
-dilo en la pureza (mixto-roca, mixto-agua) o marca **No estoy seguro**. Así no se le
+márcalo como heterogéneo (con roca o con agua) o marca **No estoy seguro**. Así no se le
 enseña al modelo una roca con la etiqueta «pasto húmedo de alta montaña».
 
 En azul van los **ríos y arroyos de OpenStreetMap**, los mismos con los que se propone
@@ -831,13 +843,13 @@ Forest a cada punto, en tramos de 0,050. Debajo, la pestaña explica cómo leerl
   saldría con puntos nuevos.
 
 **Los tipos.** Primero, tres gráficas de barras: cuántos pastos húmedos de alta montaña hay de cada
-**topografía**, de cada **humedad** y de cada **pureza**, con el número al final de cada
+**topografía**, de cada **humedad** y de cada **homogeneidad**, con el número al final de cada
 barra y las tres en la misma escala. Cada categoría lleva **su color, el mismo en toda
 la app** (gráficas y mapa): arroyo verde, laguna azul, ladera amarillo verdoso; húmedo
-verde azulado y seco naranja; puro verde azulado, mixto-agua azul y mixto-roca marrón;
+verde azulado y seco naranja; homogéneo verde azulado, heterogéneo con agua azul y heterogéneo con roca marrón;
 y **no pasto húmedo de alta montaña, rojo oscuro**, también en el mapa del Random Forest.
 Los que no tienen propuesta en un nivel salen en gris como «sin propuesta (—)»; sin
-Earth Engine, por ejemplo, no hay pureza. Debajo, los **tres niveles juntos** (la
+Earth Engine, por ejemplo, no hay homogeneidad. Debajo, los **tres niveles juntos** (la
 clasificación jerárquica) y el recuento por combinación completa; esa vista solo sale
 si están los tres niveles. Al final, cómo propone la app cada nivel.
 
@@ -888,10 +900,10 @@ dudosos no se dibujan, y debajo del selector se dice cuántos son.
 Cada pasto húmedo de alta montaña detectado se etiqueta en **tres niveles anidados**:
 
 ```
-TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el píxel)
-├── arroyo   (junto a río)       ├── húmedo        ├── puro
-├── laguna   (< 120 m de laguna) └── seco          ├── mixto-agua
-└── ladera   (resto)                               └── mixto-roca
+TOPOGRAFÍA (dónde está)          HUMEDAD           HOMOGENEIDAD (qué hay en el píxel)
+├── arroyo   (junto a río)       ├── húmedo        ├── homogéneo
+├── laguna   (< 120 m de laguna) └── seco          ├── heterogéneo con agua
+└── ladera   (resto)                               └── heterogéneo con roca
 ```
 
 - **Topografía** — **laguna** si está a menos de 120 m de una laguna conocida o se
@@ -909,26 +921,26 @@ TOPOGRAFÍA (dónde está)          HUMEDAD           PUREZA (qué hay en el pí
 - **Humedad** — **húmedo** si el NDMI medio del punto (la humedad de la vegetación)
   pasa de **0,100**; si no, **seco**. Es un valor fijo, puesto para Sierra Nevada: no
   se ajusta solo a otras zonas (ver [Transferir a otras montañas](#transferir-a-otras-montañas)).
-- **Pureza** — **igual que la pureza dentro del píxel del mapa**: la app estima
+- **Homogeneidad del píxel** — **igual que la homogeneidad del píxel del mapa**: la app estima
   cuánto **verde** hay en el píxel de 10 m de Sentinel-2 que contiene el punto, con
   su NDVI de inicio de verano: 0 % si vale 0,080 o menos, 100 % si vale 0,600 o más
-  (o la mediana de los puntos que has revisado como *puro*, si hay al menos 5) y en
-  proporción entre los dos. Es **puro** si llega al 75 %; si no, **mixto-agua** si
+  (o la mediana de los puntos que has revisado como *homogéneo*, si hay al menos 5) y en
+  proporción entre los dos. Es **homogéneo** si llega al 75 %; si no, **heterogéneo con agua** si
   el píxel es agua o toca un píxel de agua (NDWI medio de junio a septiembre mayor
-  que 0), y **mixto-roca** en otro caso. Esos datos se leen con **Earth Engine**;
-  con Planetary Computer, o si la lectura falla, la pureza se queda sin propuesta
+  que 0), y **heterogéneo con roca** en otro caso. Esos datos se leen con **Earth Engine**;
+  con Planetary Computer, o si la lectura falla, la homogeneidad se queda sin propuesta
   (—) y la pones tú al revisar.
 
 > ℹ️ **Cuánto acierta.** Comparada con la ortofoto infrarroja de Andalucía de
 > 0,25 m en 372 pastos húmedos de alta montaña de campo de Sierra Nevada (24-11-2026), la propuesta
-> acierta la pureza en el **82 %** de los puntos. La manera de antes (relativa a los
-> pastos húmedos de alta montaña de cada ejecución) acertaba el 62 %, menos que decir «puro» a todos
+> acierta la homogeneidad en el **82 %** de los puntos. La manera de antes (relativa a los
+> pastos húmedos de alta montaña de cada ejecución) acertaba el 62 %, menos que decir «homogéneo» a todos
 > (72 %), y se cambió por esta. Donde más falla es con el agua: casi nunca propone
-> mixto-agua. Sigue siendo una propuesta: la que cuenta para el modelo es la que
+> heterogéneo con agua. Sigue siendo una propuesta: la que cuenta para el modelo es la que
 > revisas tú.
 
 Los umbrales de la topografía y la humedad se ajustan en `borreguil_pipeline.py` →
-`HIER_THRESH`; los de la pureza son los del mapa por defecto.
+`HIER_THRESH`; los de la homogeneidad son los del mapa por defecto.
 
 ### Revisar el tipo: de propuesta de la app a dato revisado
 
@@ -946,13 +958,13 @@ revisarlo mirando el terreno.
 3. En el formulario de la derecha, **¿Es pasto húmedo de alta montaña? → Sí**. Se enciende el tipo, con
    la propuesta de la app puesta en cada nivel («arroyo (propuesta de la app)»).
    Déjala si la ves bien, cámbiala si no, o elige **No lo he podido ver**.
-4. **💾 Guardar la revisión**. El punto queda como pasto húmedo de alta montaña verificado y quedan
+4. **Guardar y siguiente punto**. El punto queda como pasto húmedo de alta montaña verificado y quedan
    revisados **los niveles elegidos**, con su fecha, y se anota que se revisó con la
    ortofoto (`method = orthophoto`).
 
 **Cada nivel cuenta por separado.** Lo que dejes en **No lo he podido ver** no se da
 por revisado: si solo sabes la humedad de un punto, deja los otros dos así; ese punto
-ya sirve para el modelo de humedad, aunque no para el de topografía ni el de pureza. Un
+ya sirve para el modelo de humedad, aunque no para el de topografía ni el de homogeneidad. Un
 nivel ya revisado aparece elegido al volver al punto, y otro nivel se suma a los que
 había. Ojo: con un solo punto, la propuesta viene puesta; si guardas sin mirarla, se
 da por revisada.
@@ -968,7 +980,7 @@ Con **varios puntos** seleccionados, lo que elijas se guarda en todos; lo que de
 |---|---|---|
 | Topografía | arroyo · laguna · ladera | Dónde está el prado: junto a un cauce, junto a una laguna o en ladera |
 | Humedad | húmedo · seco | Un único criterio para toda la campaña (anótalo) |
-| Pureza | puro · mixto-agua · mixto-roca | Qué hay **dentro del píxel de 10 m**: solo prado, agua, o roca/suelo desnudo |
+| Homogeneidad del píxel | homogéneo · heterogéneo con agua · heterogéneo con roca | Qué hay **dentro del píxel de 10 m**: solo prado, agua, o roca/suelo desnudo |
 
 **Qué se guarda de cada punto** (en la sesión, en la tabla, el CSV y el Excel)
 
@@ -979,7 +991,7 @@ Con **varios puntos** seleccionados, lo que elijas se guarda en todos; lo que de
 | `ambiente_revisado`, `humedad_revisado`, `pureza_revisado` | `si` en cada nivel que ha revisado una persona |
 | `tipo_revisado` | `si` cuando están revisados los tres |
 | `tipo_revisado_fecha` | Cuándo se revisó por última vez |
-| `ndvi_early_pixel`, `agua_pixel_vecinos` | Con lo que se propone la pureza: el NDVI de inicio de verano del píxel de 10 m del punto y `1` si ese píxel o uno de sus vecinos es agua |
+| `ndvi_early_pixel`, `agua_pixel_vecinos` | Con lo que se propone la homogeneidad: el NDVI de inicio de verano del píxel de 10 m del punto y `1` si ese píxel o uno de sus vecinos es agua |
 | `verde_estimado` | Cuánto verde hay en ese píxel, de 0 a 1, según su NDVI |
 
 En la tabla, la columna **tipo revisado** dice «sí» con los tres niveles y, si no,
@@ -992,15 +1004,15 @@ clasificar el punto como pasto húmedo de alta montaña.
 una de las respuestas **Sí** de **¿Usar tus puntos para entrenar el modelo?**
 ([§11](#11-entrenar-con-tus-puntos-reentrenar-o-desde-cero)). El modelo que decide si hay pasto húmedo de alta montaña aprende
 únicamente eso, si es pasto húmedo de alta montaña o no; el tipo no lo aprende, lo proponen las reglas de
-arriba. Si al guardar solo cambias la topografía, la humedad o la pureza, ese modelo no
+arriba. Si al guardar solo cambias la topografía, la humedad o la homogeneidad, ese modelo no
 tiene nada nuevo que aprender y no se reentrena. Lo que revisas del tipo se queda en
 el punto, en lugar de la propuesta, y además se aprovecha en dos sitios:
 
 - **El mapa de tipos** ([Mapa de tipos con Random Forest](#mapa-de-tipos-con-random-forest)):
   su modelo aprende la humedad **solo de los pastos húmedos de alta montaña con la humedad revisada**. Se
   entrena al hacer el mapa, no al guardar cada revisión.
-- **La pureza de los demás puntos**: con 5 o más puntos revisados como *puro*, la app
-  toma su verdor como «todo verde» (ver *Pureza*, arriba), y así la pureza se propone
+- **La homogeneidad de los demás puntos**: con 5 o más puntos revisados como *homogéneo*, la app
+  toma su verdor como «todo verde» (ver *Homogeneidad*, arriba), y así la homogeneidad se propone
   con tu criterio.
 
 Encima de la tabla hay un contador: cuántos pastos húmedos de alta montaña están revisados (y cuántos en
@@ -1039,7 +1051,7 @@ si se sabe:
 | `doubtful` | `1` si es dudoso | no |
 | `topography` | `stream` · `lake` · `slope` | no (solo si `presence` = 1) |
 | `moisture` | `wet` · `dry` | no (solo si `presence` = 1) |
-| `purity` | `pure` · `mixed-water` · `mixed-rock` | no (solo si `presence` = 1) |
+| `purity` (homogeneidad del píxel) | `pure` (homogéneo) · `mixed-water` (heterogéneo con agua) · `mixed-rock` (heterogéneo con roca) | no (solo si `presence` = 1) |
 | `method` | `field` · `orthophoto` | recomendada |
 | `date` | `AAAA-MM-DD` | recomendada |
 | `observer` | texto: quién observó o revisó el punto | no |
@@ -1050,8 +1062,7 @@ si se sabe:
 > **Proyección.** Las capas (Shapefile, GeoPackage, GeoJSON, KML) pueden venir en cualquier proyección, por ejemplo ETRS89 / UTM 30N, pero tienen que tenerla: un Shapefile, con su `.prj`; un GeoPackage, con su sistema de referencia. La app las pasa sola a WGS84 al leerlas; si una capa no tiene proyección, no deja usarla. En un CSV, `lon` y `lat` van en grados decimales.
 
 - Los valores del tipo valen también en español (`arroyo`, `laguna`, `ladera`,
-  `húmedo`, `seco`, `puro`, `mixto-agua`, `mixto-roca`) y la columna puede llamarse
-  `ambiente`, `humedad` o `pureza`. Al cargar, la app dice qué ha leído y avisa de
+  `húmedo`, `seco`, `homogéneo`, `heterogéneo-agua`, `heterogéneo-roca`; también `puro`, `mixto-agua`, `mixto-roca`) y la columna puede llamarse `ambiente`, `humedad` u `homogeneidad` (o `pureza`). Al cargar, la app dice qué ha leído y avisa de
   los valores que no entiende.
 - Cada nivel del tipo que traiga un punto cuenta como **revisado** en ese nivel. Lo
   que traiga un punto con `presence` = 0 se ignora: lo que no es pasto húmedo de alta montaña no tiene
@@ -1090,12 +1101,11 @@ topography and moisture*):
 | **Por humedad** | húmedo · seco |
 | **Por topografía y humedad** | arroyo, laguna o ladera y, dentro de cada una, húmedo o seco: `arroyo · húmedo`, `arroyo · seco`, `laguna · húmedo`, `laguna · seco`, `ladera · húmedo`, `ladera · seco` |
 
-Desde el 24-11-2026 no hay un modelo que aprenda la **topografía** ni la **pureza**
+Desde el 24-11-2026 no hay un modelo que aprenda la **topografía** ni la **homogeneidad**
 solas. Un modelo de topografía no ve dónde están las lagunas ni los cauces y podía poner
 «laguna» lejos de cualquier laguna; en «Por topografía» y en «Por topografía y humedad»
-la topografía sale siempre de la cercanía a lagunas y cauces. La pureza sola repetía la **pureza dentro del píxel**
-que se añade al mapa en **4 · Mapa**, y en un mismo mapa salían dos purezas
-distintas.
+la topografía sale siempre de la cercanía a lagunas y cauces. La homogeneidad sola repetía la **homogeneidad del píxel**
+que se añade al mapa en **4 · Mapa**, y en un mismo mapa salían dos homogeneidades distintas.
 
 **El mapa en dos pasos: sí o no, y después el tipo.** El modelo de **pasto húmedo de alta montaña sí o
 no** aprende de **todos los puntos marcados en campo** como pasto húmedo de alta montaña o no
@@ -1118,7 +1128,7 @@ probabilidad de pasto húmedo de alta montaña del modelo de sí o no.
 salir:
 
 - **El modelo** decide si cada píxel es pasto húmedo de alta montaña y si es **húmedo o seco**. Por eso
-  en **1 · Datos**, **2 · Tabla** y **3 · Modelo** se cuentan y se validan esas
+  en **1 · Datos**, **2 · Tabla de entrenamiento** y **3 · Modelo** se cuentan y se validan esas
   categorías (`no borreguil`, `húmedo`, `seco`), y solo hacen falta muestras de
   húmedo y de seco, no de las seis combinaciones.
 - **La topografía** (arroyo, laguna o ladera) **no la decide el modelo**: la pone el
@@ -1271,6 +1281,7 @@ Al aplicarlo, en **Variables predictoras** quedan **marcadas solo las que se que
 («14 de 34 variables seleccionadas»), y debajo la app dice cuántas había antes. El
 botón **↺ Volver a marcar las 34 de antes** las devuelve y deshace lo aplicado, por
 ejemplo para entrenar con todas y comparar.
+Volver a elegir *No quitar ninguna* hace lo mismo: se vuelven a marcar las que había antes de aplicar el VIF o el PCA (desde el 10-12-2026).
 
 - Si cambias el umbral o pasas al otro método y vuelves a aplicar, se calcula con las
   que había marcadas **antes** de aplicarlo, no con las que dejó el anterior.
@@ -1302,7 +1313,7 @@ una lo resume; por ejemplo, de una que se quita: «Las demás explicaban el 98,9
 (VIF 88,324), más que el umbral (90 %). Se parece sobre todo a NDVI inicio
 (r 0,994), que se queda». Desde ahí, el
 modelo, el mapa y el peso usan **solo las que se quedan**, y la línea de estado lo
-dice: «2 · Tabla · … variables (VIF)». Si hay menos del doble de muestras que
+dice: «2 · Tabla de entrenamiento · … variables (VIF)». Si hay menos del doble de muestras que
 variables, avisa de que el VIF no es fiable. Con las 161 muestras del ejemplo y las
 34 variables, el umbral 10 deja 14; el 5, 12.
 
@@ -1549,38 +1560,38 @@ manchas de 3 píxeles o más: la misma agua que usa la topografía por cercanía
 cuántas hectáreas se han quitado. Las probabilidades del modelo no cambian; la de la
 categoría elegida pasa a ser la de `no borreguil`.
 
-*La pureza dentro del píxel.* Un píxel de 10 m puede ser pasto húmedo de alta montaña entero o
-mezclarse con roca o con agua. En el desplegable **Pureza dentro del píxel**, antes
+*La homogeneidad del píxel.* Un píxel de 10 m puede ser pasto húmedo de alta montaña entero o
+mezclarse con roca o con agua. En el desplegable **Homogeneidad del píxel**, antes
 de hacer el mapa, se puede pedir que el mapa lo diga (viene marcado). No sale del
 modelo ni cambia qué es pasto húmedo de alta montaña o su tipo: se calcula **solo en los píxeles que el
 modelo da por pasto húmedo de alta montaña**, y solo con Sentinel-2:
 
 1. Se estima **cuánto verde hay dentro** del píxel con su NDVI de inicio de verano:
-   0 % si vale lo que la roca, 100 % si vale lo que un pasto húmedo de alta montaña puro, y en proporción
+   0 % si vale lo que la roca, 100 % si vale lo que un pasto húmedo de alta montaña homogéneo, y en proporción
    entre los dos.
-2. Con ese verde: **puro** si llega al corte; si no, **mixto-agua** si el píxel es
-   agua o toca un píxel de agua, y **mixto-roca** en otro caso.
+2. Con ese verde: **homogéneo** si llega al corte; si no, **heterogéneo con agua** si el píxel es
+   agua o toca un píxel de agua, y **heterogéneo con roca** en otro caso.
 
 | Valor | Qué es | Recomendado |
 |---|---|---|
 | NDVI de un píxel sin verde | El de la roca o el suelo desnudo | **0,080** |
-| NDVI de un píxel todo verde | El de un píxel cubierto entero por pasto húmedo de alta montaña | El de tus **muestras de pasto húmedo de alta montaña puro** (su mediana): viene puesto si hay al menos 5; si no, 0,600 |
-| Verde a partir del cual el píxel es puro | Con menos, es mixto | **75 %** |
+| NDVI de un píxel todo verde | El de un píxel cubierto entero por pasto húmedo de alta montaña | El de tus **muestras de pasto húmedo de alta montaña homogéneo** (su mediana): viene puesto si hay al menos 5; si no, 0,600 |
+| Verde a partir del cual el píxel es homogéneo | Con menos, es heterogéneo | **75 %** |
 
 Debajo, una tabla enseña cómo quedan con esos valores **tus muestras de pasto húmedo de alta montaña**,
-según la pureza que revisaste: sirve para ajustarlos. En un punto suelto no se sabe
-si toca agua, así que ahí solo se compara puro frente a mixto. Si el NDVI de «todo
+según la homogeneidad que revisaste: sirve para ajustarlos. En un punto suelto no se sabe
+si toca agua, así que ahí solo se compara homogéneo frente a heterogéneo. Si el NDVI de «todo
 verde» no es mayor que el de «sin verde», la app lo dice y no deja hacer el mapa hasta
-que lo corrijas o desmarques la pureza.
+que lo corrijas o desmarques la homogeneidad.
 
 Qué fiabilidad tiene. Se comparó con la ortofoto de 0,25 m en una zona de prueba de
 39 ha: el verde estimado se equivoca unos 6 puntos de media entre todos los píxeles
-y unos 12 dentro de los de pasto húmedo de alta montaña, y puro frente a mixto coincide en 3 de cada 4
+y unos 12 dentro de los de pasto húmedo de alta montaña, y homogéneo frente a heterogéneo coincide en 3 de cada 4
 píxeles de pasto húmedo de alta montaña. Lo que peor se ve es el **agua**: Sentinel-2 no distingue una
-orilla que ocupa una parte pequeña del píxel, y por eso el mixto-agua se deduce de
+orilla que ocupa una parte pequeña del píxel, y por eso el heterogéneo con agua se deduce de
 los píxeles vecinos. Tampoco distingue poco verde muy vivo de mucho verde apagado.
 
-> ℹ️ Un píxel que el modelo da por `no borreguil` **no recibe pureza**, aunque
+> ℹ️ Un píxel que el modelo da por `no borreguil` **no recibe homogeneidad**, aunque
 > tenga algo de verde: es lo que pasa con un pasto húmedo de alta montaña estrecho de arroyo, que
 > ocupa una cuarta parte de sus píxeles. Su verde sí se puede ver, pinchando el píxel
 > o en el fichero del verde estimado.
@@ -1639,18 +1650,18 @@ directamente en QGIS:
 | `mapa_<nivel>_probabilidad_maxima.tif` | La **probabilidad**, de 0 a 1, de la categoría elegida. Es la confianza del modelo en ese píxel |
 | `mapa_<nivel>_probabilidad_por_categoria.tif` | Una banda por categoría, con su nombre: la probabilidad de cada una |
 | `mapa_<nivel>_probabilidad_borreguil.tif` | La **probabilidad de ser pasto húmedo de alta montaña**, del tipo que sea: la suma de la de los tipos. Con el umbral, da el mapa de pasto húmedo de alta montaña sí o no. Solo si el modelo tiene la clase `no borreguil` |
-| `mapa_<nivel>_pureza.tif` | La **pureza dentro de cada píxel de pasto húmedo de alta montaña**, como código: 1 puro, 2 mixto-agua, 3 mixto-roca (255 = no es pasto húmedo de alta montaña o no hay dato). Solo si se pidió |
-| `mapa_<nivel>_verde_estimado.tif` | Cuánto **verde** hay dentro de cada píxel, de 0 a 1, estimado con su NDVI. De todos los píxeles, sean o no pasto húmedo de alta montaña. Solo si se pidió la pureza |
+| `mapa_<nivel>_pureza.tif` | La **homogeneidad dentro de cada píxel de pasto húmedo de alta montaña**, como código: 1 homogéneo, 2 heterogéneo con agua, 3 heterogéneo con roca (255 = no es pasto húmedo de alta montaña o no hay dato). Solo si se pidió |
+| `mapa_<nivel>_verde_estimado.tif` | Cuánto **verde** hay dentro de cada píxel, de 0 a 1, estimado con su NDVI. De todos los píxeles, sean o no pasto húmedo de alta montaña. Solo si se pidió la homogeneidad |
 | `mapa_<nivel>_topografia.tif` | La **topografía por cercanía** de cada píxel, como código: 1 arroyo, 2 laguna, 3 ladera (255 = sin dato). De todos los píxeles, sean o no pasto húmedo de alta montaña. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_distancias_topografia.tif` | Tres bandas, en metros: la distancia de cada píxel al agua de una laguna, a una laguna de la capa (hasta 1 km) y a un cauce. De ellas sale la topografía. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_lagunas_y_cauces.tif` | Lo que se ha tomado por laguna y por cauce: 1 agua de laguna (Sentinel-2), 2 cauce, 3 laguna de la capa. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía») |
 | `mapa_<nivel>_codigos.csv` | Qué categoría es cada código, con su color y su superficie |
 
-Desde el 30-11-2026, en **Descargas** solo salen el mapa, la probabilidad, la pureza,
+Desde el 30-11-2026, en **Descargas** solo salen el mapa, la probabilidad, la homogeneidad,
 el agua de laguna, la imagen PNG y la superficie (ya no hay «Más ficheros»): los
 demás de la tabla se calculan igual, pero ya no se pueden descargar. Debajo de la
 superficie de cada categoría ya no están la frase de la zona ni los desplegables de
-la pureza y de la topografía por cercanía.
+la homogeneidad y de la topografía por cercanía.
 
 Los ficheros casan entre sí exactamente: un píxel es pasto húmedo de alta montaña en el mapa de
 categorías si, y solo si, su valor en el de probabilidad de pasto húmedo de alta montaña llega al umbral.
@@ -1671,7 +1682,7 @@ se ven de lejos; los datos a tamaño real no cambian.
 
 *Verlo.* Debajo aparecen la superficie clasificada, la probabilidad media, las
 hectáreas de cada categoría (en «Por topografía y humedad», también la suma de cada
-topografía; y, si se pidió, las de pasto húmedo de alta montaña puro y mixto) y un visor sobre la
+topografía; y, si se pidió, las de pasto húmedo de alta montaña homogéneo y heterogéneo) y un visor sobre la
 ortofoto. Encima del mapa, **Qué es cada capa** dice en una línea qué enseña cada una. Las capas se encienden y se
 apagan en el **recuadro de arriba a la derecha del mapa**, y justo debajo está la **opacidad de las capas**, que se cambia allí mismo:
 
@@ -1680,7 +1691,7 @@ apagan en el **recuadro de arriba a la derecha del mapa**, y justo debajo está 
 | **Categoría** | La que el modelo pone en cada píxel, con los mismos nombres y colores que las muestras. `no borreguil` va más transparente para que no tape el terreno |
 | **Probabilidad de pasto húmedo de alta montaña** | La suma de la probabilidad de los tipos: donde llega al umbral, el mapa pone pasto húmedo de alta montaña. **Es la capa para ver dónde hay pasto húmedo de alta montaña.** Solo si el modelo tiene la clase `no borreguil` |
 | **Clase más probable** | La probabilidad de la categoría que el mapa pone en cada píxel, **sea la que sea**. De oscuro (el modelo duda) a claro (está seguro) |
-| **Pureza dentro del píxel** | De cada píxel de pasto húmedo de alta montaña, si es puro o está mezclado con agua o con roca. Solo si se pidió al hacer el mapa |
+| **Homogeneidad del píxel** | De cada píxel de pasto húmedo de alta montaña, si es homogéneo o está mezclado con agua o con roca. Solo si se pidió al hacer el mapa |
 | **Lagunas y cauces** | Lo que se ha tomado por laguna y por cauce para poner la topografía: en turquesa, el agua de laguna que ve Sentinel-2; en azul, los cauces; en rosa, las lagunas de la capa. No tiene bloque en la leyenda del mapa: sus colores van en el texto de debajo. Solo con la topografía por cercanía («Por topografía y humedad» o «Por topografía»). **Es la capa para comprobar la topografía** |
 | **Probabilidad de «…»** | Aparece al elegir una categoría en **Ver también la probabilidad de una categoría**, encima del mapa: la probabilidad que el modelo le da en cada píxel, la elija o no. Sirve para ver dónde ve ese tipo de pasto húmedo de alta montaña y las zonas de transición |
 
@@ -1707,7 +1718,7 @@ recarga el mapa: conserva el zoom y las capas que tuvieras encendidas.
 
 **Pinchando en cualquier píxel** del mapa se abre un globo dentro del mapa con su categoría, su
 probabilidad, la de ser pasto húmedo de alta montaña (junto al umbral), el verde que se estima que tiene
-dentro (y la pureza que sale de ese verde, si es pasto húmedo de alta montaña) y la probabilidad de las
+dentro (y la homogeneidad que sale de ese verde, si es pasto húmedo de alta montaña) y la probabilidad de las
 demás categorías, y el píxel queda marcado en verde. Con la topografía por cercanía dice además
 su topografía y a cuántos metros está del agua de una laguna, de una laguna
 de la capa y de un cauce: así se ve por qué ha salido de esa topografía.
@@ -1949,7 +1960,7 @@ Para reportar un fallo, incluye tu sistema operativo, la configuración usada y
 - **Sesgo geográfico**: el modelo se entrenó en Sierra Nevada. Fuera de macizos
   comparables su fiabilidad baja; conviene verdad-terreno local.
 - **Resolución**: a 10 m, un pasto húmedo de alta montaña menor de ~100 m² no se distingue con
-  fiabilidad. La *pureza* del píxel es una estimación con el NDVI: acierta en unos
+  fiabilidad. La *homogeneidad* del píxel es una estimación con el NDVI: acierta en unos
   8 de cada 10 pastos húmedos de alta montaña y ve mal el agua ([§10](#10-clasificación-jerárquica-del-tipo)).
 - **La altitud pesa mucho** y su rango absoluto cambia entre cordilleras.
 - **El tipo de los puntos es una propuesta con reglas de Sierra Nevada**: la humedad

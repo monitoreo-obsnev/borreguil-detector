@@ -153,7 +153,7 @@ variables que más pesan, la gráfica «📈 Este punto frente a los pastos húm
 verdaderos» y un enlace a Google Maps. Junto al mapa del punto está la **revisión, en
 dos pasos**: **¿Es pasto húmedo de alta montaña?** (sí, no o no estoy seguro, con su **certidumbre**) y,
 si es sí, su **tipo**, con la propuesta de la app puesta; un solo botón,
-**«💾 Guardar la revisión»**, lo guarda todo, y **«🗑 Quitar del análisis»** quita
+**«Guardar y siguiente punto»**, lo guarda todo, y **«🗑 Quitar del análisis»** quita
 puntos. Encima de las pestañas se indica **quién revisa** y su **perfil**
 (estudiante, gestor/a, investigador/a); todo sale en las descargas.
 
@@ -162,7 +162,7 @@ que conoces como un dato de campo más. Si en **«¿Usar tus puntos para entrena
 modelo?»** has elegido «Sí», cada punto verificado o añadido vuelve a entrenar el
 modelo al momento, sin volver a ejecutar.
 
-El tipo lo propone la app por reglas (ambiente, humedad y pureza), y en la revisión una
+El tipo lo propone la app por reglas (ambiente, humedad y homogeneidad), y en la revisión una
 persona lo confirma o corrige mirando la ortofoto. Lo revisado queda marcado, no
 se pisa al reentrenar y se guarda en `puntos.geojson`, que puede volver a cargarse
 en otra sesión. Detalles en el [manual](MANUAL.md#10-clasificación-jerárquica-del-tipo).
@@ -175,7 +175,7 @@ humedad, o ambiente y humedad) y sigues los pasos: **1 · Datos** (aviso
 **«¿Son bastantes puntos?»**: mínimo 100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias,
 recomendado 250 con 83 y 167; **«Quitar las variables correlacionadas»**: ninguna, con el
 VIF o con un PCA, que se aplican con un botón y dicen qué variables se quedan y por qué),
-**2 · Tabla**, **3 · Modelo** (validación por zonas y curva con tus puntos: si más
+**2 · Tabla de entrenamiento**, **3 · Modelo** (validación por zonas y curva con tus puntos: si más
 puntos mejorarían el mapa en tu zona), **4 · Mapa** (GeoTIFF) y
 **5 · Peso**. Ver el [manual](MANUAL.md#mapa-de-tipos-con-random-forest).
 
