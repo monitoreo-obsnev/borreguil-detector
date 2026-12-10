@@ -2637,8 +2637,8 @@ def _pasos_del_mapa(at, T, en):
     puras = [v for c, v in de_borr if c == 'puro']
     propuesto, de_muestras = mr.todo_verde_de(puras)
     comprobar(len(de_borr) == 14 and abs(todo_v.value - round(propuesto, 3)) < 1e-9
-              and any(T(f'{len(puras)} muestras de borreguil puro',
-                        f'{len(puras)} pure alpine wet meadow samples') in str(c.value)
+              and any(T(f'{len(puras)} muestras de borreguil homogéneo',
+                        f'{len(puras)} homogeneous alpine wet meadow samples') in str(c.value)
                       for c in at.caption),
               'el «todo verde» que viene puesto es el de las muestras de borreguil puro, y '
               'se dice de cuántas sale', f'{todo_v.value} · {propuesto:.3f} · {len(puras)} puras')
@@ -2820,10 +2820,10 @@ def _pasos_del_mapa(at, T, en):
         T('>Probabilidad<', '>Probability<'), 'linear-gradient(to right,#440154')),
         'con su leyenda: los colores de la demo y la escala de probabilidad')
     comprobar(all(x in h for x in (
-        T('>Pureza dentro del píxel<', '>Purity within the pixel<'),
+        T('>Homogeneidad del píxel<', '>Pixel homogeneity<'),
         mra.COLORES['mixto-roca'], mra.COLORES['mixto-agua'],
-        '</span>' + T('Mixto-roca', 'Mixed-rock') + '</div>')),
-        'y los colores de la pureza')
+        '</span>' + T('Heterogéneo con roca', 'Heterogeneous with rock') + '</div>')),
+        'y los colores de la homogeneidad')
     # (la frase de debajo del visor; la del mapa pequeño de la zona sí habla de sus puntos)
     debajo = [str(c.value) for c in at.caption
               if T('Cada cuadrado es un píxel', 'Each square is a') in str(c.value)]
@@ -2878,14 +2878,14 @@ def _pasos_del_mapa(at, T, en):
                       for c in at.markdown),
               '«Qué es cada capa» está a la vista, encima del mapa, no en un desplegable '
               '(30-11-2026)')
-    comprobar(any(T('- **Pureza dentro del píxel**: si el borreguil es puro',
-                    '- **Purity within the pixel**: whether the alpine wet meadow is pure')
+    comprobar(any(T('- **Homogeneidad del píxel**: si el borreguil es homogéneo',
+                    '- **Pixel homogeneity**: whether the alpine wet meadow is homogeneous')
                   in str(c.value) for c in at.markdown),
-              'y otra para la pureza: si cada píxel de borreguil es puro o está mezclado')
+              'y otra para la homogeneidad: si cada píxel de borreguil es homogéneo o heterogéneo')
     comprobar(hay(at, T('Pincha en un píxel del mapa: se abre un globo con su categoría, su '
-                        'probabilidad, su pureza y su topografía.',
+                        'probabilidad, su homogeneidad y su topografía.',
                         'Click a pixel on the map: a popup opens with its category, '
-                        'probability, purity and topography.'))
+                        'probability, homogeneity and topography.'))
               and v['globo'] == ('', None),
               'invita a pinchar un píxel; sin pinchar, no hay globo')
     desc = [d.proto.label for d in at.get('download_button')]
@@ -3548,7 +3548,8 @@ def _pasos_del_mapa(at, T, en):
 
 def i18n_valor(valor, en):
     import i18n
-    return i18n.VALORES.get(valor, valor) if en else i18n.sin_borreguil(valor, 'es')
+    return (i18n.VALORES.get(valor, valor) if en
+            else i18n.sin_borreguil(i18n.VALORES_ES.get(valor, valor), 'es'))
 
 
 def _se_ve(texto, en):
