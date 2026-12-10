@@ -13,7 +13,8 @@ channels:
   - nodefaults
 dependencies:
   - python=3.12
-  - numpy>=1.24
+  # Menor que la 2.4, como en requirements.txt (procesadores sin x86-64-v2).
+  - numpy>=1.24,<2.4
   - pandas>=2.0
   - scipy>=1.10
   # Versión EXACTA: los modelos .joblib están guardados con ella (ver requirements.txt).

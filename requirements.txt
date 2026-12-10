@@ -1,6 +1,10 @@
 # Las mismas librerías que environment.yml, el entorno que crea el instalador de Mac:
 # si cambias una, cambia las dos (lo comprueba tests/test_instalador_mac.py).
-numpy>=1.24
+# Menor que la 2.4: desde la 2.4, NumPy no arranca en procesadores sin las instrucciones
+# x86-64-v2 (anteriores a 2009 o máquinas virtuales que las esconden). Pasó en los
+# ordenadores de la facultad el 9-12-2026: «NumPy was built with baseline optimizations:
+# (X86_V2) but your machine doesn't support: (X86_V2)». La 2.3 pide solo SSE3.
+numpy>=1.24,<2.4
 pandas>=2.0
 scipy>=1.10
 # Version EXACTA: los modelos .joblib estan guardados con ella. Con cualquier
