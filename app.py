@@ -8019,12 +8019,18 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         _seleccion_en_dos_pasos(
                             _nuevos, foco=None if _quita else _i_gen,
                             abrir=_ids[_i_gen] if not _nuevos else None)
+                        if not _quita:
+                            # y la página baja a su ficha, con su mapa (10-12-2026, la
+                            # autora: «si pincho en el punto de arriba, que me lleve a ese
+                            # punto en el mapa de abajo»)
+                            st.session_state['_subir_a'] = '.st-key-rev_punto'
                     elif _i_gen is not None and _d_gen < 0.00045 ** 2:
                         st.session_state.pop('_rev_cerrado', None)
                         st.session_state['rev_punto_id'] = _ids[_i_gen]
                         st.session_state['results_table'] = {
                             'selection': {'rows': [], 'columns': [], 'cells': []}}
                         st.session_state.sel_point = None
+                        st.session_state['_subir_a'] = '.st-key-rev_punto'   # a su ficha
             sel_rows = _table_sel_rows()
             _sel_ok = [i for i in sel_rows if isinstance(i, int) and 0 <= i < len(rows)]
             _de_tabla = bool(_sel_ok)
