@@ -655,7 +655,7 @@ CLAVES_TIPO = {
     'ambiente': ('topography', 'topografia', 'topografía', 'environment', 'ambiente',
                  'env', 'setting'),
     'humedad':  ('moisture', 'humedad', 'wetness', 'humidity'),
-    'pureza':   ('purity', 'pureza'),
+    'pureza':   ('purity', 'pureza', 'homogeneity', 'homogeneidad'),
 }
 _SINONIMOS_TIPO = {
     'ambiente': {'arroyo': ('stream', 'arroyo', 'brook', 'river', 'creek', 'rio',
@@ -665,18 +665,25 @@ _SINONIMOS_TIPO = {
                  'ladera': ('slope', 'ladera', 'hillslope', 'hill-slope', 'hillside')},
     'humedad':  {'húmedo': ('wet', 'humedo', 'moist', 'humid'),
                  'seco':   ('dry', 'seco')},
-    'pureza':   {'puro':       ('pure', 'puro'),
-                 'mixto-agua': ('mixed-water', 'mixto-agua', 'mixedwater', 'water-mixed'),
-                 'mixto-roca': ('mixed-rock', 'mixto-roca', 'mixedrock', 'rock-mixed')},
+    # «homogéneo / heterogéneo» desde el 10-12-2026 (antes «puro / mixto»; se leen todos)
+    'pureza':   {'puro':       ('pure', 'puro', 'homogeneous', 'homogeneo'),
+                 'mixto-agua': ('mixed-water', 'mixto-agua', 'mixedwater', 'water-mixed',
+                                'heterogeneous-water', 'heterogeneous-with-water',
+                                'heterogeneo-agua', 'heterogeneo-con-agua'),
+                 'mixto-roca': ('mixed-rock', 'mixto-roca', 'mixedrock', 'rock-mixed',
+                                'heterogeneous-rock', 'heterogeneous-with-rock',
+                                'heterogeneo-roca', 'heterogeneo-con-roca')},
 }
 # Lo que se escribe al guardar (plantilla en inglés)
 TIPO_EN = {'arroyo': 'stream', 'laguna': 'lake', 'ladera': 'slope', 'húmedo': 'wet',
            'seco': 'dry', 'puro': 'pure', 'mixto-agua': 'mixed-water',
            'mixto-roca': 'mixed-rock'}
 COLUMNA_TIPO_EN = {'ambiente': 'topography', 'humedad': 'moisture', 'pureza': 'purity'}
+# El nombre de cada nivel en inglés, para verlo (el de los ficheros es COLUMNA_TIPO_EN)
+NIVEL_TIPO_VER_EN = {'ambiente': 'topography', 'humedad': 'moisture', 'pureza': 'homogeneity'}
 # El nombre de cada nivel en español (la clave interna «ambiente» se ve como
 # «topografía» desde el 30-11-2026, la autora).
-NIVEL_TIPO_ES = {'ambiente': 'topografía', 'humedad': 'humedad', 'pureza': 'pureza'}
+NIVEL_TIPO_ES = {'ambiente': 'topografía', 'humedad': 'humedad', 'pureza': 'homogeneidad'}
 
 
 def valor_tipo(nivel, v):
@@ -686,7 +693,7 @@ def valor_tipo(nivel, v):
     if v is None or (isinstance(v, float) and v != v):
         return ''
     s = (unicodedata.normalize('NFKD', str(v)).encode('ascii', 'ignore').decode()
-         .strip().lower().replace('_', '-').replace(' ', '-'))
+         .strip().lower().replace(',', '').replace('_', '-').replace(' ', '-'))
     if s in ('', 'nan', '-'):
         return ''
     for cat, sin in _SINONIMOS_TIPO[nivel].items():
@@ -3949,6 +3956,19 @@ def save_points_geojson(rows, out):
     print(f'  → GeoJSON de puntos: {out}')
 
 
+# La homogeneidad del píxel, como se ve (10-12-2026; el valor guardado no cambia)
+_VER_HOMOGENEIDAD = {'puro': 'homogéneo', 'mixto-agua': 'heterogéneo con agua',
+                     'mixto-roca': 'heterogéneo con roca'}
+
+
+def _ver_homogeneidad(v):
+    """'puro' → 'homogéneo'…; también dentro de un tipo compuesto ('ladera · seco · puro')."""
+    if not isinstance(v, str) or not v:
+        return v
+    return ' · '.join(_VER_HOMOGENEIDAD.get(p.strip(), p.strip()) if ' · ' in v
+                      else _VER_HOMOGENEIDAD.get(p, p) for p in v.split(' · '))
+
+
 def save_xlsx(rows, out, threshold=0.5):
     from openpyxl import Workbook
     from openpyxl.styles import PatternFill, Font, Alignment
@@ -3967,16 +3987,18 @@ def save_xlsx(rows, out, threshold=0.5):
         ('Revisado por', lambda r,i: r.get('observer','')),
         ('Perfil',    lambda r,i: PERFIL_ES.get(r.get('expertise'), '')),
         ('Certidumbre', lambda r,i: CERTIDUMBRE_ES.get(r.get('certainty'), '')),
+        # el comentario de quien revisa (10-12-2026; `notes` de la plantilla)
+        ('Comentario', lambda r,i: _txt(r.get('notes'))),
         ('RESULTADO', lambda r,i: r.get('decision','')),   # antes «DECISIÓN» (25-11-2026)
         ('RF prob.',  lambda r,i: r.get('rf_proba', None)),
         ('Topografía', lambda r,i: r.get('ambiente','')),
         ('Humedad',   lambda r,i: r.get('humedad','')),
-        ('Pureza',    lambda r,i: r.get('pureza','')),
+        ('Homogeneidad', lambda r,i: _ver_homogeneidad(r.get('pureza',''))),
         ('Tipo revisado', lambda r,i: ', '.join(niveles_revisados(r))),
         ('Fecha revisión', lambda r,i: r.get('tipo_revisado_fecha','')),
         ('Topografía (propuesta app)', lambda r,i: r.get('ambiente_regla','')),
         ('Humedad (propuesta app)',  lambda r,i: r.get('humedad_regla','')),
-        ('Pureza (propuesta app)',   lambda r,i: r.get('pureza_regla','')),
+        ('Homogeneidad (propuesta app)', lambda r,i: _ver_homogeneidad(r.get('pureza_regla',''))),
         ('Patrón',    lambda r,i: r.get('mat_signature','')),
         ('Altitud (m)', lambda r,i: r.get('elev_dem_m', None)),
         ('Slope (°)',   lambda r,i: r.get('slope_deg', None)),

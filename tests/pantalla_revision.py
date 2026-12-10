@@ -112,8 +112,8 @@ def textos(at, html=True):
     if html:
         out += [str(x.proto.body) for x in at.get('html')]
     # Los cinco pasos de «3 · Hacer el mapa» son botones (desde el 01-12-2026, como las
-    # tarjetas de Resultados: el icono, «Paso 2 · Tabla» y «sin leer»): se leen como la
-    # línea de estado de antes, «2 · Tabla · sin leer».
+    # tarjetas de Resultados: el icono, «Paso 2 · Tabla de entrenamiento» y «sin leer»): se leen como la
+    # línea de estado de antes, «2 · Tabla de entrenamiento · sin leer».
     for b in at.button:
         if str(b.key or '').startswith('mrf_ir_'):
             p = str(b.label).split('\n\n')
@@ -482,6 +482,15 @@ def guion(lang):
     comprobar(len(_pcts) == len(base) and _pcts == sorted(_pcts),
               'con «Probabilidad, de menos a más» la lista va del menos probable al más',
               str(_pcts[:6]))
+    # y «Probabilidad, de más a menos» (10-12-2026): al revés
+    control(at, 'button_group', 'rev_filtro').set_value('prob_desc')
+    at.run()
+    _pcts_d = [int(m.group(1)) for o in control(at, 'radio', 'rev_lista').options
+               for m in [_re.search(r'\*(\d+) %\*', str(o))] if m]
+    comprobar(len(_pcts_d) == len(base) and _pcts_d == sorted(_pcts_d, reverse=True)
+              and _pcts_d[0] > _pcts_d[-1],
+              'con «Probabilidad, de más a menos» la lista va del más probable al menos',
+              str(_pcts_d[:6]))
     control(at, 'button_group', 'rev_filtro').set_value('dudosos')
     at.run()
     # Por defecto, el modelo de partida, y la pantalla lo dice
@@ -563,7 +572,7 @@ def guion(lang):
                           if pp.is_borreguil_decision(r.get('decision', '')))
     comprobar(all(hay(at, f'>{t}</span>') for t in (T('Topografía', 'Topography'),
                                                     T('Humedad', 'Moisture'),
-                                                    T('Pureza', 'Purity')))
+                                                    T('Homogeneidad', 'Homogeneity')))
               and all(hay(at, f'{i18n_valor(v, en)} {n}</span>')
                       for v, n in _cuenta_amb.items() if v in bp.NIVELES_TIPO['ambiente'])
               and hay(at, T('arroyo verde · laguna azul · ladera amarillo verdoso',
@@ -678,7 +687,7 @@ def guion(lang):
     control(at, 'button_group', 'dist_comparar').set_value('borreguil')
     at.run()
     pasos = [T('1 · Datos', '1 · Data'),
-             T('2 · Tabla', '2 · Table'),
+             T('2 · Tabla de entrenamiento', '2 · Training table'),
              T('3 · Modelo', '3 · Model'), T('4 · Mapa', '4 · Map'),
              T('5 · Peso', '5 · Weights')]
     comprobar(all(p in etiq for p in pasos) and len(etiq) == 6 + 5 + 5
@@ -694,7 +703,7 @@ def guion(lang):
               'encima del punto no hay textos de sobra')
     comprobar(all(hay(at, x) for x in (
         T('1 · Datos · faltan muestras', '1 · Data · not enough samples'),
-        T('2 · Tabla · sin leer', '2 · Table · not read yet'),
+        T('2 · Tabla de entrenamiento · sin leer', '2 · Training table · not read yet'),
         T('3 · Modelo · sin entrenar', '3 · Model · not trained yet'),
         T('4 · Mapa · sin hacer', '4 · Map · not made yet'))),
         'la línea de estado dice por dónde va cada paso')
@@ -950,8 +959,8 @@ def guion(lang):
     comprobar(bool(r.get('tipo_revisado_fecha')) and r.get('method') == 'orthophoto',
               'queda la fecha de la revisión, y que se hizo con la ortofoto')
     comprobar(any(T('marcado como borreguil verificado', 'marked as a verified alpine wet meadow') in m
-                  and T('Tipo revisado: topografía, humedad, pureza.',
-                        'Type reviewed: topography, moisture, purity.') in m for m in msgs),
+                  and T('Tipo revisado: topografía, humedad, homogeneidad.',
+                        'Type reviewed: topography, moisture, homogeneity.') in m for m in msgs),
               'un solo aviso con las dos cosas: verificado y tipo revisado',
               str([m[:120] for m in msgs if 'erifi' in m][:2]))
     # (al guardar se recalculan las decisiones: el punto sin datos ya no cuenta como
@@ -1537,7 +1546,8 @@ def guion(lang):
         restos = [t[:70] for t in visibles
                   if any(p in t for p in ('Revisar el tipo', 'Guardar tipo', 'Deshacer',
                                           'a revisar', 'Tipo revisado', 'sin cambio',
-                                          'Ambiente', 'Topografía', 'Humedad', 'Pureza'))]
+                                          'Ambiente', 'Topografía', 'Humedad', 'Pureza',
+                                          'Homogeneidad'))]
         comprobar(not restos, 'sin restos en español en el panel de revisión', str(restos))
 
 
@@ -1620,7 +1630,7 @@ def guion_tabla(lang):
               'sin proyecto de Earth Engine, se lee con la cuenta compartida de MonitorEO',
               f'{b.label if b else None}')
     comprobar(hay(at, T('1 · Datos · 22 muestras', '1 · Data · 22 samples'))
-              and hay(at, T('2 · Tabla · sin leer', '2 · Table · not read yet')),
+              and hay(at, T('2 · Tabla de entrenamiento · sin leer', '2 · Training table · not read yet')),
               'estado: datos listos, tabla sin leer')
     comprobar(any(T('Todavía no hay modelo en este nivel', 'There is no model at this level yet')
                   in str(i.value) for i in at.info)
@@ -1650,8 +1660,8 @@ def guion_tabla(lang):
     comprobar(b is not None and not b.disabled and ' 1 ' in b.label,
               'el botón ofrece reintentar solo la muestra que falló',
               f'{b.label if b else None}')
-    comprobar(hay(at, T('2 · Tabla · falta 1 muestra por leer',
-                        '2 · Table · 1 sample still to read')),
+    comprobar(hay(at, T('2 · Tabla de entrenamiento · falta 1 muestra por leer',
+                        '2 · Training table · 1 sample still to read')),
               'estado: a la tabla le falta una muestra por leer')
 
     print('  T3 · reintento')
@@ -1664,8 +1674,8 @@ def guion_tabla(lang):
     comprobar(control(at, 'button', 'mrf_leer').disabled
               and not control(at, 'button', 'mrf_releer').disabled,
               'ya no queda nada por leer (los dos botones siguen a la vista, como en la demo)')
-    comprobar(hay(at, T('2 · Tabla · 21 muestras, 34 variables',
-                        '2 · Table · 21 samples, 34 variables'))
+    comprobar(hay(at, T('2 · Tabla de entrenamiento · 21 muestras, 34 variables',
+                        '2 · Training table · 21 samples, 34 variables'))
               and hay(at, T('3 · Modelo · sin entrenar', '3 · Model · not trained yet')),
               'estado: tabla completa, modelo sin entrenar')
     comprobar(any(T('Junio a septiembre: la media, el mínimo, el máximo o la variabilidad '
@@ -1686,7 +1696,7 @@ def guion_tabla(lang):
     b = control(at, 'button', 'mrf_leer')
     comprobar(b is not None and '22' in b.label
               and not hay(at, T('con sus 34 variables', 'with their 34 variables'))
-              and hay(at, T('2 · Tabla · sin leer', '2 · Table · not read yet')),
+              and hay(at, T('2 · Tabla de entrenamiento · sin leer', '2 · Training table · not read yet')),
               'una lectura hecha con las estadísticas de antes se descarta: hay que leer '
               'las 22 otra vez', f'{b.label if b else None}')
     lectura['info']['version'] = geb.VERSION_PILA       # se deja como estaba
@@ -2084,11 +2094,11 @@ def guion_tabla(lang):
               and not boton.disabled
               and hay(at, T('Al aplicarlo sale aquí qué variables se quedan y por qué',
                             'When you apply it, which variables stay and why shows up here'))
-              and hay(at, T('2 · Tabla · 22 muestras, 20 variables',
-                            '2 · Table · 22 samples, 20 variables'))
+              and hay(at, T('2 · Tabla de entrenamiento · 22 muestras, 20 variables',
+                            '2 · Training table · 22 samples, 20 variables'))
               and tabla_con_columna(at, 'Qué pasa', 'What happens') is None,
               'al elegir el VIF no se quita nada hasta pulsar «Aplicar» (lo dicen «1 · Datos» '
-              'y «2 · Tabla»)')
+              'y «2 · Tabla de entrenamiento»)')
     comprobar(hay(at, T('Salen las **20 variables que tienes marcadas** en «1 · Datos», de '
                         'las 34 que hay. No las ha elegido el VIF ni el PCA.',
                         'These are the **20 variables you have selected** under "1 · Data", '
@@ -2119,11 +2129,11 @@ def guion_tabla(lang):
                             'altitud, siempre). Arriba quedan marcadas solo esas.',
                             f'{len(quedan)} of the 20 variables stay (threshold 10; elevation, '
                             'always). Only those stay selected above.'))
-              and hay(at, T(f'2 · Tabla · 22 muestras, {len(quedan)} variables (VIF)',
-                            f'2 · Table · 22 samples, {len(quedan)} variables (VIF)'))
+              and hay(at, T(f'2 · Tabla de entrenamiento · 22 muestras, {len(quedan)} variables (VIF)',
+                            f'2 · Training table · 22 samples, {len(quedan)} variables (VIF)'))
               and hay(at, T('el VIF no es fiable', 'the VIF is not reliable')),
               'al aplicarlo dice cuáles se quedan (la altitud, siempre) y cuáles se quitan; '
-              '«2 · Tabla» sigue con esas; con 22 muestras y 20 variables, avisa de que el '
+              '«2 · Tabla de entrenamiento» sigue con esas; con 22 muestras y 20 variables, avisa de que el '
               'VIF no es fiable', str(quedan))
     comprobar(hay(at, T(f'Salen las **{len(quedan)} variables que dejó el VIF**, de las 20 '
                         'que había marcadas (se aplicó en «1 · Datos»).',
@@ -2164,8 +2174,8 @@ def guion_tabla(lang):
     sin_error(at, 'T7 · otro umbral')
     comprobar(hay(at, T('Has cambiado algo desde que lo aplicaste',
                         'Something has changed since you applied it'))
-              and hay(at, T(f'2 · Tabla · 22 muestras, {len(quedan)} variables',
-                            f'2 · Table · 22 samples, {len(quedan)} variables'))
+              and hay(at, T(f'2 · Tabla de entrenamiento · 22 muestras, {len(quedan)} variables',
+                            f'2 · Training table · 22 samples, {len(quedan)} variables'))
               and not hay(at, f'{len(quedan)} variables (VIF)')
               and marcadas() == sorted(quedan)
               and tabla_con_columna(at, 'Qué pasa', 'What happens') is None,
@@ -2174,8 +2184,8 @@ def guion_tabla(lang):
     control(at, 'number_input', 'mrf_vif_umbral').set_value(10.0)
     at.run()
     sin_error(at, 'T7 · umbral de antes')
-    comprobar(hay(at, T(f'2 · Tabla · 22 muestras, {len(quedan)} variables (VIF)',
-                        f'2 · Table · 22 samples, {len(quedan)} variables (VIF)')),
+    comprobar(hay(at, T(f'2 · Tabla de entrenamiento · 22 muestras, {len(quedan)} variables (VIF)',
+                        f'2 · Training table · 22 samples, {len(quedan)} variables (VIF)')),
               'con el umbral con el que se aplicó, lo aplicado vuelve a valer')
     comprobar(hay(at, aviso_tabla), 'el modelo de antes pasa a ser de una tabla anterior')
     control(at, 'button', 'mrf_entrenar').click()
@@ -2200,26 +2210,19 @@ def guion_tabla(lang):
               'al final de «3 · Modelo», el acierto de los tres modelos con las mismas '
               'muestras (34, 20 y las del VIF), marcado el de ahora',
               str(comp.values.tolist()) if comp is not None else 'no está')
+    # Al volver a «No quitar ninguna» se vuelven a marcar las de antes del VIF
+    # (10-12-2026; antes seguían tachadas las que quitó el VIF)
     control(at, 'radio', 'mrf_seleccion').set_value('ninguno')
     at.run()
     sin_error(at, 'T7 · sin VIF')
-    comprobar(hay(at, T(f'2 · Tabla · 22 muestras, {len(quedan)} variables',
-                        f'2 · Table · 22 samples, {len(quedan)} variables'))
-              and not hay(at, f'{len(quedan)} variables (VIF)')
-              and marcadas() == sorted(quedan)
-              and control(at, 'number_input', 'mrf_vif_umbral') is None
-              and not hay(at, aviso_tabla),
-              'sin la opción siguen marcadas las que dejó el VIF (es la misma tabla: el '
-              'modelo sigue al día)')
-    control(at, 'button', 'mrf_vars_volver').click()
-    at.run()
-    sin_error(at, 'T7 · volver a las 20')
     comprobar(len(marcadas()) == 20
-              and hay(at, T('2 · Tabla · 22 muestras, 20 variables',
-                            '2 · Table · 22 samples, 20 variables'))
+              and hay(at, T('2 · Tabla de entrenamiento · 22 muestras, 20 variables',
+                            '2 · Training table · 22 samples, 20 variables'))
+              and not hay(at, f'{len(quedan)} variables (VIF)')
+              and control(at, 'number_input', 'mrf_vif_umbral') is None
               and control(at, 'button', 'mrf_vars_volver').disabled and hay(at, aviso_tabla),
-              '«↺ Volver a marcar las 20 de antes» devuelve las 20, y el modelo del VIF queda '
-              'como de otra tabla')
+              'con «No quitar ninguna» vuelven a estar marcadas las 20 de antes del VIF, y '
+              'el modelo del VIF queda como de otra tabla')
 
     print('  T7b · elegir las variables con un PCA')
     control(at, 'radio', 'mrf_seleccion').set_value('pca')
@@ -2244,15 +2247,15 @@ def guion_tabla(lang):
               'con el PCA: la correlación mínima con el eje (0,65) y la altitud fija')
     comprobar(ejes_t is not None and len(ejes_t) >= 1 and elegidas
               and 'elev_dem_m' not in elegidas
-              and hay(at, T(f'2 · Tabla · 22 muestras, {len(quedan_p)} variables (PCA)',
-                            f'2 · Table · 22 samples, {len(quedan_p)} variables (PCA)'))
+              and hay(at, T(f'2 · Tabla de entrenamiento · 22 muestras, {len(quedan_p)} variables (PCA)',
+                            f'2 · Training table · 22 samples, {len(quedan_p)} variables (PCA)'))
               and any(T(f'Se quedan {len(quedan_p)}: una variable por cada uno de los',
                         f'{len(quedan_p)} stay: one variable for each of the')
                       in str(m.value) for m in pestana_datos()[0].success)
               and tabla_con_columna(at, 'Eje (lo que resume)', 'Axis (what it sums up)')
               is not None
               and hay(at, T('el PCA no es fiable', 'the PCA is not reliable')),
-              'una variable por eje del PCA, más la altitud; lo dicen «1 · Datos», «2 · Tabla» '
+              'una variable por eje del PCA, más la altitud; lo dicen «1 · Datos», «2 · Tabla de entrenamiento» '
               'y la línea de estado; con 22 muestras avisa de que no es fiable',
               str(elegidas))
     comprobar(marcadas() == sorted(quedan_p)
@@ -2311,8 +2314,8 @@ def guion_tabla(lang):
               and control(at, 'button', 'mrf_aplicar_sel') is not None
               and hay(at, T('Al aplicarlo sale aquí qué variables se quedan',
                             'When you apply it, which variables stay'))
-              and hay(at, T('2 · Tabla · 22 muestras, 20 variables',
-                            '2 · Table · 22 samples, 20 variables')),
+              and hay(at, T('2 · Tabla de entrenamiento · 22 muestras, 20 variables',
+                            '2 · Training table · 22 samples, 20 variables')),
               'al volver a las 20, el VIF sigue elegido y hay que volver a aplicarlo')
     control(at, 'radio', 'mrf_seleccion').set_value('ninguno')
     at.run()
@@ -2326,7 +2329,7 @@ def guion_tabla(lang):
     comprobar(b is not None and '22' in b.label
               and not hay(at, T('con sus 34 variables', 'with their 34 variables')),
               'con otros años hay que leer de nuevo las 22', f'{b.label if b else None}')
-    comprobar(hay(at, T('2 · Tabla · sin leer', '2 · Table · not read yet'))
+    comprobar(hay(at, T('2 · Tabla de entrenamiento · sin leer', '2 · Training table · not read yet'))
               and hay(at, T('3 · Modelo · es de una tabla anterior',
                             '3 · Model · from a previous table')),
               'estado: tabla sin leer y modelo de una tabla anterior')
@@ -2641,7 +2644,7 @@ def _pasos_del_mapa(at, T, en):
               'se dice de cuántas sale', f'{todo_v.value} · {propuesto:.3f} · {len(puras)} puras')
     par = {'sin_verde': sin_v.value, 'todo_verde': todo_v.value, 'puro_desde': corte.value / 100}
     cmp_ = mr.comparar_pureza([{'pureza': c, 'ndvi': v} for c, v in de_borr], par)
-    rev = tabla_con_columna(at, 'Pureza revisada', 'Reviewed purity')
+    rev = tabla_con_columna(at, 'Homogeneidad revisada', 'Reviewed homogeneity')
     comprobar(rev is not None and len(rev) == 3
               and int(rev.iloc[:, 1].sum() + rev.iloc[:, 2].sum()) == cmp_['n'] == 14
               and hay(at, T(f"**{cmp_['coinciden']} de tus 14 muestras**",
@@ -2785,8 +2788,8 @@ def _pasos_del_mapa(at, T, en):
                                           T('Clase más probable', 'Most probable class'),
                                           T('Probabilidad de borreguil',
                                             'Probability of alpine wet meadow'),
-                                          T('Pureza dentro del píxel',
-                                            'Purity within the pixel')))
+                                          T('Homogeneidad del píxel',
+                                            'Pixel homogeneity')))
               and '"' + _capa(T('Muestras', 'Samples')) + '"' not in h,
               'en el recuadro del mapa están la categoría, la clase más probable, la '
               'probabilidad de borreguil y la pureza; las muestras, no')
@@ -2796,7 +2799,7 @@ def _pasos_del_mapa(at, T, en):
         T('El mapa de borreguil', 'The alpine wet meadow map'),
         T('Probabilidad de borreguil', 'Probability of alpine wet meadow'),
         T('Clase más probable', 'Most probable class'),
-        T('Pureza dentro del píxel', 'Purity within the pixel'))]
+        T('Homogeneidad del píxel', 'Pixel homogeneity'))]
     comprobar(orden == sorted(orden) and _capa(T('Probabilidad máxima',
                                                  'Maximum probability')) not in h,
               'la clase más probable (antes «probabilidad máxima») va detrás de la '
@@ -2888,7 +2891,7 @@ def _pasos_del_mapa(at, T, en):
     desc = [d.proto.label for d in at.get('download_button')]
     comprobar(all(T(es_, en_) in desc for es_, en_ in (
         ('Mapa (GeoTIFF)', 'Map (GeoTIFF)'), ('Probabilidad (GeoTIFF)', 'Probability (GeoTIFF)'),
-        ('Pureza (GeoTIFF)', 'Purity (GeoTIFF)'), ('Imagen PNG', 'PNG image'),
+        ('Homogeneidad (GeoTIFF)', 'Homogeneity (GeoTIFF)'), ('Imagen PNG', 'PNG image'),
         ('Superficie (CSV)', 'Area (CSV)')))
               and not any(any(d.startswith(f'mapa_humedad_{x}') for d in desc) for x in (
                   'probabilidad_maxima.tif', 'probabilidad_por_categoria.tif',
@@ -2926,7 +2929,7 @@ def _pasos_del_mapa(at, T, en):
               and (q0['codigo'] != 0) == (np.float32(q0['p_borreguil']) >= np.float32(u_mod)),
               'y su probabilidad de borreguil, junto al umbral', str(q0.get('p_borreguil')))
     comprobar(q0['verde'] is not None
-              and T('Pureza: ', 'Purity: ') + f"{100 * q0['verde']:.0f} %" in globo
+              and T('Homogeneidad: ', 'Homogeneity: ') + f"{100 * q0['verde']:.0f} %" in globo
               and (q0['pureza'] is None) == (q0['codigo'] == 0)
               and (q0['pureza'] is None
                    or f"% {T('de verde', 'green')} ({i18n_valor(q0['pureza'], en)})" in globo),
@@ -3087,7 +3090,7 @@ def _pasos_del_mapa(at, T, en):
               and not (Path(m_sp['carpeta']) / 'pureza.tif').exists()
               and not (Path(m_sp['carpeta']) / 'verde_estimado.tif').exists()
               and v['html'].count(mra.PNG_VACIO) == 4
-              and _capa(T('Pureza dentro del píxel', 'Purity within the pixel')) not in v['html']
+              and _capa(T('Homogeneidad del píxel', 'Pixel homogeneity')) not in v['html']
               and sorted(v['cambia']['datos']) == ['clase', 'pborr', 'pmax']
               and not any('pureza' in x or 'verde_estimado' in x for x in desc)
               and tabla_con_columna(at, '% del borreguil', '% of the alpine wet meadow') is None,
@@ -3272,7 +3275,7 @@ def _pasos_del_mapa(at, T, en):
                           in str(c.value) for c in at.caption),
               'ese mapa no tiene probabilidad de borreguil: ni capa, ni fichero, ni umbral')
     comprobar(sum(c['pixeles'] for c in m3['meta']['pureza']['categorias']) == 400
-              and _capa(T('Pureza dentro del píxel', 'Purity within the pixel')) in v['html'],
+              and _capa(T('Homogeneidad del píxel', 'Pixel homogeneity')) in v['html'],
               'pero sí la pureza: ahí todo lo clasificado es borreguil')
 
     print('  P13 · una máscara que no toca la zona')
@@ -3745,7 +3748,7 @@ def guion_sin_puntos(lang):
               '«Mapa Modelo RF» no queda en blanco: remite al aviso',
               str([str(i.value)[:60] for i in at.info]))
 
-    print('  Z3 · puntos por clase de probabilidad (deciles), solo en los 13 espacios')
+    print('  Z3 · puntos por clase de probabilidad (deciles), solo en los 14 espacios')
     import json as _json
     import streamlit as _st
     import random_points as _rp
@@ -3775,16 +3778,17 @@ def guion_sin_puntos(lang):
             T('Al azar, separados una distancia mínima',
               'Random but separated by a minimum distance'),
             T('Al azar, estratificados por altitud', 'Random but stratified by altitude')],
-                  'sin una zona en uno de los 13 espacios, no se ofrece «por clase de '
+                  'sin una zona en uno de los 14 espacios, no se ofrece «por clase de '
                   'probabilidad»', str(est.options))
         modo = [r for r in at.radio if r.key == 'zona_modo'][0]
         modo.set_value('🗺  Vector (subir KML/Shp/GeoJSON)')
-        zona['f'] = _Zona(_geojson((-3.6, 36.9, -2.8, 37.2)), 'sierra_nevada.geojson')
+        # Cazorla: fuera de los 14 espacios (desde el 10-12-2026 Sierra Nevada es uno)
+        zona['f'] = _Zona(_geojson((-2.95, 37.85, -2.8, 38.0)), 'cazorla.geojson')
         at.run()
         sin_error(at, 'Z3 · fuera')
         est = at.selectbox(key='estrategia')
         comprobar(nombre_dec not in est.options and len(est.options) == 3,
-                  'con un polígono en Sierra Nevada (fuera de los 13 espacios) la opción '
+                  'con un polígono en Cazorla (fuera de los 14 espacios) la opción '
                   'no aparece', str(est.options))
         # un polígono alrededor de Ordesa, resuelto en local (sin red)
         zona['f'] = _Zona(_geojson((-0.15, 42.5, 0.2, 42.72)), 'ordesa.geojson')
@@ -3822,13 +3826,29 @@ def guion_sin_puntos(lang):
                   and not hay(at, T('Sube la capa para elegir la columna',
                                     'Upload the layer to choose the column')),
                   'la regla es fija: ni deslizador de reparto ni capa de cuartiles que subir')
-        # de vuelta a una zona fuera de los 13: la opción desaparece y se vuelve a «al azar»
+        # Sierra Nevada (10-12-2026): la opción está, con una sola clase y sin deciles
         zona['f'] = _Zona(_geojson((-3.6, 36.9, -2.8, 37.2)), 'sierra_nevada.geojson')
+        at.run()
+        sin_error(at, 'Z3 · Sierra Nevada')
+        est = at.selectbox(key='estrategia')
+        comprobar(list(est.options)[-1] == nombre_dec and est.value == 'deciles',
+                  'con un polígono en Sierra Nevada aparece «Al azar, por clase de '
+                  'probabilidad» (y sigue elegida)', f'{est.options} / {est.value}')
+        comprobar(hay(at, '**Sierra Nevada**')
+                  and hay(at, T('una sola clase, sin deciles', 'a single class here, with no deciles'))
+                  and hay(at, T('por encima de 2300 m', 'above 2300 m'))
+                  and not hay(at, T('La regla es fija', 'The rule is fixed'))
+                  and not [d for d in at.dataframe
+                           if T('Decil', 'Decile') in list(d.value.columns)],
+                  'en Sierra Nevada se explica que es una sola clase (pasto húmedo por encima '
+                  'de 2300 m, 30 m alrededor), sin la regla ni la tabla de deciles')
+        # de vuelta a una zona fuera de los 14: la opción desaparece y se vuelve a «al azar»
+        zona['f'] = _Zona(_geojson((-2.95, 37.85, -2.8, 38.0)), 'cazorla.geojson')
         at.run()
         sin_error(at, 'Z3 · vuelta')
         est = at.selectbox(key='estrategia')
         comprobar(nombre_dec not in est.options and est.value == 'uniform',
-                  'si la zona sale de los 13 espacios, la opción se retira y se vuelve a '
+                  'si la zona sale de los 14 espacios, la opción se retira y se vuelve a '
                   '«Puntos al azar»', f'{est.options} / {est.value}')
         # Dibujada en el mapa, sin archivo (29-11-2026): el mapa devuelve lo dibujado
         # («all_drawings») y en la siguiente ejecución vale como un polígono subido.

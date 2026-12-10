@@ -1,6 +1,7 @@
 """Pruebas de los puntos «por clase de probabilidad» (deciles) de random_points.py:
-la regla fija (75 % en los primeros 2,5 deciles), el reparto, los 13 espacios que
-trae areas_deciles.csv y la generación. Sin red."""
+la regla fija (75 % en los primeros 2,5 deciles), el reparto, los 14 espacios que
+trae areas_deciles.csv (13 por deciles y Sierra Nevada, con una sola clase) y la
+generación. Sin red."""
 import math
 import sys
 from pathlib import Path
@@ -17,7 +18,8 @@ SIERRA_NEVADA = box(-3.6, 36.9, -2.8, 37.2)
 REPARTO_200 = {1: 85, 2: 49, 3: 28, 4: 16, 5: 9, 6: 6, 7: 3, 8: 2, 9: 1, 10: 1}
 ESPACIOS = {'Abruzzo', 'Aigüestortes', 'Gran Paradiso', 'Guadarrama', 'Haut Atlas Oriental',
             'Maiella', 'Ordesa', 'Peneda-Gerês', 'Picos de Europa', 'Serra da Estrela',
-            'Sierra de las Nieves', 'Teide', 'Toubkal'}
+            'Sierra de las Nieves', 'Teide', 'Toubkal', 'Sierra Nevada'}
+CAZORLA = box(-2.95, 37.85, -2.8, 38.0)
 
 
 def test_proporciones_suman_uno_y_75_en_2_5_deciles():
@@ -52,10 +54,10 @@ def test_reparto_con_deciles_que_faltan():
     assert r[1] > r[3] > 0
 
 
-def test_cargar_deciles_trae_los_13_espacios():
+def test_cargar_deciles_trae_los_14_espacios():
     d = rp.cargar_deciles()
     assert set(d) == ESPACIOS
-    assert len(d) == 13
+    assert len(d) == 14
     assert 2 not in d['Teide']
     for decs in d.values():
         for g, ha in decs.values():
@@ -64,7 +66,37 @@ def test_cargar_deciles_trae_los_13_espacios():
 
 def test_espacio_con_deciles():
     assert rp.espacio_con_deciles(ORDESA) == 'Ordesa'
-    assert rp.espacio_con_deciles(SIERRA_NEVADA) is None
+    assert rp.espacio_con_deciles(SIERRA_NEVADA) == 'Sierra Nevada'
+    assert rp.espacio_con_deciles(CAZORLA) is None
+
+
+def test_sierra_nevada_una_sola_clase():
+    # 10-12-2026: borreguiles_gt2300_buffer30m.kml (pasto húmedo por encima de 2300 m, 30 m
+    # alrededor), simplificado a 10 m, como «decil» 1
+    d = rp.cargar_deciles()['Sierra Nevada']
+    assert list(d) == [1]
+    g, ha = d[1]
+    assert len(g.geoms) == 294
+    assert ha == pytest.approx(3633.803, abs=0.001)
+    x0, y0, x1, y1 = g.bounds
+    assert -3.48 < x0 < x1 < -2.88 and 36.96 < y0 < y1 < 37.21
+    assert rp.una_sola_clase('Sierra Nevada')
+    assert not any(rp.una_sola_clase(e) for e in ESPACIOS - {'Sierra Nevada'})
+
+
+def test_por_deciles_sierra_nevada():
+    rows, stats = rp.por_deciles(SIERRA_NEVADA, 120, 'Sierra Nevada', seed=3)
+    assert len(rows) == 120 and stats['kept'] == 120
+    assert stats['una_clase'] is True and stats['espacio'] == 'Sierra Nevada'
+    # todos al azar en la única clase, sin la regla del 75 %, y sin columna de decil
+    assert [(d['decil'], d['pedidos'], d['salen']) for d in stats['deciles'] if d['pedidos']] \
+        == [(1, 120, 120)]
+    assert all('decil' not in r for r in rows)
+    g = rp.cargar_deciles()['Sierra Nevada'][1][0]
+    for r in rows:
+        assert g.distance(Point(r['lon'], r['lat'])) < 0.0002      # ~20 m (rejilla S2)
+    # Ordesa sigue con su decil en cada punto
+    assert not rp.por_deciles(ORDESA, 20, 'Ordesa', seed=1)[1]['una_clase']
 
 
 @pytest.fixture(scope='module')

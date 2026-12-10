@@ -683,6 +683,23 @@ DECILES_CSV = 'areas_deciles.csv'
 DECILES_FRACCION = 0.75        # la parte de los puntos que cae en…
 DECILES_HASTA = 2.5            # …los primeros 2,5 deciles
 
+# Espacios con una sola clase en lugar de deciles (10-12-2026, la autora: «que este archivo
+# aparezca al seleccionar probability by class en sierra nevada»). Sierra Nevada no tiene
+# modelo de distribución: sus áreas son las de pasto húmedo de alta montaña por encima de
+# 2300 m con 30 m alrededor (borreguiles_gt2300_buffer30m.kml, simplificado a 10 m como los
+# demás). Van en areas_deciles.csv como decil 1; los puntos caen al azar en ellas según la
+# superficie, sin la regla del 75 %, y no llevan decil.
+CLASE_UNICA = {
+    'Sierra Nevada': ('las áreas de pasto húmedo de alta montaña por encima de 2300 m, con '
+                      'una franja de 30 m alrededor',
+                      'the alpine wet meadow areas above 2300 m, with a 30 m buffer'),
+}
+
+
+def una_sola_clase(espacio):
+    """True si las áreas del espacio son una sola clase, sin deciles (CLASE_UNICA)."""
+    return espacio in CLASE_UNICA
+
 
 def _lambda_deciles(frac=DECILES_FRACCION, hasta=DECILES_HASTA):
     """La pendiente λ de la curva exponencial e^(−λ·x), con x de 0 a 10 (los deciles), con
@@ -863,12 +880,17 @@ def por_deciles(area, n, espacio, seed=42, excluir=None, lejos_m=0, stats=None, 
         pts = _bp.snap_to_s2_grid(pts)
     except Exception as _e:                              # noqa: BLE001
         print(f'  (no se pudo ajustar a rejilla S2: {_e})')
+    unica = una_sola_clase(espacio)
     rows = [{'ID': f'rand_{i:04d}', 'lon': x, 'lat': y, 'source': 'random_deciles',
-             'snapped_s2': 1, 'decil': int(c[2])}
+             'snapped_s2': 1, **({} if unica else {'decil': int(c[2])})}
             for i, ((x, y), c) in enumerate(zip(pts, elegidos))]
     stats['kept'] = len(rows)
-    print(f'Por deciles ({espacio}): '
-          + ', '.join(f"{r['decil']}: {r['salen']}" for r in resumen if r['pedidos']))
+    stats['una_clase'] = unica
+    if unica:
+        print(f'En las áreas de {espacio} (una sola clase): {len(rows)} puntos')
+    else:
+        print(f'Por deciles ({espacio}): '
+              + ', '.join(f"{r['decil']}: {r['salen']}" for r in resumen if r['pedidos']))
     return rows, stats
 
 

@@ -231,9 +231,11 @@ VALORES = {
     'ladera': 'slope',
     'húmedo': 'wet',
     'seco': 'dry',
-    'puro': 'pure',
-    'mixto-agua': 'mixed-water',
-    'mixto-roca': 'mixed-rock',
+    # «homogéneo o heterogéneo» desde el 10-12-2026 (antes «puro / mixto»; el valor
+    # guardado sigue siendo 'puro', 'mixto-agua' y 'mixto-roca')
+    'puro': 'homogeneous',
+    'mixto-agua': 'heterogeneous with water',
+    'mixto-roca': 'heterogeneous with rock',
     # etiquetas de la leyenda del mapa
     'Verificado': 'Verified',
     'Probable': 'Likely',
@@ -255,12 +257,12 @@ COLUMNAS = {
     'rf_proba': 'RF probability',
     'ambiente': 'topography',
     'humedad': 'moisture',
-    'pureza': 'purity',
+    'pureza': 'homogeneity',
     'tipo_borreguil': 'type',
     'tipo_revisado': 'reviewed type',
     'ambiente_regla': 'topography (app proposal)',
     'humedad_regla': 'moisture (app proposal)',
-    'pureza_regla': 'purity (app proposal)',
+    'pureza_regla': 'homogeneity (app proposal)',
     'mat_signature': 'pattern',
     'elev_dem_m': 'elevation_m',
     'slope_deg': 'slope_deg',
@@ -268,13 +270,32 @@ COLUMNAS = {
 }
 
 
+# Cómo se ven en español los valores guardados de la homogeneidad del píxel (la autora,
+# 10-12-2026: «en vez de pureza de píxel, que se llame homogéneo o heterogéneo»)
+VALORES_ES = {
+    'puro': 'homogéneo',
+    'mixto-agua': 'heterogéneo con agua',
+    'mixto-roca': 'heterogéneo con roca',
+}
+COLUMNAS_ES = {
+    'pureza': 'homogeneidad',
+    'pureza_regla': 'homogeneidad (propuesta de la app)',
+}
+
 def tv(valor):
     """Traduce un VALOR de resultado (decisión, ambiente, humedad, pureza).
 
     Deja intacto lo que no conozca, y respeta los compuestos separados por ' · '
     (p. ej. 'ladera · seco · puro') traduciendo cada parte.
     """
-    if _LANG != 'en' or not isinstance(valor, str) or not valor.strip():
+    if not isinstance(valor, str) or not valor.strip():
+        return sin_borreguil(valor)
+    if _LANG != 'en':
+        # en español solo cambia cómo se ve la homogeneidad del píxel (10-12-2026)
+        if valor in VALORES_ES:
+            return VALORES_ES[valor]
+        if ' · ' in valor:
+            return ' · '.join(VALORES_ES.get(p.strip(), p.strip()) for p in valor.split(' · '))
         return sin_borreguil(valor)
     if valor in VALORES:
         return VALORES[valor]
@@ -299,8 +320,10 @@ def tv_decision(valor):
 
 def tcol(nombre):
     """Traduce el nombre de una columna de la tabla de resultados."""
-    if _LANG != 'en' or not isinstance(nombre, str):
+    if not isinstance(nombre, str):
         return nombre
+    if _LANG != 'en':
+        return COLUMNAS_ES.get(nombre, nombre)
     return COLUMNAS.get(nombre, nombre)
 
 
@@ -313,7 +336,8 @@ EN = {
     "Topografía": "Topography",
     "Ambiente": "Topography",
     "Humedad": "Moisture",
-    "Pureza": "Purity",
+    "Pureza": "Homogeneity",
+    "Homogeneidad": "Homogeneity",
     "(sin cambio)": "(no change)",
     "🌿 Revisar el tipo de borreguil de los puntos seleccionados":
         "🌿 Review the alpine wet meadow type of the selected points",

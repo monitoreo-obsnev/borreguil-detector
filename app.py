@@ -1213,7 +1213,7 @@ def _nombre_columna(c):
         'rf_proba': ('Probabilidad', 'Probability'),
         'ambiente': ('Topografía', 'Topography'),
         'humedad': ('Humedad', 'Moisture'),
-        'pureza': ('Pureza', 'Purity'),
+        'pureza': ('Homogeneidad', 'Homogeneity'),
         'tipo_revisado': ('Tipo revisado', 'Type reviewed'),
         'dist_cauce_m': ('Distancia al cauce (m)', 'Distance to stream (m)'),
     }
@@ -1720,8 +1720,8 @@ def leer_variables_puntos(nuevos, work, backend, years, img_src='esri', skip_img
                 try:                     # para la pureza, como en el mapa
                     geb.fetch_pureza_gee(nuevos, years=years)
                 except Exception as e:
-                    fallos.append(i18n.pick(f'pureza, el píxel de 10 m ({e})',
-                                            f'purity, the 10 m pixel ({e})'))
+                    fallos.append(i18n.pick(f'homogeneidad, el píxel de 10 m ({e})',
+                                            f'homogeneity, the 10 m pixel ({e})'))
         if con_cir:
             try:
                 bp.fetch_cir(nuevos, bbox)
@@ -2236,7 +2236,7 @@ _AYUDA_QUE_CARTOGRAFIAR = (
     'Recomendado: entrenar primero «Pasto húmedo de alta montaña sí o no» y después «Por '
     'topografía y humedad».\n\n'
     'No se ofrece la combinación de los tres niveles (18 categorías), ya que casi '
-    'ninguna dispondría de muestras. La pureza se incorpora al mapa mediante otro '
+    'ninguna dispondría de muestras. La homogeneidad del píxel se incorpora al mapa mediante otro '
     'procedimiento en «4 · Mapa».',
     '“Alpine wet meadow yes or no”: determines presence or absence only. It is trained '
     'using all points labelled in the field as presence or absence, regardless of '
@@ -2255,7 +2255,7 @@ _AYUDA_QUE_CARTOGRAFIAR = (
     'Recommended: first train “Alpine wet meadow yes or no”, then “By topography and '
     'moisture”.\n\n'
     'Combining all three levels (18 categories) is not supported because almost none of '
-    'the categories would have samples. Purity is added to the map using a separate '
+    'the categories would have samples. Pixel homogeneity is added to the map using a separate '
     'procedure in “4 · Map”.')
 
 
@@ -3617,9 +3617,9 @@ def texto_puntos_campo():
                 'decirlo (no cuenta).\n'
                 '- **Tipo**, opcional y solo si `presence` = 1; cada nivel cuenta por '
                 'separado: `topography` (`stream` · `lake` · `slope`), `moisture` (`wet` · '
-                '`dry`), `purity` (`pure` · `mixed-water` · `mixed-rock`). En español: '
+                '`dry`), `purity`, píxel homogéneo o heterogéneo (`pure` · `mixed-water` · `mixed-rock`). En español: '
                 '`topografía` (`arroyo` · `laguna` · `ladera`), `humedad` (`húmedo` · `seco`), '
-                '`pureza` (`puro` · `mixto-agua` · `mixto-roca`).\n'
+                '`homogeneidad` (`homogéneo` · `heterogéneo-agua` · `heterogéneo-roca`).\n'
                 '- Recomendado: `method` (`field` · `orthophoto`) y `date` (AAAA-MM-DD). '
                 'Opcional: `observer`, `expertise` (`student` · `manager` · `researcher`), '
                 '`certainty` (`high` · `medium` · `low`) y `notes`.\n'
@@ -3643,8 +3643,7 @@ def texto_puntos_campo():
                 'if you cannot tell (it does not count).\n'
                 '- **Type**, optional and only if `presence` = 1; each level counts '
                 'separately: `topography` (`stream` · `lake` · `slope`), `moisture` (`wet` · '
-                '`dry`), `purity` (`pure` · `mixed-water` · `mixed-rock`). Spanish values also '
-                'work.\n'
+                '`dry`), `purity`, homogeneous or heterogeneous pixel (`pure` · `mixed-water` · `mixed-rock`; `homogeneous` · `heterogeneous-water` · `heterogeneous-rock` also work). Spanish values also work.\n'
                 '- Recommended: `method` (`field` · `orthophoto`) and `date` (YYYY-MM-DD). '
                 'Optional: `observer`, `expertise` (`student` · `manager` · `researcher`), '
                 '`certainty` (`high` · `medium` · `low`) and `notes`.\n'
@@ -3927,13 +3926,16 @@ with col_panel, st.container(key='panel_analizar'):
                     'mismo número de puntos en cada uno para cubrir todo el '
                     'gradiente.\n\n'
                     '**Al azar, por clase de probabilidad**: disponible únicamente en '
-                    'los 13 espacios protegidos con áreas de presencia potencial de '
-                    'pasto húmedo de alta montaña identificadas mediante un modelo de '
-                    'distribución (SDM): Abruzzo, Aigüestortes, Gran Paradiso, '
-                    'Guadarrama, Haut Atlas Oriental, Maiella, Ordesa, Peneda-Gerês, '
-                    'Picos de Europa, Serra da Estrela, Sierra de las Nieves, Teide y '
-                    'Toubkal. Los puntos se distribuyen dentro de estas áreas por '
-                    'deciles de probabilidad, siguiendo una regla fija. ',
+                    '14 espacios protegidos. En 13 de ellos (Abruzzo, Aigüestortes, Gran '
+                    'Paradiso, Guadarrama, Haut Atlas Oriental, Maiella, Ordesa, '
+                    'Peneda-Gerês, Picos de Europa, Serra da Estrela, Sierra de las Nieves, '
+                    'Teide y Toubkal), las áreas de presencia potencial de pasto húmedo de '
+                    'alta montaña se identificaron mediante un modelo de distribución (SDM) '
+                    'y los puntos se distribuyen dentro de ellas por deciles de '
+                    'probabilidad, siguiendo una regla fija. En Sierra Nevada, los puntos '
+                    'se distribuyen al azar en las áreas de pasto húmedo de alta montaña '
+                    'por encima de 2300 m, con una franja de 30 m alrededor (una sola '
+                    'clase, sin deciles). ',
                     '**Random points**: random sampling without additional '
                     'constraints.\n\n'
                     '**Random but separated by a minimum distance**: a minimum distance '
@@ -3942,14 +3944,31 @@ with col_panel, st.container(key='panel_analizar'):
                     '**Random but stratified by altitude**: the elevation range of the '
                     'area (or the range you specify) is divided into 5 equal bands, with '
                     'the same number of points in each to cover the entire gradient.\n\n'
-                    '**Random by probability class**: available only for the 13 '
-                    'protected areas with potential alpine wet meadow occurrence '
-                    'identified by a species distribution model (SDM): Abruzzo, '
-                    'Aigüestortes, Gran Paradiso, Guadarrama, Haut Atlas Oriental, '
-                    'Maiella, Ordesa, Peneda-Gerês, Picos de Europa, Serra da Estrela, '
-                    'Sierra de las Nieves, Teide and Toubkal. Points are allocated '
-                    'within these areas by probability decile using a fixed rule. '))
-            if gen_mode == 'deciles':
+                    '**Random by probability class**: available only for 14 protected '
+                    'areas. In 13 of them (Abruzzo, Aigüestortes, Gran Paradiso, '
+                    'Guadarrama, Haut Atlas Oriental, Maiella, Ordesa, Peneda-Gerês, Picos '
+                    'de Europa, Serra da Estrela, Sierra de las Nieves, Teide and Toubkal), '
+                    'the areas of potential alpine wet meadow occurrence were identified by '
+                    'a species distribution model (SDM), and points are allocated within '
+                    'them by probability decile using a fixed rule. In Sierra Nevada, points '
+                    'are placed at random within the alpine wet meadow areas above 2300 m, '
+                    'with a 30 m buffer (a single class, with no deciles). '))
+            import random_points
+            if gen_mode == 'deciles' and random_points.una_sola_clase(_espacio_dec):
+                # Sierra Nevada (10-12-2026): una sola clase, sin deciles ni regla del 75 %.
+                _que_es, _que_en = random_points.CLASE_UNICA[_espacio_dec]
+                st.caption(i18n.pick(
+                    f'**{_espacio_dec}**: los puntos caen al azar en {_que_es}, según la '
+                    'superficie. Aquí hay una sola clase, sin deciles, así que no se aplica la '
+                    'regla del 75 %. El mapa del paso 3 se hace en toda tu zona de estudio.\n\n'
+                    'Si tu zona solo cubre parte del espacio, los puntos caen en las áreas que '
+                    'quedan dentro.',
+                    f'**{_espacio_dec}**: points fall at random in {_que_en}, in proportion to '
+                    'their surface. There is a single class here, with no deciles, so the 75 % '
+                    'rule does not apply. The map in step 3 covers your whole study area.\n\n'
+                    'If your area covers only part of the protected area, the points fall in '
+                    'the areas inside it.'))
+            elif gen_mode == 'deciles':
                 # 29-11-2026, la autora: «que me busque el 75 % de los puntos en los primeros
                 # 2,5 deciles… que se ajuste más a la curva exponencial… que no puedan cambiar
                 # la regla. Explicar y que me diga cuántos puntos % en cada decil». El reparto
@@ -5683,7 +5702,17 @@ with col_principal:
 
             st.write(f'**{len(rows)} puntos generados**')
             _dc = gen_stats.get('deciles')
-            if _dc:
+            if _dc and gen_stats.get('una_clase'):
+                # Sierra Nevada (10-12-2026): una sola clase, sin tabla por decil.
+                st.write(i18n.pick(f"Todos en las áreas de **{gen_stats.get('espacio')}**.",
+                                   f"All in the areas of **{gen_stats.get('espacio')}**."))
+                if any(f['salen'] < f['pedidos'] for f in _dc):
+                    st.warning(i18n.pick(
+                        'Han salido menos puntos de los pedidos: los demás quedaban demasiado '
+                        'cerca de tus puntos ya verificados.',
+                        'Fewer points than requested: the others were too close to your '
+                        'previously verified points.'))
+            elif _dc:
                 st.write(i18n.pick(f"Puntos por decil en **{gen_stats.get('espacio')}**:",
                                    f"Points per decile in **{gen_stats.get('espacio')}**:"))
                 st.dataframe(_tabla_deciles(_dc), hide_index=True)
@@ -5928,26 +5957,26 @@ with col_principal:
 
         # La pureza de cada punto se propone como en el mapa: con el NDVI de inicio de
         # verano de SU píxel de 10 m y si ese píxel o uno de sus vecinos es agua. Solo
-        # con Earth Engine; sin ello, los puntos se quedan sin propuesta de pureza.
+        # con Earth Engine; sin ello, los puntos se quedan sin propuesta de homogeneidad.
         if not skip_s2 and active_backend == 'gee':
-            set_prog(0.69, i18n.pick('Pureza: el píxel de 10 m de cada punto…',
-                                     'Purity: the 10 m pixel of each point…'))
-            with st.status(i18n.pick('Pureza: el píxel de 10 m de cada punto (Earth Engine)…',
-                                     'Purity: the 10 m pixel of each point (Earth Engine)…'),
+            set_prog(0.69, i18n.pick('Homogeneidad: el píxel de 10 m de cada punto…',
+                                     'Homogeneity: the 10 m pixel of each point…'))
+            with st.status(i18n.pick('Homogeneidad: el píxel de 10 m de cada punto (Earth Engine)…',
+                                     'Homogeneity: the 10 m pixel of each point (Earth Engine)…'),
                            expanded=False) as status:
                 try:
                     import gee_backend as geb
                     _n_pz = geb.fetch_pureza_gee(rows, years=bp.parse_years(years_str))
                     status.update(label=i18n.pick(
-                        f'✓ Pureza: {_n_pz}/{len(rows)} puntos con el NDVI de su píxel',
-                        f'✓ Purity: {_n_pz}/{len(rows)} points with the NDVI of their pixel'),
+                        f'✓ Homogeneidad: {_n_pz}/{len(rows)} puntos con el NDVI de su píxel',
+                        f'✓ Homogeneity: {_n_pz}/{len(rows)} points with the NDVI of their pixel'),
                         state='complete')
                 except Exception as e:
                     status.update(label=i18n.pick(
-                        f'⚠ Pureza: no se pudo leer el píxel ({e}); los puntos se quedan '
-                        'sin propuesta de pureza',
-                        f'⚠ Purity: the pixel could not be read ({e}); the points get no '
-                        'purity proposal'), state='error')
+                        f'⚠ Homogeneidad: no se pudo leer el píxel ({e}); los puntos se quedan '
+                        'sin propuesta de homogeneidad',
+                        f'⚠ Homogeneity: the pixel could not be read ({e}); the points get no '
+                        'homogeneity proposal'), state='error')
 
         # Sentinel-1 (radar): solo con Earth Engine, en segundos (los modelos de partida
         # se entrenaron con esos valores). Con Microsoft Planetary Computer no se lee y se usa la
@@ -6239,6 +6268,23 @@ with pant_resultados:
         if st.session_state.pop('_vaciar_seleccion', False):
             st.session_state['results_table'] = {
                 'selection': {'rows': [], 'columns': [], 'cells': []}}
+        # Segunda pasada de _seleccion_en_dos_pasos (pinchar en el mapa de «2 · Revisar»
+        # con puntos marcados): ahora sí, la selección buena.
+        _sel_pendiente = st.session_state.get('_sel_luego')
+        if _sel_pendiente and _sel_pendiente.get('paso') == 2:
+            st.session_state.pop('_sel_luego', None)
+            _f_p, _foco_p = _sel_pendiente['filas'], _sel_pendiente.get('foco')
+            st.session_state['results_table'] = {
+                'selection': {'rows': _f_p, 'columns': [], 'cells': []}}
+            # el punto añadido queda abierto; al quitar uno, sigue el que estaba abierto
+            # si aún está marcado (si no, el último)
+            st.session_state.prev_sel_set = (set(_f_p) - {_foco_p} if _foco_p in _f_p
+                                             else set(_f_p))
+            if _foco_p not in _f_p and st.session_state.get('sel_idx') not in _f_p:
+                st.session_state.sel_idx = None
+            st.session_state.sel_point = None
+            if _sel_pendiente.get('abrir'):
+                st.session_state['rev_punto_id'] = _sel_pendiente['abrir']
 
         # En pantallas estrechas los rótulos de las tarjetas se cortaban con «…»
         # («POSIBLE BORRE…»): se dejan partir en varias líneas.
@@ -6568,7 +6614,7 @@ with pant_resultados:
                 if _diag.get('backend') == 'gee' or (sin_diag and _coverage(
                         rows, ['ndvi_early_pixel'])):
                     _grupos.append(['ndvi_early_pixel'])
-                    _nom.append(i18n.pick('pureza del píxel', 'pixel purity'))
+                    _nom.append(i18n.pick('homogeneidad del píxel', 'pixel homogeneity'))
             if not radar_no:
                 _grupos.append(_s1)
                 _nom.append('Radar Sentinel-1')
@@ -7050,6 +7096,25 @@ with pant_resultados:
             st.session_state['results_table'] = {
                 'selection': {'rows': [0], 'columns': [], 'cells': []}}
             st.session_state['_vaciar_otra_vez'] = True
+            # la pasada de en medio abre la primera fila: al acabar, vuelve el que estaba
+            # abierto (10-12-2026; antes se quedaba abierto el primer punto de la tabla)
+            if st.session_state.get('rev_punto_id') is not None:
+                st.session_state['_rev_abrir_tras_vaciar'] = st.session_state['rev_punto_id']
+
+        def _seleccion_en_dos_pasos(filas, foco=None, abrir=None):
+            """Deja marcadas en la tabla exactamente las filas `filas`, desde el guion (al
+            pinchar en el mapa de «2 · Revisar» con puntos marcados, 10-12-2026). Como en
+            _deseleccionar_puntos, el navegador no aplica una selección igual a la última
+            que le mandó la app: en esta pasada se le manda otra distinta (la vacía o, si lo
+            que se quiere es la vacía, la primera fila) y en la siguiente, la buena
+            (_seleccion_otra_vez y, antes de la tabla, _aplicar_seleccion_pendiente).
+            `foco`: el punto que queda abierto (si sigue marcado); `abrir`: el que se abre
+            si no queda ninguno marcado."""
+            filas = sorted(set(filas))
+            st.session_state['results_table'] = {
+                'selection': {'rows': [] if filas else [0], 'columns': [], 'cells': []}}
+            st.session_state['_sel_luego'] = {'filas': filas, 'foco': foco,
+                                               'abrir': abrir, 'paso': 1}
 
         def _focus_idx(sel_rows):
             cur = set(sel_rows)
@@ -7358,15 +7423,18 @@ with pant_resultados:
                         i18n.pick(f' Empieza por los {_n_dudosos} dudosos.',
                                   f' Start with the {_n_dudosos} doubtful ones.'))
             with st.container(key='res_siguiente', gap='small'):
+                # Sin el botón «Revisar puntos» (10-12-2026, la autora: «quitar el revisar
+                # puntos de la derecha porque ya está abajo»): se pasa con «Siguiente → 2 ·
+                # Revisar», al final de la pantalla.
                 st.html('<div class="res-sig"><div class="e">'
                         + i18n.pick('Siguiente paso', 'Next step') + '</div><div class="t">'
                         + i18n.pick('Revisa los puntos', 'Review the points')
                         + '</div><div class="d">'
                         + i18n.pick('Mira cada punto sobre la ortofoto y di si es borreguil.',
                                     'Look at each point on the orthophoto and say whether it '
-                                    'is an alpine wet meadow.') + _empieza + '</div></div>')
-                st.button(i18n.pick('Revisar puntos', 'Review points'), type='primary',
-                          key='ir_revisar', on_click=ir_a, args=('revisar',), width='stretch')
+                                    'is an alpine wet meadow.') + _empieza
+                        + i18n.pick(' Abajo, pulsa «Siguiente → 2 · Revisar».',
+                                    ' Below, press "Next → 2 · Review".') + '</div></div>')
             with st.container(key='res_despues', gap='small'):
                 st.html('<div class="res-des"><div class="t">'
                         + i18n.pick('Después', 'Then') + '</div><div class="d">'
@@ -7841,7 +7909,11 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             # 30-11-2026, la autora: «que se puedan ordenar por
                             # probabilidad, de menos a más»
                             'prob': i18n.pick('Probabilidad, de menos a más',
-                                              'Probability, low to high')}
+                                              'Probability, low to high'),
+                            # 10-12-2026, la autora: «ordenar de más a menos probabilidad
+                            # también debería existir»
+                            'prob_desc': i18n.pick('Probabilidad, de más a menos',
+                                                   'Probability, high to low')}
                 _filtro = st.pills(i18n.pick('Filtrar', 'Filter'), list(_FILTROS),
                                    default='dudosos', required=True,
                                    format_func=_FILTROS.get, key='rev_filtro',
@@ -7858,14 +7930,16 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         '(the box on the left of each row) and review them together.'))
             # «Sin revisar»: los que no tienen el sí o el no de una persona; «Dudosos
             # primero»: esos mismos, del más cercano al corte al más lejano; «Todos»: todos,
-            # en el orden de la tabla; «Probabilidad, de menos a más»: todos, del menos
-            # probable al más (los que no tienen probabilidad, al final).
+            # en el orden de la tabla; «Probabilidad, de menos a más» (o «de más a menos»):
+            # todos, del menos probable al más (o al revés; los que no tienen probabilidad,
+            # siempre al final).
             if _filtro == 'todos':
                 _lista = list(range(len(rows)))
-            elif _filtro == 'prob':
+            elif _filtro in ('prob', 'prob_desc'):
+                _signo = -1.0 if _filtro == 'prob_desc' else 1.0
                 _lista = sorted(range(len(rows)), key=lambda i: (
                     _prob(rows[i]) is None,
-                    _prob(rows[i]) if _prob(rows[i]) is not None else 0.0, i))
+                    _signo * _prob(rows[i]) if _prob(rows[i]) is not None else 0.0, i))
             else:
                 _lista = [i for i, _r in enumerate(rows) if not _revisado(_r)]
                 if _filtro == 'dudosos':
@@ -7887,12 +7961,18 @@ details.rev-leer>summary:hover{color:#CFEBD9}
             # salga resaltada (la demo).
             # Un punto pinchado en el mapa general: se abre para revisarlo y la tabla deja
             # de mandar. Cada clic se usa una sola vez (el mapa guarda el último).
-            _gen = st.session_state.get('rev_general_mapa')
+            # Tras cada clic, el mapa se dibuja con otra clave (10-12-2026): con la misma, un
+            # segundo clic en el mismo punto (para quitarlo de la selección justo después
+            # de añadirlo) no llegaba, porque el mapa devuelve lo mismo que la vez anterior.
+            _clave_gen = f"rev_general_mapa_{st.session_state.get('_rev_gen_n', 0)}"
+            _gen = st.session_state.get(_clave_gen)
             _obj_gen = _gen.get('last_object_clicked') if isinstance(_gen, dict) else None
             if _obj_gen and _obj_gen.get('lat') is not None:
                 _c_gen = (round(float(_obj_gen['lat']), 7), round(float(_obj_gen['lng']), 7))
                 if _c_gen != st.session_state.get('_rev_clic_general'):
-                    st.session_state['_rev_clic_general'] = _c_gen
+                    st.session_state['_rev_gen_n'] = st.session_state.get('_rev_gen_n', 0) + 1
+                    _clave_gen = f"rev_general_mapa_{st.session_state['_rev_gen_n']}"
+                    st.session_state['_rev_clic_general'] = None
                     _i_gen, _d_gen = None, 1e18
                     for _i, _r in enumerate(rows):
                         try:
@@ -7902,7 +7982,21 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             continue
                         if _d < _d_gen:
                             _i_gen, _d_gen = _i, _d
-                    if _i_gen is not None and _d_gen < 0.00045 ** 2:   # unos 50 m
+                    _marcados = [i for i in _table_sel_rows()
+                                 if isinstance(i, int) and 0 <= i < len(rows)]
+                    if (_i_gen is not None and _d_gen < 0.00045 ** 2   # unos 50 m
+                            and _marcados):
+                        # Con puntos marcados en la tabla, pinchar uno en el mapa lo quita
+                        # de la selección y pinchar otro lo añade (10-12-2026, la autora:
+                        # «que te deje deseleccionar los puntos en la parte de la revisión
+                        # en el mapa»). Antes se perdían todos y se abría solo ese.
+                        _quita = _i_gen in _marcados
+                        _nuevos = ([i for i in _marcados if i != _i_gen] if _quita
+                                   else _marcados + [_i_gen])
+                        _seleccion_en_dos_pasos(
+                            _nuevos, foco=None if _quita else _i_gen,
+                            abrir=_ids[_i_gen] if not _nuevos else None)
+                    elif _i_gen is not None and _d_gen < 0.00045 ** 2:
                         st.session_state['rev_punto_id'] = _ids[_i_gen]
                         st.session_state['results_table'] = {
                             'selection': {'rows': [], 'columns': [], 'cells': []}}
@@ -7934,10 +8028,17 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                          'All the points and your area') if sg is not None
                                else i18n.pick('Mapa de todos los puntos',
                                               'Map of all the points')) + '</h2><span>'
-                            + i18n.pick('Pincha en un punto para abrirlo y revisarlo. El aro '
-                                        'blanco marca el que tienes abierto.',
-                                        'Click a point to open it and review it. The white '
-                                        'ring marks the one you have open.')
+                            + (i18n.pick('Con puntos marcados, pincha en uno de ellos para '
+                                         'quitarlo de la selección o en otro para añadirlo. '
+                                         'Los aros blancos marcan los seleccionados.',
+                                         'With points selected, click one of them to remove '
+                                         'it from the selection, or another one to add it. '
+                                         'The white rings mark the selected points.')
+                               if _de_tabla else
+                               i18n.pick('Pincha en un punto para abrirlo y revisarlo. El aro '
+                                         'blanco marca el que tienes abierto.',
+                                         'Click a point to open it and review it. The white '
+                                         'ring marks the one you have open.'))
                             + '</span></div>')
                     _lats_g = [float(r['lat']) for r in rows if r.get('lat') is not None]
                     _lons_g = [float(r['lon']) for r in rows if r.get('lon') is not None]
@@ -7971,7 +8072,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                                     interactive=False).add_to(_g_abierto)
                     st_folium(mg, width=None, height=360, feature_group_to_add=_g_abierto,
                               returned_objects=['last_object_clicked'],
-                              key='rev_general_mapa')
+                              key=_clave_gen)
                     # con puntos marcados en la tabla, el botón para quitarlos todos
                     # (01-12-2026, la autora: «un botón de deseleccionar puntos»)
                     if _de_tabla:
@@ -8075,7 +8176,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         nv = bp.niveles_revisados(r)
                         if len(nv) == len(bp.NIVELES_TIPO):
                             return i18n.pick('sí', 'yes')
-                        return ', '.join(i18n.pick(bp.NIVEL_TIPO_ES[n], bp.COLUMNA_TIPO_EN[n]) for n in nv)
+                        return ', '.join(i18n.pick(bp.NIVEL_TIPO_ES[n], bp.NIVEL_TIPO_VER_EN[n]) for n in nv)
                     df_show['tipo_revisado'] = [_rev_txt(r) for r in rows]
                 # Los ID muy largos se abrevian SOLO en la tabla, conservando el final, que
                 # es lo que los distingue; si no, la columna se come el ancho y hay que
@@ -8222,14 +8323,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'moisture) exceeds 0.100; dry otherwise. The classification '
                         'proposed by the app is displayed unless you have reviewed it.'),
                     'pureza': (
-                        'Cobertura verde del píxel de 10 m que contiene el punto: puro '
-                        'si alcanza el 75 %; en caso contrario, mixto-agua si el píxel '
-                        'contiene agua o es adyacente a ella, y mixto-roca en el resto '
+                        'Cobertura verde del píxel de 10 m que contiene el punto: homogéneo si alcanza el 75 %; en caso contrario, heterogéneo con agua si el píxel contiene agua o es adyacente a ella, y heterogéneo con roca en el resto '
                         'de casos. Requiere Earth Engine; si no está disponible, se '
                         'muestra «—».',
-                        'Green cover of the 10 m pixel containing the point: pure if it '
-                        'reaches 75%; otherwise, mixed-water if the pixel contains or is '
-                        'adjacent to water, and mixed-rock in all other cases. Requires '
+                        'Green cover of the 10 m pixel containing the point: homogeneous if it reaches 75%; otherwise, heterogeneous with water if the pixel contains or is adjacent to water, and heterogeneous with rock in all other cases. Requires '
                         'Earth Engine; if unavailable, “—” is displayed.'),
                     'tipo_revisado': (
                         '«Sí» si se han revisado manualmente los tres niveles de '
@@ -8514,8 +8611,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                          'Además, el punto puede estar unos metros desplazado (el GPS, la '
                          'ortofoto), y el detector de puntos promedia una ventana de unos 50 m '
                          'alrededor (enciéndela en «Capas» para verla).',
-                         'Si el cuadrado es una mezcla, dilo en la pureza (mixto con agua o con '
-                         'roca) o marca «No estoy seguro/a».'),
+                         'Si el cuadrado es una mezcla, márcalo como heterogéneo (con agua o con roca) o marca «No estoy seguro/a».'),
                         ('Why we look inside the yellow square',
                          'The square is the <b>10 × 10 m pixel</b> of Sentinel-2 the point falls '
                          'in. It is what the satellite sees: the greenness, moisture and water '
@@ -8535,8 +8631,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                          'Also, the point may be a few metres off (the GPS, the orthophoto), and '
                          'the point detector averages a window of about 50 m around it (turn it '
                          'on in "Layers" to see it).',
-                         'If the square is a mix, say so in the purity (mixed with water or '
-                         'with rock) or choose "Not sure".'))
+                         'If the square is a mix, mark it as heterogeneous (with water or with rock) or choose "Not sure".'))
                     st.html('<details class="rev-amarillo" open><summary>' + _por_que[0]
                             + '</summary><div class="rev-amarillo-cuerpo">'
                             + ''.join(f'<span>{t}</span>' for t in _por_que[1:])
@@ -8601,6 +8696,12 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             'aplica a todos.',
                             f'**{_n} points selected** in the table: what you save applies to '
                             'all of them.'))
+                    if _de_tabla:
+                        # aquí también, junto a lo que se revisa (10-12-2026)
+                        st.button(i18n.pick(f'Deseleccionar puntos ({_n})',
+                                            f'Deselect points ({_n})'),
+                                  key='rev_deseleccionar_tarjeta', type='tertiary',
+                                  on_click=_deseleccionar_puntos)
                     # La clave de los controles depende de QUÉ puntos se revisan (por ID: al
                     # quitar uno las posiciones se corren) y de cuántas veces se ha guardado
                     # o deshecho: arrancan con lo vigente de esos puntos, nunca con lo
@@ -8648,10 +8749,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.html('<div class="rev-nota">' + i18n.pick(
                         'Decide por lo que hay <b>dentro del recuadro amarillo</b> (el píxel de '
                         '10 m), no solo por el punto. Si el píxel es casi todo roca o agua, '
-                        'dilo en la pureza o marca «No estoy seguro/a».',
+                        'márcalo como heterogéneo o marca «No estoy seguro/a».',
                         'Decide by what is <b>inside the yellow square</b> (the 10 m pixel), '
-                        'not only by the point. If the pixel is almost all rock or water, say so '
-                        'in the purity or choose "Not sure".') + '</div>')
+                        'not only by the point. If the pixel is almost all rock or water, mark it as heterogeneous or choose "Not sure".') + '</div>')
                     _es = st.radio(
                         i18n.pick('¿Es borreguil?', 'Is it an alpine wet meadow?'),
                         list(_ES_TXT), horizontal=True, format_func=_ES_TXT.get,
@@ -8691,9 +8791,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                    'pureza': ('puro', 'mixto-agua', 'mixto-roca')}
                     _NOMBRE_TIPO = {'laguna': ('Laguna', 'Lake'), 'arroyo': ('Arroyo', 'Stream'),
                                     'ladera': ('Ladera', 'Slope'), 'húmedo': ('Húmedo', 'Wet'),
-                                    'seco': ('Seco', 'Dry'), 'puro': ('Puro', 'Pure'),
-                                    'mixto-agua': ('Mixto con agua', 'Mixed with water'),
-                                    'mixto-roca': ('Mixto con roca', 'Mixed with rock')}
+                                    'seco': ('Seco', 'Dry'), 'puro': ('Homogéneo', 'Homogeneous'),
+                                    'mixto-agua': ('Heterogéneo, con agua', 'Heterogeneous, with water'),
+                                    'mixto-roca': ('Heterogéneo, con roca', 'Heterogeneous, with rock')}
                     if _es == 'si':
                         with st.container(key='rev_tipo'):
                             st.html('<div class="rev-tipo-tit">' + i18n.pick(
@@ -8704,7 +8804,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                             for _niv, _etq in (
                                     ('ambiente', i18n.pick('Topografía', 'Topography')),
                                     ('humedad', i18n.pick('Humedad', 'Moisture')),
-                                    ('pureza', i18n.pick('Pureza del píxel', 'Pixel purity'))):
+                                    ('pureza', i18n.pick('Píxel homogéneo o heterogéneo', 'Homogeneous or heterogeneous pixel'))):
                                 _ops = ([v for v in _ORDEN_TIPO[_niv]
                                          if v in bp.NIVELES_TIPO[_niv]]
                                         + [v for v in bp.NIVELES_TIPO[_niv]
@@ -8731,6 +8831,29 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         st.html('<div class="rev-dudoso">' + i18n.pick(
                             'Queda como dudoso: no se usa para entrenar.',
                             'It stays as doubtful: it is not used for training.') + '</div>')
+                    # El comentario de quien revisa (10-12-2026, la autora: «que puedan
+                    # escribir comentarios los revisores, después de decir sí/no/duda»). Va
+                    # en `notes`, la columna de la plantilla. Con un punto, arranca con el
+                    # suyo; con varios, vacío (vacío no cambia el de cada uno).
+                    st.text_area(
+                        i18n.pick('Comentario *(opcional)*', 'Comment *(optional)*'),
+                        value=bp._txt(_uno.get('notes')) if _uno else '',
+                        key=f'rev_nota_{_firma}', height=80,
+                        placeholder=i18n.pick('Lo que quieras apuntar de este punto…',
+                                              'Anything you want to note about this point…'),
+                        help=ayuda('ayuda_rev_comentario',
+                                   'Comentario libre sobre el punto (por ejemplo, qué se ve en '
+                                   'la ortofoto o por qué hay dudas). Se guarda al pulsar '
+                                   '«Guardar y siguiente punto» y aparece en las descargas: '
+                                   'columna «notes» del GeoJSON y «Comentario» del Excel. Con '
+                                   'varios puntos seleccionados, se aplica a todos; si se deja '
+                                   'vacío, cada punto conserva su comentario.',
+                                   'Free comment about the point (for example, what is visible '
+                                   'on the orthophoto or why there is doubt). It is saved when '
+                                   '“Save and next point” is pressed and appears in the '
+                                   'downloads: “notes” column of the GeoJSON and “Comment” in '
+                                   'the Excel. With several points selected, it applies to all '
+                                   'of them; if left empty, each point keeps its own comment.'))
                     _snap = st.session_state.get('_rev_deshacer')
                     with st.container(horizontal=True, vertical_alignment='center',
                                       key='rev_fila_guardar'):
@@ -8807,9 +8930,16 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         rows2 = [dict(r) for r in rows]
                         sset = set(sel_ids)
                         _errores, _sin_tipo = [], 0
+                        _nota = (st.session_state.get(f'rev_nota_{_firma}') or '').strip()
                         for r in rows2:
                             if r.get('ID') not in sset:
                                 continue
+                            # el comentario: con un punto, el que quede (vacío lo quita);
+                            # con varios, solo si se ha escrito algo
+                            if _nota:
+                                r['notes'] = _nota
+                            elif _n == 1:
+                                r.pop('notes', None)
                             if _es == 'si':
                                 r['Borreguil'] = 'si'; r['origin'] = 'verificado'
                                 # verificarlo resuelve una duda de campo: si siguiera
@@ -8895,7 +9025,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                                 _extra = i18n.pick(
                                     ' Tipo revisado: ' + ', '.join(bp.NIVEL_TIPO_ES[n] for n in _elegidos) + '.',
                                     ' Type reviewed: ' + ', '.join(
-                                        bp.COLUMNA_TIPO_EN[n] for n in _elegidos) + '.')
+                                        bp.NIVEL_TIPO_VER_EN[n] for n in _elegidos) + '.')
                             elif _sin_tipo:
                                 _extra = (i18n.pick(' Se le ha quitado el tipo revisado.',
                                                     ' Its reviewed type was removed.')
@@ -8974,7 +9104,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 nv = bp.niveles_revisados(r)
                 if len(nv) == len(bp.NIVELES_TIPO):
                     return i18n.pick('sí', 'yes')
-                return ', '.join(i18n.pick(bp.NIVEL_TIPO_ES[n], bp.COLUMNA_TIPO_EN[n]) for n in nv) or '—'
+                return ', '.join(i18n.pick(bp.NIVEL_TIPO_ES[n], bp.NIVEL_TIPO_VER_EN[n]) for n in nv) or '—'
 
             _col_var = {}
             for k in _clave_t:
@@ -9173,8 +9303,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 _borr = [r for r in rows if pp.is_borreguil_decision(r.get('decision', ''))]
                 st.markdown('<span class="res-t">' + i18n.pick(
                     'Tipos de borreguil', 'Alpine wet meadow types') + '</span>',
-                    unsafe_allow_html=True, help=ayuda('ayuda_res_tipos', 'De los puntos que son pasto húmedo de alta montaña, cuántos hay de cada tipo. Es la propuesta de la app, salvo en los que has revisado el tipo.\n\n- **Topografía**: dónde está. Laguna, a menos de 120 m de una laguna conocida o con agua cerca en la imagen; arroyo, a 30 m o menos de un río o arroyo de OpenStreetMap; ladera, en el resto.\n- **Humedad**: húmedo si el índice de humedad del verano (NDMI medio) pasa de 0,10; si no, seco.\n- **Pureza**: qué hay dentro del píxel de 10 m. Puro, si es todo pasto; mixto-agua, si hay agua; mixto-roca, si hay roca o suelo desnudo.',
-                        "Of the points that are alpine wet meadows, how many there are of each type. It is the app's proposal, except for the points whose type you have reviewed.\n\n- **Topography**: where it is. Lake, less than 120 m from a known lake or with water nearby in the image; stream, within 30 m of an OpenStreetMap river or stream; slope, everywhere else.\n- **Moisture**: wet if the summer moisture index (mean NDMI) is above 0.10; otherwise, dry.\n- **Purity**: what is inside the 10 m pixel. Pure, if it is all meadow; mixed-water, if there is water; mixed-rock, if there is rock or bare soil."))
+                    unsafe_allow_html=True, help=ayuda('ayuda_res_tipos', 'De los puntos que son pasto húmedo de alta montaña, cuántos hay de cada tipo. Es la propuesta de la app, salvo en los que has revisado el tipo.\n\n- **Topografía**: dónde está. Laguna, a menos de 120 m de una laguna conocida o con agua cerca en la imagen; arroyo, a 30 m o menos de un río o arroyo de OpenStreetMap; ladera, en el resto.\n- **Humedad**: húmedo si el índice de humedad del verano (NDMI medio) pasa de 0,10; si no, seco.\n- **Homogeneidad del píxel**: qué hay dentro del píxel de 10 m. Homogéneo, si es todo pasto; heterogéneo con agua, si hay agua; heterogéneo con roca, si hay roca o suelo desnudo.',
+                        "Of the points that are alpine wet meadows, how many there are of each type. It is the app's proposal, except for the points whose type you have reviewed.\n\n- **Topography**: where it is. Lake, less than 120 m from a known lake or with water nearby in the image; stream, within 30 m of an OpenStreetMap river or stream; slope, everywhere else.\n- **Moisture**: wet if the summer moisture index (mean NDMI) is above 0.10; otherwise, dry.\n- **Pixel homogeneity**: what is inside the 10 m pixel. Homogeneous, if it is all meadow; heterogeneous with water, if there is water; heterogeneous with rock, if there is rock or bare soil."))
                 _html_t = ('<div style="display:flex;flex-direction:column;gap:8px;'
                            'font-size:13px">')
                 if not _borr:
@@ -9192,7 +9322,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         _seg.append((i18n.pick('sin tipo', 'no type'), _sin, '#5E6871'))
                     _tot = sum(n for _, n, _ in _seg) or 1
                     _nombre_niv = i18n.pick(bp.NIVEL_TIPO_ES[_niv].capitalize(),
-                                            bp.COLUMNA_TIPO_EN[_niv].capitalize())
+                                            bp.NIVEL_TIPO_VER_EN[_niv].capitalize())
                     _html_t += (
                         '<span style="display:flex;gap:6px;align-items:center">'
                         f'<span style="width:92px;flex:none;color:#AEB6BE">{_nombre_niv}'
@@ -9213,9 +9343,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                 if _borr:
                     st.caption(i18n.pick(
                         'arroyo verde · laguna azul · ladera amarillo verdoso. Igual para la '
-                        'humedad y la pureza.',
-                        'stream green · lake blue · slope yellow-green. The same for moisture '
-                        'and purity.'))
+                        'humedad y la homogeneidad.',
+                        'stream green · lake blue · slope yellow-green. The same for moisture and homogeneity.'))
 
         with tab4:
             # Dos tarjetas: los ficheros de los puntos y guardar el modelo reentrenado
@@ -10139,7 +10268,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             '2. En **2 · Revisar**, marca puntos como **borreguil o no borreguil '
             'verificado**, o añádelos pinchando en **Resultados → Mapa**: con eso se '
             'hace el mapa de borreguil sí o no. Para el tipo, revisa además el tipo de '
-            'los borreguiles (topografía, humedad y pureza).\n'
+            'los borreguiles (topografía, humedad y homogeneidad del píxel).\n'
             '3. Vuelve a esta pantalla.',
             'Here a model is trained with your points to produce the **alpine wet meadow '
             'map**: where there are alpine wet meadows and, if you want, of which type. '
@@ -10149,8 +10278,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
             '2. Under **2 · Review**, mark points as **verified alpine wet meadow or '
             'verified not an alpine wet meadow**, or add them by clicking under '
             '**Results → Map**: that is enough for the alpine wet meadow yes-or-no map. For '
-            'the type, also review the type of the alpine wet meadows (topography, moisture '
-            'and purity).\n'
+            'the type, also review the type of the alpine wet meadows (topography, moisture and pixel homogeneity).\n'
             '3. Come back to this screen.'))
     else:
         rows = st.session_state.rows
@@ -10412,7 +10540,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                        'modelo': ':material/model_training:', 'mapa': ':material/map:',
                        'peso': ':material/balance:'}
         _PASOS_MAPA = (('datos', i18n.pick('Datos', 'Data')),
-                       ('tabla', i18n.pick('Tabla', 'Table')),
+                       ('tabla', i18n.pick('Tabla de entrenamiento', 'Training table')),
                        ('modelo', i18n.pick('Modelo', 'Model')),
                        ('mapa', i18n.pick('Mapa', 'Map')),
                        ('peso', i18n.pick('Peso', 'Weights')))
@@ -11000,7 +11128,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     'teach more than points concentrated in a few valleys. The curve with '
                     'your own points is computed under "3 · Model", after training.'))
 
-            # Lo que ya está leído en Earth Engine de cada muestra («2 · Tabla»). Vale
+            # Lo que ya está leído en Earth Engine de cada muestra («2 · Tabla de entrenamiento»). Vale
             # mientras no cambien los años, la zona UTM de la rejilla ni la manera de
             # calcular las variables (geb.VERSION_PILA). Se calcula aquí porque el VIF y
             # el PCA se aplican en este paso, con esos valores (y antes de las fichas
@@ -11255,7 +11383,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 # el 24-11 se decide aquí, junto a las variables (lo pidió la autora), y
                 # desde el 25-11 se aplica aquí con un botón, que enseña qué variables se
                 # quedan y por qué. Se calcula con los valores de las muestras (la lectura
-                # de «2 · Tabla» trae siempre todas las variables). De entrada no se quita
+                # de «2 · Tabla de entrenamiento» trae siempre todas las variables). De entrada no se quita
                 # nada.
                 with st.container(key='mapa_correl'):
                     _met_txt = {'ninguno': i18n.pick('No quitar ninguna', 'Remove none'),
@@ -11266,6 +11394,12 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                   'Remove the correlated variables'),
                         list(_met_txt), format_func=_met_txt.get, key='mrf_seleccion',
                         horizontal=True,
+                        # Al volver a «No quitar ninguna», se vuelven a marcar las que había
+                        # antes de aplicar el VIF o el PCA (10-12-2026, la autora: «¿salen
+                        # tachadas por defecto? deberían salir todas sin tachar»)
+                        on_change=lambda: (_volver_a_las_de_antes()
+                                           if st.session_state.get('mrf_seleccion') == 'ninguno'
+                                           else None),
                         help=ayuda('ayuda_mrf_seleccion', 
                             'Muchas variables aportan información similar (por ejemplo, '
                             'los índices de verdor). Se ofrecen dos métodos para reducir '
@@ -11284,7 +11418,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'entre las más relacionadas con el eje, aquella que mejor '
                             'discrimina las categorías por sí sola.\n\n'
                             'Ambos métodos utilizan los valores de las muestras '
-                            'extraídos en «2 · Tabla». Al pulsar Aplicar, se muestran '
+                            'extraídos en «2 · Tabla de entrenamiento». Al pulsar Aplicar, se muestran '
                             'las variables seleccionadas y los motivos de su selección, '
                             'y únicamente estas quedan marcadas arriba. En Sierra '
                             'Nevada, el VIF seleccionó 14 variables y el PCA con la '
@@ -11311,7 +11445,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'relevant axis (eigenvalue greater than 1): among those most '
                             'strongly associated with the axis, the variable that best '
                             'discriminates between categories on its own.\n\n'
-                            'Both methods use sample values extracted in “2 · Table”. '
+                            'Both methods use sample values extracted in “2 · Training table”. '
                             'Clicking Apply displays the selected variables and the '
                             'reasons for their selection, and updates the selection '
                             'above accordingly. In Sierra Nevada, VIF selected 14 '
@@ -11452,18 +11586,18 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             if _tab_todas is None:
                                 st.caption(i18n.pick(
                                     'Para aplicarlo hacen falta los valores de las muestras: '
-                                    'léelos en «2 · Tabla» (botón «Leer las variables…») y '
+                                    'léelos en «2 · Tabla de entrenamiento» (botón «Leer las variables…») y '
                                     f'vuelve aquí. Mientras, se usan las {_n_todas} variables.',
                                     'Applying it needs the values of the samples: read them '
-                                    'under "2 · Table" ("Read the variables…" button) and come '
+                                    'under "2 · Training table" ("Read the variables…" button) and come '
                                     f'back here. Meanwhile, the {_n_todas} variables are used.'))
                             elif not _lista:
                                 st.caption(i18n.pick(
                                     'Se podrá aplicar cuando la tabla de entrenamiento esté '
-                                    f'lista (mira «2 · Tabla»). Mientras, se usan las '
+                                    f'lista (mira «2 · Tabla de entrenamiento»). Mientras, se usan las '
                                     f'{_n_todas} variables.',
                                     'It can be applied once the training table is ready (see '
-                                    f'"2 · Table"). Meanwhile, the {_n_todas} variables are '
+                                    f'"2 · Training table"). Meanwhile, the {_n_todas} variables are '
                                     'used.'))
                             elif _ap:
                                 st.warning(i18n.pick(
@@ -11985,8 +12119,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 _listo_m = bool(_tab and _tab['listo'])
                 if not _listo_m:
                     st.caption(i18n.pick(
-                        'Antes hace falta una tabla de entrenamiento válida («2 · Tabla»).',
-                        'A valid training table is needed first ("2 · Table").'))
+                        'Antes hace falta una tabla de entrenamiento válida («2 · Tabla de entrenamiento»).',
+                        'A valid training table is needed first ("2 · Training table").'))
                 if st.button(i18n.pick('Entrenar y validar', 'Train and validate'),
                              key='mrf_entrenar', type='primary', disabled=not _listo_m,
                              width='stretch'):
@@ -12716,18 +12850,16 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                     _par_pur, _pur_mal = None, False
                     with st.container(key='mapa_pureza', gap='small'):
                         _pur_si = st.checkbox(
-                            i18n.pick('Calcular la pureza de cada píxel de borreguil',
-                                      'Compute the purity of each alpine wet meadow pixel'),
+                            i18n.pick('Calcular si cada píxel de borreguil es homogéneo o heterogéneo',
+                                      'Compute whether each alpine wet meadow pixel is homogeneous or heterogeneous'),
                             value=True, key='mrf_pureza_si',
                             help=ayuda('ayuda_mrf_pureza_si', 
-                                'Añade una capa al mapa y dos archivos adicionales: la '
-                                'pureza de cada píxel de pasto húmedo de alta montaña y '
+                                'Añade una capa al mapa y dos archivos adicionales: la homogeneidad de cada píxel de pasto húmedo de alta montaña y '
                                 'la cobertura verde estimada de cada píxel. Solo utiliza '
                                 'Sentinel-2 y no incrementa el tiempo de generación del '
                                 'mapa.\n\n'
                                 'Recomendado: activar esta opción.',
-                                'Adds a map layer and two additional files: the purity '
-                                'of each alpine wet meadow pixel and the estimated green '
+                                'Adds a map layer and two additional files: the homogeneity of each alpine wet meadow pixel and the estimated green '
                                 'cover of each pixel. It uses only Sentinel-2 data and '
                                 'does not increase map generation time.\n\n'
                                 'Recommended: enable this option.'))
@@ -12758,33 +12890,32 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     'entre ambos umbrales, la cobertura se estima '
                                     'proporcionalmente.\n\n'
                                     'Recomendado: la mediana del NDVI de tus muestras de '
-                                    'pasto húmedo de alta montaña puro. Se utiliza por '
+                                    'pasto húmedo de alta montaña homogéneo. Se utiliza por '
                                     'defecto si dispones de al menos 5 muestras; en caso '
                                     'contrario, se utiliza 0,600.',
                                     'NDVI value of a pixel fully covered by alpine wet '
                                     'meadow. At or above this value, green cover is '
                                     'assumed to be 100%; between the two thresholds, '
                                     'cover is estimated proportionally.\n\n'
-                                    'Recommended: median NDVI of your pure alpine wet '
-                                    'meadow samples. This is the default if at least 5 '
+                                    'Recommended: median NDVI of your homogeneous alpine wet meadow samples. This is the default if at least 5 '
                                     'samples are available; otherwise, 0.600 is used.'))
                             _pur_corte = _q3.number_input(
-                                i18n.pick('Puro desde (%)', 'Pure from (%)'),
+                                i18n.pick('Homogéneo desde (%)', 'Homogeneous from (%)'),
                                 50, 95, int(round(100 * mr.PUREZA_DEFECTO['puro_desde'])), 5,
                                 key='mrf_pureza_corte',
                                 help=ayuda('ayuda_mrf_pureza_corte', 
                                     'Los píxeles con una cobertura verde inferior a este '
-                                    'umbral se clasifican como mixtos.\n\n'
+                                    'umbral se clasifican como heterogéneos.\n\n'
                                     'Recomendado: 75 %. La cobertura verde se estima con '
                                     'un error de unos 10 puntos porcentuales, por lo que '
                                     'un umbral demasiado alto clasificaría casi todos '
-                                    'los píxeles como mixtos.',
+                                    'los píxeles como heterogéneos.',
                                     'Pixels with green cover below this threshold are '
-                                    'classified as mixed.\n\n'
+                                    'classified as heterogeneous.\n\n'
                                     'Recommended: 75%. Green cover is estimated with an '
                                     'error of approximately 10 percentage points, so an '
                                     'excessively high threshold would classify almost '
-                                    'all pixels as mixed.'))
+                                    'all pixels as heterogeneous.'))
                             _pur_mal = bool(_pur_todo <= _pur_sin)
                             if not _pur_mal:
                                 _par_pur = {'sin_verde': float(_pur_sin),
@@ -12793,10 +12924,10 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             else:
                                 st.error(i18n.pick(
                                     'El NDVI de «todo verde» tiene que ser mayor que el de '
-                                    '«sin verde». Corrígelo, o desmarca la pureza, para poder '
+                                    '«sin verde». Corrígelo, o desmarca la homogeneidad, para poder '
                                     'hacer el mapa.',
                                     'The "all green" NDVI must be greater than the "no green" '
-                                    'one. Fix it, or untick the purity, to be able to make '
+                                    'one. Fix it, or untick the homogeneity, to be able to make '
                                     'the map.'))
                             # Cómo quedan tus muestras con estos valores (lo que había antes
                             # de la demo, plegado)
@@ -12805,17 +12936,17 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                                            'How it comes out with your '
                                                            'samples')):
                                     st.caption(i18n.pick(
-                                        f'Tus {_n_puras} muestras de borreguil puro tienen un '
+                                        f'Tus {_n_puras} muestras de borreguil homogéneo tienen un '
                                         'NDVI de inicio de verano (15 jun – 24 jul) de '
                                         f'{_num(_tv_prop)} de mediana.' if _tv_muestras else
-                                        f'Hay {_n_puras} muestras de borreguil puro: con menos '
+                                        f'Hay {_n_puras} muestras de borreguil homogéneo: con menos '
                                         f'de {mr.MIN_PUROS} no se propone su NDVI, sino '
                                         f'{_num(_tv_prop)}.',
-                                        f'Your {_n_puras} pure alpine wet meadow samples have '
+                                        f'Your {_n_puras} homogeneous alpine wet meadow samples have '
                                         'a median '
                                         'early-summer NDVI (15 Jun – 24 Jul) of '
                                         f'{_num(_tv_prop)}.' if _tv_muestras else
-                                        f'There are {_n_puras} pure alpine wet meadow samples: '
+                                        f'There are {_n_puras} homogeneous alpine wet meadow samples: '
                                         'with '
                                         f'fewer than {mr.MIN_PUROS} their NDVI is not '
                                         f'proposed, but {_num(_tv_prop)}.'))
@@ -12824,25 +12955,24 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                         st.markdown(i18n.pick(
                                             f"Con estos valores, **{_cmp['coinciden']} de tus "
                                             f"{_cmp['n']} muestras** de borreguil quedan como "
-                                            'las revisaste (puro frente a mixto):',
+                                            'las revisaste (homogéneo frente a heterogéneo):',
                                             f"With these values, **{_cmp['coinciden']} of your "
                                             f"{_cmp['n']} alpine wet meadow samples** come out as you "
-                                            'reviewed them (pure versus mixed):'))
+                                            'reviewed them (homogeneous versus heterogeneous):'))
                                         st.dataframe(pd.DataFrame([{
-                                            i18n.pick('Pureza revisada', 'Reviewed purity'):
+                                            i18n.pick('Homogeneidad revisada', 'Reviewed homogeneity'):
                                                 _cat(c),
-                                            i18n.pick('Sale puro', 'Comes out pure'):
+                                            i18n.pick('Sale homogéneo', 'Comes out homogeneous'):
                                                 _cmp['tabla'][c]['puro'],
-                                            i18n.pick('Sale mixto', 'Comes out mixed'):
+                                            i18n.pick('Sale heterogéneo', 'Comes out heterogeneous'):
                                                 _cmp['tabla'][c]['mixto']}
                                             for c in mr.NIVELES['pureza']]), hide_index=True,
                                             width='stretch')
                                         st.caption(i18n.pick(
                                             'En un punto suelto no se sabe si toca agua: por '
-                                            'eso aquí solo se compara puro frente a mixto.',
+                                            'eso aquí solo se compara homogéneo frente a heterogéneo.',
                                             'For a single point it is not known whether it '
-                                            'touches water: that is why only pure versus mixed '
-                                            'is compared here.'))
+                                            'touches water: that is why only homogeneous versus heterogeneous is compared here.'))
 
                     # ---- topografía por cercanía (en «Por topografía» y en «Por topografía y
                     # humedad»). No sale del modelo, sino de la distancia de cada píxel a
@@ -13613,9 +13743,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                 _mapa = None                        # los ficheros ya no están
             _txt_pincha = i18n.pick(
                 'Pincha en un píxel del mapa: se abre un globo con su categoría, su '
-                'probabilidad, su pureza y su topografía.',
-                'Click a pixel on the map: a popup opens with its category, probability, '
-                'purity and topography.')
+                'probabilidad, su homogeneidad y su topografía.',
+                'Click a pixel on the map: a popup opens with its category, probability, homogeneity and topography.')
             with _col_vi:
                 if not _mapa:
                     st.html('<div class="mapa-vacio">' + i18n.pick(
@@ -13756,8 +13885,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         # la pureza dentro del píxel, si el mapa la tiene
                         **({'pureza': folium.raster_layers.ImageOverlay(
                             image=mra.PNG_VACIO, bounds=[[_sm, _om], [_nm, _em]], opacity=0.7,
-                            name=i18n.pick('Pureza dentro del píxel',
-                                           'Purity within the pixel'),
+                            name=i18n.pick('Homogeneidad del píxel',
+                                           'Pixel homogeneity'),
                             show=False, pixelated=True)} if _con_pz else {}),
                         # lo tomado por laguna y por cauce, si el ambiente es por cercanía
                         **({'refs': folium.raster_layers.ImageOverlay(
@@ -13839,7 +13968,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         + _ley_html
                         + ('' if not _con_pz else (
                             '<div style="font-weight:600;margin:7px 0 4px;color:#98A2AB;">'
-                            + i18n.pick('Pureza dentro del píxel', 'Purity within the pixel')
+                            + i18n.pick('Homogeneidad del píxel', 'Pixel homogeneity')
                             + '</div>' + ''.join(
                                 f'<div style="margin:2px 0;">{_marca.format(c["color"])}'
                                 f'{_html.escape(_cat(c["categoria"]))}</div>'
@@ -13943,7 +14072,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                     for p in sorted(_q['probabilidades'],
                                                     key=lambda p: -p['probabilidad'])))
                             if _q.get('verde') is not None:
-                                _lin.append(i18n.pick('Pureza: ', 'Purity: ')
+                                _lin.append(i18n.pick('Homogeneidad: ', 'Homogeneity: ')
                                             + i18n.pick(
                                                 f"{100 * _q['verde']:.0f} % de verde",
                                                 f"{100 * _q['verde']:.0f} % green")
@@ -14026,10 +14155,8 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                             'the lighter the colour, the surer the model is of it.'))
                         if _con_pz:
                             _lineas_c.append(i18n.pick(
-                                '**Pureza dentro del píxel**: si el borreguil es puro o está '
-                                'mezclado con agua o con roca.',
-                                '**Purity within the pixel**: whether the alpine wet meadow '
-                                'is pure or mixed with water or rock.'))
+                                '**Homogeneidad del píxel**: si el borreguil es homogéneo o heterogéneo (con agua o con roca).',
+                                '**Pixel homogeneity**: whether the alpine wet meadow is homogeneous or heterogeneous (with water or rock).'))
                         if _con_am:
                             _lineas_c.append(i18n.pick(
                                 '**Lagunas y cauces**: lo que se ha tomado por agua para poner '
@@ -14153,7 +14280,7 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                    f'mapa_{_nivel}_probabilidad_borreguil.tif' if _con_pb
                                    else f'mapa_{_nivel}_probabilidad_maxima.tif', 'image/tiff')
                             if _con_pz:
-                                _boton('pureza', i18n.pick('Pureza (GeoTIFF)', 'Purity (GeoTIFF)'),
+                                _boton('pureza', i18n.pick('Homogeneidad (GeoTIFF)', 'Homogeneity (GeoTIFF)'),
                                        f'mapa_{_nivel}_pureza.tif', 'image/tiff')
                             if _con_ag:
                                 _boton('agua', i18n.pick('Agua de laguna (GeoTIFF)',
@@ -14737,6 +14864,8 @@ def _vaciar_tabla_otra_vez():
     tabla vacía, que el navegador ahora sí aplica."""
     if st.session_state.pop('_vaciar_otra_vez', False):
         st.session_state['_vaciar_seleccion'] = True
+        if st.session_state.get('_rev_abrir_tras_vaciar') is not None:
+            st.session_state['rev_punto_id'] = st.session_state.pop('_rev_abrir_tras_vaciar')
         st.session_state.sel_idx = None
         st.session_state.sel_point = None
         st.session_state.prev_sel_set = set()
@@ -14749,5 +14878,15 @@ def _vaciar_tabla_otra_vez():
         st.rerun()
 
 
+def _seleccion_otra_vez():
+    """Fin de la primera pasada de _seleccion_en_dos_pasos: otra pasada, en la que la
+    selección buena se pone antes de dibujar la tabla."""
+    _l = st.session_state.get('_sel_luego')
+    if _l and _l.get('paso') == 1:
+        _l['paso'] = 2
+        st.rerun()
+
+
 _vaciar_tabla_otra_vez()
+_seleccion_otra_vez()
 _subir_si_hace_falta()
