@@ -12,7 +12,7 @@ Google Earth Engine (que se hace una sola vez).
 
 ## Índice
 
-1. [Qué es un pasto húmedo de alta montaña y qué hace este programa](#1-qué-es-un-borreguil-y-qué-hace-este-programa)
+1. [Qué es un pasto húmedo de alta montaña y qué hace este programa](#1-qué-es-un-pasto-húmedo-de-alta-montaña-y-qué-hace-este-programa)
 2. [Instalar el programa](#2-instalar-el-programa)
 3. [Darte de alta en Google Earth Engine](#3-darte-de-alta-en-google-earth-engine)
 4. [Conectar el programa con Earth Engine](#4-conectar-el-programa-con-earth-engine)
@@ -145,8 +145,8 @@ se abre. Sin internet, abre con la que ya tenía. No hace falta volver a descarg
 programa. Solo si una versión nueva necesita un programa nuevo (pasa muy pocas veces),
 la app lo dice en un cuadro al abrirse y te lleva a las instrucciones.
 
-Al abrirse, la app trae de GitHub los modelos nuevos o actualizados; la última línea
-del panel lateral dice si están al día. Todo lo que hace por internet va por HTTPS
+Al abrirse, la app trae de GitHub los modelos nuevos o actualizados; en **Ayuda**, la
+tarjeta **Esta instalación** dice si están al día. Todo lo que hace por internet va por HTTPS
 (puerto 443).
 
 > ⏳ El primer arranque puede tardar **30-60 segundos**. Los siguientes son rápidos.
@@ -188,21 +188,22 @@ código, ya tienes acceso.
 
 ## 4. Conectar el programa con Earth Engine
 
-**Con la cuenta compartida de MonitorEO no hay nada que hacer.** En el panel lateral,
-**Fuente de datos satelitales** → **🌍 Google Earth Engine** (viene elegido) y el campo
-**Proyecto de Google Cloud** vacío. Debajo, la app dice cuántas horas de cálculo te
-quedan este mes. Si quieres comprobarlo, pulsa **✓ Probar conexión**.
+**Con la cuenta compartida de MonitorEO no hay nada que hacer.** En **1 · Analizar**,
+apartado **Datos de satélite**, viene elegida **Cuenta compartida**: la app calcula con
+Earth Engine con la cuenta de MonitorEO, sin iniciar sesión. En **Ayuda**, la tarjeta
+**Esta instalación** dice cuántas horas de cálculo te quedan este mes.
 
 **Con tu propia cuenta** (después del paso 3). Esto se hace **una sola vez** por
 ordenador:
 
-1. En **Proyecto de Google Cloud**, escribe tu identificador (`ee-tunombre`).
-2. Pulsa **🔑 Autenticar GEE**.
-3. Se abre el navegador: elige tu cuenta de Google y **acepta los permisos**.
-   Copia el código que te da y pégalo si te lo pide la consola.
-4. Pulsa **✓ Probar conexión**. Debe salir un mensaje de éxito.
+1. En **Datos de satélite**, elige **Mi cuenta**.
+2. En **Tu proyecto de Google Cloud**, escribe tu identificador (`ee-tunombre`).
+3. Pulsa **Entrar con Google**. Se abre el navegador: elige tu cuenta de Google y
+   **acepta los permisos**. Copia el código que te da y pégalo si te lo pide la consola.
+4. Pulsa **Probar conexión**. Debe salir un mensaje de éxito.
 
-Para volver a la cuenta compartida, deja el campo vacío.
+Cuando la conexión funciona, la app recuerda el proyecto y la próxima vez arranca en
+**Mi cuenta**. Para volver a la cuenta compartida, elige **Cuenta compartida**.
 
 > 🔐 **Sobre los permisos:** con tu cuenta, autorizas a *tu propio programa, en tu
 > ordenador*, a usar *tu* cuota de Earth Engine. Las credenciales se guardan solo en
@@ -214,50 +215,54 @@ Para volver a la cuenta compartida, deja el campo vacío.
 
 ## 5. Tu primera detección
 
-Vamos a buscar pastos húmedos de alta montaña en **Sierra Nevada** sin necesidad de aportar datos
-propios. Sigue el panel lateral **de arriba abajo**.
+La app va en tres pasos, que están siempre arriba: **1 · Analizar**, **2 · Revisar** y
+**3 · Hacer el mapa**. A la derecha, **Sugerencias y errores**, **Ayuda** y el idioma
+(**ES** / **EN**), que cambia toda la app al instante.
 
-### Paso 1 · Idioma
+### Lo más rápido: el ejemplo
 
-Arriba del todo, **Idioma / Language**: elige *Español* o *English*.
+En la pantalla de inicio, pulsa **Prueba un ejemplo** (20 puntos de Sierra Nevada:
+12 pastos húmedos de alta montaña y 8 no). La app los analiza sin preguntar nada más y,
+en un minuto, abre los resultados (apartado 6).
 
-### Paso 2 · Origen de los puntos
+### Con puntos al azar en Sierra Nevada
 
-Elige **🎲 Generar aleatoriamente en el área** y configura:
+Vamos a buscar pastos húmedos de alta montaña en **Sierra Nevada** sin aportar datos
+propios. En la pantalla de inicio, pulsa **Analiza mis puntos**: se abre **1 · Analizar**,
+con las opciones en un panel que se sigue **de arriba abajo**.
+
+### Paso 1 · Tu zona de estudio
+
+Elige **Áreas protegidas** y, en **Buscar el área**, **Por nombre (OpenStreetMap)**.
+Escribe `Sierra Nevada` y elige en la lista **Parque Nacional de Sierra Nevada ·
+Andalucía, España**.
+
+> También puedes buscarla **Por código WDPA** (`389011`, el Parque Nacional de Sierra
+> Nevada), **subir o dibujar un polígono**, o usar **Alrededor de los puntos** (el
+> rectángulo que engloba tus puntos). Para generar puntos al azar hace falta un área.
+
+### Paso 2 · Tus puntos
+
+En **Origen de los puntos**, elige **Generar puntos aleatorios** y configura:
 
 | Opción | Valor para esta prueba | Por qué |
 |---|---|---|
-| Nº puntos a generar | **150** | Suficiente para ver resultados; rápido. |
-| Estrategia | **Repartidos por altitud** | Reparte los puntos por franjas de altitud. |
-| Elev. mín (m) | **2000** | Los pastos húmedos de alta montaña son de alta montaña. |
-| Elev. máx (m) | *(vacío)* | Sin límite superior. |
+| Cuántos puntos | **150** | Suficiente para ver resultados; rápido. |
+| Cómo se reparten | **Al azar, estratificados por altitud** | Reparte los puntos por franjas de altitud. |
+| Altitud mínima y máxima (m) | **2000** y *(vacía)* | Los pastos húmedos de alta montaña son de alta montaña; sin límite superior. |
+| Semilla (para repetirlo igual) | **42** (la que viene) | Con la misma semilla salen los mismos puntos. |
 
-> ¿Tienes una capa de áreas probables de pasto húmedo de alta montaña? Con la estrategia **Por cuartiles
-> de una capa**, la mayoría de los puntos (75 % de entrada) caen en los polígonos del
-> cuartil 1 y el resto en los demás. Ver el MANUAL, «Datos de entrada».
+> En Sierra Nevada y en otros 13 espacios protegidos aparece también **Al azar, por
+> clase de probabilidad**: los puntos caen en las áreas donde es probable el pasto
+> húmedo de alta montaña. La «?» de **Cómo se reparten** explica cada opción.
 >
-> ¿Tienes tus propios puntos? Elige **📁 Subir archivo** y súbelos en **Tus puntos**
-> (KML, GeoJSON, Shapefile o CSV con `lon` y `lat`; plantilla en la pantalla de
-> inicio). ¿Solo quieres probar? En la pantalla de inicio, **▶ Probar con 20 puntos
-> de ejemplo de Sierra Nevada**.
+> ¿Tienes tus propios puntos? Elige **Subir un archivo** y súbelos en **Puntos
+> pendientes de verificar** (KML, GeoJSON, Shapefile o CSV con `lon` y `lat`; la
+> plantilla está en la pantalla de inicio y en **Plantilla de datos de puntos**).
 
-### Paso 3 · Área de estudio
+### Paso 3 · Modelo
 
-- **Modo**: **🆔 WDPA ID**
-- **WDPA ID**: `389011`  *(Parque Nacional de Sierra Nevada)*
-
-> Otros: `4514` Picos de Europa · `11` Yellowstone. También puedes buscar por
-> **🔤 Nombre** o subir un **🗺 Vector** con tu polígono.
-
-### Paso 4 · Backend
-
-**🌍 Google Earth Engine** (viene elegido; lo configuraste en el paso 4). Sin cuenta,
-elige **🛰 Microsoft Planetary Computer (sin cuenta)**: más lento y sin radar; la app
-usa sola la versión del modelo sin radar (AUC 0,833 frente a 0,847).
-
-### Paso 5 · Modelo
-
-En **Modelos para obtener puntos de entrenamiento candidatos** deja el **Modelo 5 ·
+En **Modelos para obtener puntos de entrenamiento candidatos**, deja el **Modelo 5 ·
 ESRI** (sirve en cualquier sitio, AUC 0,847) y, en **¿Usar tus puntos para entrenar el
 modelo?**, **No, usar el modelo como está**.
 
@@ -266,98 +271,93 @@ modelo?**, **No, usar el modelo como está**.
 > resto de España, el **Modelo 4** (PNOA); en Portugal, el **Modelo 2**. Al analizar, la
 > app comprueba que el modelo vale en tu zona y te dice cuál se recomienda.
 
-### Paso 6 · Umbral
+### Paso 4 · Umbral
 
-Deja **Automático · Otsu** (viene por defecto).
+En **Umbral de presencia de pasto húmedo de alta montaña**, deja **Automático (Otsu)**
+(viene por defecto).
 
 > ⚠️ **Importante**: no lo pongas en *Manual* al trabajar en zonas nuevas. Un
 > umbral fijo puede dejar fuera casi todo, porque las probabilidades se
 > recalibran en cada región.
 
-### Paso 7 · ¡Ejecutar!
+### Paso 5 · Datos de satélite e imágenes aéreas
 
-Pulsa **▶ Ejecutar pipeline**.
+Deja lo que viene: **Cuenta compartida** (Earth Engine, apartado 4), los **años de las
+imágenes de satélite** de 2017 a la actualidad y, en **Imágenes aéreas**, **Mundial ·
+ESRI World Imagery**.
 
-Verás el progreso por fases. **Tiempos orientativos** (150 puntos):
+> Sin Earth Engine, elige **Microsoft Planetary Computer**: no pide cuenta, pero es más
+> lento y sin radar; la app usa sola la versión del modelo sin radar (AUC 0,833 frente a
+> 0,847).
 
-| Configuración | Tiempo |
-|---|---|
-| GEE + ⚡ Modo rápido | **1-2 min** |
-| GEE completo | 5-15 min |
-| Planetary Computer completo | 20-45 min |
+### Paso 6 · Analizar
 
-> ☕ Para una primera prueba, marca **⚡ Modo rápido (vista previa)**: da
-> resultados aproximados en una fracción del tiempo. Para resultados definitivos,
-> desmárcalo.
+Pulsa **Analizar y ver los resultados**, al final del panel. A la derecha, el mapa
+enseña tu zona y tus puntos antes de empezar: comprueba que todo cae donde esperas.
+
+Verás el progreso por fases. La nota del modelo dice cuánto tarda: con el Modelo 5 y
+Earth Engine, unos **1,6 minutos por cada 100 puntos** (con 150, unos 2-3 minutos). Con
+Microsoft Planetary Computer tarda bastante más.
 
 ---
 
 ## 6. Interpretar los resultados
 
-Al terminar, dentro de **📍 Verdad terreno**, aparecen el recuento por decisión, el
-recuadro **🧭 Modelo usado y acierto con tus puntos de campo** y cinco pestañas. En la
-fila de arriba hay además **🌿 Mapa Modelo RF** (apartado 8) y **📖 Documentación y
-recomendaciones**.
+Al terminar, la app abre **Resultados**. Arriba:
 
-### Mapa de los puntos
+- **Análisis terminado**, con el número de puntos, y **Revisa la lectura**: en cuántos
+  puntos se pudo leer cada fuente (imagen aérea, relieve, Óptico Sentinel-2 y Radar
+  Sentinel-1).
+- Tres tarjetas: cuántos puntos son **pastos húmedos de alta montaña** según el modelo,
+  cuántos **no**, y el **acierto con tus puntos** (si traen etiquetas de campo).
+- **Modelo usado**: qué modelo ha dado las probabilidades. Al pulsarla se abre **Modelo
+  usado y acierto con tus puntos de campo**.
+- **Quién revisa** y **Perfil** (estudiante, gestor/a o investigador/a), los dos
+  opcionales: se apuntan en cada punto que revises o añadas y salen en las descargas.
 
-Cada punto es un candidato, coloreado por su resultado (la columna «Resultado» de «Revisar
-puntos»):
+Debajo hay cinco vistas: **Mapa**, **Tabla**, **Tipos**, **El modelo** y **Descargas**. A la
+derecha, **Siguiente paso** dice qué hacer después; al final de la pantalla,
+**Siguiente → 2 · Revisar**.
 
-| Color | Resultado | Qué significa |
-|---|---|---|
-| 🟢 Verde oscuro | PASTO HÚMEDO DE ALTA MONTAÑA VERIFICADO | Una persona lo dio por pasto húmedo de alta montaña (fichero de campo, Revisar puntos o añadido en el mapa). |
-| 🟢 Verde | BORREGUIL PROBABLE | Probabilidad **≥ 0,700**. Los más fiables. |
-| 🟩 Verde claro | POSIBLE BORREGUIL | Entre el umbral y 0,700. Merecen revisión. |
-| 🟧 Naranja | INCIERTO | Entre 0,200 y el umbral. Zona dudosa. |
-| 🟨 Ámbar | DUDOSO | Marcado como dudoso en campo: no entrena. |
-| 🔴 Rojo | NO ES PASTO HÚMEDO DE ALTA MONTAÑA / NO ES PASTO HÚMEDO DE ALTA MONTAÑA VERIFICADO | Probabilidad ≤ 0,200, o una persona lo dio por no pasto húmedo de alta montaña. |
+### Mapa
 
-Haz **clic en un punto** para ver su ficha y poder **quitarlo** del análisis.
-La **leyenda** está abajo a la izquierda. Con **➕ Añadir puntos pinchando en el
-mapa** puedes añadir sitios que conoces: pinchas, contestas debajo si hay pasto húmedo de alta montaña y
-el punto entra como un dato de campo más (borde blanco).
+Los puntos sobre la ortofoto: **verde**, pasto húmedo de alta montaña (lo dice el modelo
+o tu revisión); **rojo**, no lo es (y gris, sin predicción). La leyenda está abajo a la
+izquierda. Pincha en un punto para ver su globo; el aro blanco marca el punto elegido.
+Las capas del mapa salen plegadas: se abren desde el icono ▤ de arriba a la derecha.
 
-### Revisar puntos
+Con **Añadir puntos pinchando en el mapa** puedes añadir sitios que conoces: pinchas,
+contestas debajo si hay pasto húmedo de alta montaña y el punto entra como un dato de
+campo más (borde blanco).
 
-Todos los puntos con sus coordenadas, probabilidad y variables. Al seleccionar una
-fila, el mapa se centra en ese punto y se despliega su ficha: el valor de las
-variables que más pesan y la gráfica **📈 Este punto frente a los pastos húmedos de alta montaña
-verdaderos**, que dice en cada una dónde cae el punto entre los pastos húmedos de alta montaña con los
-que se entrenó el modelo.
+### Tabla
 
-Con puntos seleccionados, junto al mapa del punto (ortofoto, con el píxel de 10 m en
-amarillo) sale la revisión, en dos pasos:
+Cada punto con sus cifras: probabilidad, resultado, tipo y las 3 variables que más pesan
+en el modelo. Pincha en el nombre de una columna para ordenar; al pasar el ratón por él,
+se explica. Selecciona filas y pulsa **Revisar** para llevarlas a **2 · Revisar**.
 
-1. **¿Es pasto húmedo de alta montaña?** Sí, No o No estoy seguro, con la certidumbre.
-2. **Tipo**, solo si es sí: la app propone ambiente, humedad y homogeneidad, y tú los
-   aceptas, los corriges o eliges «No lo he podido ver».
+### Tipos
 
-**Guardar y siguiente punto** guarda las dos cosas a la vez; **↩ Deshacer** deshace la
-última, y **🗑 Quitar del análisis** quita los puntos. Si en «¿Usar tus puntos para
-entrenar el modelo?» has elegido «Sí», al cambiar el sí o el no el modelo se vuelve a
-entrenar al momento.
+1. **Reparto de las probabilidades.** **Lo ideal son dos "montañas"** separadas: una
+   baja (los que no son pasto húmedo de alta montaña) y otra alta (los que sí). Si sale
+   una sola masa central, el modelo no está distinguiendo bien en esa zona. La raya
+   marca el umbral; los puntos cerca de ella son los primeros que conviene revisar.
+2. **Puntos por resultado** (la columna «Resultado» de la tabla):
 
-Encima de las pestañas puedes poner **quién revisa** y su **perfil** (estudiante,
-gestor/a o investigador/a). Al revisar un punto, indica también la **certidumbre**
-(alta, media o baja). Todo se guarda en el punto y sale en las descargas.
+| Resultado | Qué significa |
+|---|---|
+| Pasto húmedo de alta montaña verificado | Una persona lo dio por pasto húmedo de alta montaña (fichero de campo, 2 · Revisar o añadido en el mapa). |
+| Pasto húmedo de alta montaña probable | Probabilidad **≥ 0,700**. Los más fiables. |
+| Posible pasto húmedo de alta montaña | Entre el umbral y 0,700. Merecen revisión. |
+| Incierto | Entre 0,200 y el umbral. Zona dudosa. |
+| Dudoso (campo) | Marcado como dudoso en campo: no entrena. |
+| No es pasto húmedo de alta montaña (verificado) | Probabilidad ≤ 0,200, o una persona lo dio por no pasto húmedo de alta montaña. |
 
-### Resumen de los puntos
+3. **Tipos de pasto húmedo de alta montaña**: cuántos hay de cada categoría, cada una
+   con su color (el mismo en toda la app: arroyo verde, laguna azul, ladera amarillo
+   verdoso), según la **clasificación jerárquica del tipo**:
 
-Lo que ha encontrado la app, de arriba abajo:
-
-1. **Probabilidad de ser pasto húmedo de alta montaña.** **Lo ideal son dos "montañas"** separadas: una
-   baja (no-borreguiles) y otra alta (pastos húmedos de alta montaña). Si sale una sola masa central, el
-   modelo no está distinguiendo bien en esa zona. Debajo de la gráfica, la app explica
-   cómo leerla, qué son las dos rayas rojas y cuántos puntos cambiarían si movieras el
-   umbral; los del centro son los primeros que conviene revisar.
-2. **Recuento de puntos por categoría de decisión**, de más a menos pasto húmedo de alta montaña, con el
-   número y el porcentaje, y los colores del mapa de los puntos.
-3. **🌿 Tipos de pasto húmedo de alta montaña**: cuántos hay de cada categoría, cada una con su color (el
-   mismo en toda la app: arroyo verde, laguna azul, ladera amarillo verdoso), y la
-   **clasificación jerárquica del tipo de pasto húmedo de alta montaña**:
-
-- **Ambiente**: arroyo · laguna · ladera
+- **Topografía**: arroyo · laguna · ladera
 - **Humedad**: húmedo · seco
 - **Homogeneidad del píxel**: homogéneo · heterogéneo con agua · heterogéneo con roca
 
@@ -366,31 +366,66 @@ Lo que ha encontrado la app, de arriba abajo:
 > **heterogéneo con agua** si el píxel es agua o toca agua, y **heterogéneo con roca** si no. Necesita
 > Earth Engine; sin él, la homogeneidad se queda sin propuesta (—).
 
-### Variables del modelo
+### El modelo
 
-Qué pesa más en la decisión del modelo (léelo de arriba abajo) y, debajo, cómo son
-esas variables en cada grupo de puntos: pasto húmedo de alta montaña frente a no pasto húmedo de alta montaña, o por humedad
-o por ambiente, en cajas, curvas, diferencias o dos variables a la vez.
+**En qué se fija el modelo: lo que más pesa** (léelo de arriba abajo) y, debajo, **Las
+que más pesan, grupo a grupo**: cómo son esas variables en cada grupo de puntos (pasto
+húmedo de alta montaña frente a no, por humedad o por topografía), en **Cajas**,
+**Curvas de distribución**, **Diferencia estandarizada de medianas** o **Dos variables a
+la vez**. Al pasar el ratón por una barra, una caja o un punto, el globo dice también
+**qué mide** esa variable.
 
 ### Descargas
 
-Excel, CSV, GeoJSON de los puntos y mapa HTML.
+**Los puntos**: Excel con todos los puntos y sus variables, CSV (para R, Python o QGIS),
+`puntos.geojson` (para volver a cargar tu trabajo), el mapa para abrir sin la app (HTML)
+y el área de estudio (GeoJSON). Si has reentrenado el modelo o has hecho uno desde cero,
+también **Guardar modelo entrenado** (apartado 8).
+
+### 2 · Revisar
+
+Aquí miras cada punto sobre la ortofoto y dices si es pasto húmedo de alta montaña.
+Arriba, cuántos llevas revisados y la lista de puntos: encima eliges cuáles salen y en
+qué orden (*Sin revisar*, *Dudosos primero*, *Todos*, o por probabilidad, de menos a
+más o de más a menos).
+
+- **Mapa de todos los puntos**: pincha en un punto para abrirlo; el aro blanco marca el
+  que tienes abierto. Dentro del mapa, **Deseleccionar el punto** lo cierra (o
+  **Deseleccionar puntos**, si has marcado varios en la tabla). Las capas salen plegadas
+  (icono ▤).
+- **La ficha del punto**: el valor de las variables que más pesan, la gráfica **📈 Este
+  punto frente a los pastos húmedos de alta montaña verdaderos** (dónde cae el punto
+  entre los pastos húmedos de alta montaña con los que se entrenó el modelo; al pasar el
+  ratón, dice qué mide cada variable) y el mapa del punto: la ortofoto con el píxel de
+  10 m en amarillo.
+- **La revisión, en dos pasos:**
+  1. **¿Es pasto húmedo de alta montaña?** Sí, No o No estoy seguro/a, y **¿Cuánta
+     certeza tienes?** (alta, media o baja; opcional).
+  2. **Tipo**, solo si es sí: la app propone **Topografía**, **Humedad** y **Píxel
+     homogéneo o heterogéneo**, y tú los aceptas, los corriges o eliges «No lo he podido
+     ver». La «?» de cada uno explica sus categorías.
+
+**Guardar y siguiente punto** guarda las dos cosas a la vez; **Deshacer** deshace la
+última, y **Quitar del análisis** quita los puntos. Abajo, la tabla **Todos los puntos**
+permite marcar varios (la casilla de la izquierda de cada fila) y revisarlos juntos. Si
+en «¿Usar tus puntos para entrenar el modelo?» has elegido «Sí», al cambiar el sí o el
+no el modelo se vuelve a entrenar al momento.
 
 ---
 
 ## 7. Descargar y guardar el trabajo
 
-1. Ve a la pestaña **Descargas**.
+1. Ve a **Resultados → Descargas**.
 2. Recomendado: **`puntos.geojson`** (para QGIS/ArcGIS) y **Excel** (para revisar).
 3. El **mapa HTML** se abre en cualquier navegador sin el programa: ideal para
    enviarlo a alguien.
 
 > 💡 `puntos.geojson` guarda lo que has hecho a mano: los puntos verificados y los
-> tipos revisados. Para seguir otro día, cárgalo en *Tus puntos* al
+> tipos revisados. Para seguir otro día, cárgalo en **Tus puntos** al
 > empezar y no tendrás que repetirlo.
 
 Los ficheros del análisis **no se guardan solos**: descárgalos en **Descargas**. En
-esta carpeta quedan los modelos guardados con «💾 Guardar en la app», los modelos
+esta carpeta quedan los modelos guardados con «Guardar en la app», los modelos
 nuevos de GitHub y el proyecto de Earth Engine:
 
 | Sistema | Carpeta |
@@ -409,13 +444,13 @@ El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
 1. Descarga la **plantilla de datos de puntos** (pantalla de inicio). Una fila por
    punto: `lon`, `lat` (grados) y `presence` (**1** pasto húmedo de alta montaña, **0** no; `doubtful`
    = 1 si no lo sabes). **Incluye ausencias**: la app no se las inventa.
-2. Guárdala como CSV y súbela en **Tus puntos** o en **Opcional: puntos de campo
-   para comprobar el modelo**.
-3. Ejecuta. Por defecto se usa el modelo tal cual, y **🧭 Modelo usado y acierto con
+2. Guárdala como CSV y súbela en **Tus puntos** («Puntos pendientes de verificar») o,
+   aparte, en **Puntos ya verificados para validación externa**.
+3. Analiza. Por defecto se usa el modelo tal cual, y **Modelo usado y acierto con
    tus puntos de campo** dice cuántos acierta.
 4. En **¿Usar tus puntos para entrenar el modelo?** elige **Sí, sumar mis puntos a los
    del modelo (reentrenar)**: se reentrena con sus 769 puntos **más** todos los tuyos con
-   etiqueta (fichero, **Revisar puntos** y los añadidos en el mapa). Si tienes muchos
+   etiqueta (fichero, **2 · Revisar** y los añadidos en el mapa). Si tienes muchos
    (al menos 15 de pasto húmedo y 15 sin él; mejor 100), también puedes elegir **Sí,
    hacer un modelo nuevo solo con mis puntos (desde cero)**, con las variables del
    modelo elegido. Desde entonces, cada punto verificado o añadido lo vuelve a entrenar
@@ -425,14 +460,25 @@ El modelo aprendió en Sierra Nevada; mejora si le enseñas ejemplos locales:
 
 ### Hacer el mapa de pastos húmedos de alta montaña
 
-La pestaña **🌿 Mapa Modelo RF** (necesita Earth Engine) entrena otro modelo con tus
-puntos revisados y lo aplica a cada píxel de 10 m: **1 · Datos** («¿Son bastantes
-puntos?»: mínimo 100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias, recomendado 250 con 83
-y 167; «Quitar las variables correlacionadas»: ninguna, con el VIF o con un PCA, con el
-botón «Aplicar», que dice qué variables se quedan y por qué), **2 · Tabla de entrenamiento**, **3 · Modelo**
-(con «📈 Calcular la curva con mis puntos», que dice si más puntos mejorarían el mapa
-en tu zona), **4 · Mapa** (GeoTIFF) y **5 · Peso**. Ver el
-[manual](MANUAL.md#mapa-de-tipos-con-random-forest).
+**3 · Hacer el mapa** (necesita Earth Engine) entrena otro modelo con tus puntos
+revisados y lo aplica a cada píxel de 10 m. Eliges qué cartografiar (**Pasto húmedo de
+alta montaña sí o no**, **Por topografía**, **Por humedad** o **Por topografía y
+humedad**) y sigues cinco pasos:
+
+1. **Datos**: «¿Está todo listo para hacer mi mapa?», «¿Son bastantes puntos?» (mínimo
+   100 puntos con 33 pastos húmedos de alta montaña y 67 ausencias; recomendado 250 con
+   83 y 167), «Elige las variables predictoras del mapa» y «Quitar las variables
+   correlacionadas» (ninguna, con VIF o con PCA, que se aplican con su botón y dicen qué
+   variables se quedan y por qué).
+2. **Tabla de entrenamiento**: lee el valor de cada variable en el píxel de 10 m de cada
+   muestra, en Earth Engine.
+3. **Modelo**: «Entrenar y validar» (validación por zonas) y «Calcular la curva de
+   rendimiento», que dice si más puntos mejorarían el mapa en tu zona.
+4. **Mapa**: el mapa de tu zona, para descargar en GeoTIFF. Pincha en un píxel para ver
+   su categoría y su probabilidad.
+5. **Peso**: cuánto pesa cada variable en el modelo del mapa.
+
+Ver el [manual, sección 10](MANUAL.md#10-clasificación-jerárquica-del-tipo).
 
 ---
 
@@ -446,17 +492,17 @@ en tu zona), **4 · Mapa** (GeoTIFF) y **5 · Peso**. Ver el
 | En Mac, la app del Escritorio no se abre | Mira las últimas líneas de `Borreguil/salida.log` en tu carpeta personal. Vuelve a pegar la línea del instalador (2.2): repara lo que falte. |
 | En Mac, la ventana sale en blanco o dice «Este Mac necesita una actualización» | Tu Safari es anterior a la 16.4 (macOS 13.0-13.2 sin actualizar, por ejemplo). Actualiza macOS en **Ajustes del Sistema → General → Actualización de software**: basta con la última versión del tuyo. Mientras, con la app abierta, entra con Chrome o Firefox en la dirección que da la ventana, normalmente **http://localhost:8501** (en Safari tampoco se ve). |
 | La ventana de la app no se abre o sale en blanco | El programa abre entonces el navegador; si tampoco, entra en la dirección que da la consola, normalmente **http://localhost:8501**. También puedes abrirlo con `Borreguil --navegador`. |
-| **Solo detecta 1 o 2 puntos** | Casi seguro tienes el umbral en **Manual**. Cámbialo a **Otsu**. |
-| Va lentísimo | Usa **GEE** en vez de MPC y marca **⚡ Modo rápido**. |
-| Error de Earth Engine | Con tu proyecto: revisa su identificador y vuelve a **🔑 Autenticar GEE**. Con la cuenta compartida (campo vacío): prueba más tarde o usa tu proyecto. |
+| **Solo detecta 1 o 2 puntos** | Casi seguro tienes el umbral en **Manual**. Cámbialo a **Automático (Otsu)**. |
+| Va lentísimo | En **Datos de satélite**, usa Earth Engine (**Cuenta compartida** o **Mi cuenta**) en vez de **Microsoft Planetary Computer**. |
+| Error de Earth Engine | Con **Mi cuenta**: revisa el identificador del proyecto y vuelve a **Entrar con Google**. Con la **Cuenta compartida**: prueba más tarde o usa tu proyecto. |
 | «Has gastado las horas de cálculo de este mes» | Se han acabado las de la cuenta compartida de MonitorEO: usa tu propio proyecto (paso 4) o espera al día 1. |
-| No aparecen texturas | Es normal con **⚡ Modo rápido**: desmárcalo. |
-| El radar (Sentinel-1) sale «omitida» | Solo se lee con **GEE**; con Planetary Computer la app usa sola la versión del modelo sin radar. |
-| Sin texturas aunque no uses el modo rápido | Windows puede bloquear scikit-image; la app avisa y rellena las texturas con un valor típico (probabilidad menos fiable). |
+| El radar (Sentinel-1) sale «omitida» | Solo se lee con Earth Engine; con Microsoft Planetary Computer la app usa sola la versión del modelo sin radar. |
+| Sin texturas de la imagen aérea | Windows puede bloquear scikit-image; la app avisa y rellena las texturas con un valor típico (probabilidad menos fiable). |
 | «Sin conexión con GitHub» o red con cortafuegos (aula) | Todo va por HTTPS, puerto 443: hay que dejarlo salir hacia Earth Engine y `raw.githubusercontent.com`. |
 
-¿Sigue sin funcionar? **💬 Sugerir un cambio o informar de un error** (abajo en el
-panel lateral) abre una *issue* o, sin cuenta de GitHub, un formulario anónimo. Para que
+¿Sigue sin funcionar? **Sugerir un cambio o informar de un error** (en **Ayuda**, o
+arriba, **Sugerencias y errores**; también al final del panel de **1 · Analizar**) abre
+una *issue* o, sin cuenta de GitHub, un formulario anónimo. Para que
 el equipo vea qué pasó, pulsa ahí **→ Enviar los
 registros de este ordenador** (o **Enviar los registros**, debajo del error): enseña las
 últimas líneas de lo que hizo la app, sin tu nombre, correo ni carpetas, y las envía con
