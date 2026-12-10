@@ -388,7 +388,39 @@ jobs:
           draft: true
           files: entrega/*
           fail_on_unmatched_files: true
+          # Primero en inglés y debajo en español (Bea, 01-12-2026).
           body: |
+            ## Downloads
+
+            | System | File |
+            |---|---|
+            | Windows 10/11 | `Borreguil-windows.zip` |
+            | macOS (Apple Silicon and Intel) | `Borreguil-macos.zip`, the installer (better: the command below) |
+            | Linux x86-64 | `Borreguil-linux.tar.gz` |
+
+            Windows and Linux: no need to install Python or any library; just unzip and run.
+
+            **macOS**: open the **Terminal** app, paste this line and press Return:
+
+            ```bash
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/monitoreo-obsnev/borreguil-detector/main/instalador/macos/instalar.command)"
+            ```
+
+            It installs Python and everything the app needs in `~/Borreguil`, without administrator rights,
+            and puts the **Borreguil** app on the Desktop (like the MonitorEO and eHabitat+ installers).
+            `Borreguil-macos.zip` does the same by double-clicking «Instalar Borreguil.command», but
+            the first time macOS asks for permission in System Settings → Privacy & Security.
+
+            The app opens in its own window; with `Borreguil --navegador`, in the browser.
+            See [Getting started](https://github.com/monitoreo-obsnev/borreguil-detector/wiki/Getting-started) on the wiki for your first steps
+            and the [English wiki](https://github.com/monitoreo-obsnev/borreguil-detector/wiki/English) as a reference.
+            Each time it opens, the program updates itself to the latest version of the app.
+
+            > The first time, Windows warns that the program is not signed (this is normal for
+            > scientific software): «More info» → «Run anyway».
+
+            ---
+
             ## Descargas
 
             | Sistema | Archivo |
