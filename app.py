@@ -371,6 +371,8 @@ def get_secret(key, default=None):
 # rellenar cualquiera con el enlace. Se abre con la versión ya puesta.
 REPO_URL = 'https://github.com/monitoreo-obsnev/borreguil-detector'
 WIKI_URL = REPO_URL + '/wiki'
+TUTORIAL_EE_URL = (REPO_URL + '/blob/main/TUTORIAL.md'
+                   '#3-darte-de-alta-en-google-earth-engine')
 FORMULARIO_URL = registros.FORMULARIO
 FORMULARIO_CAMPO_VERSION = registros.CAMPOS['version']
 
@@ -414,11 +416,13 @@ def bloque_probabilidad(r, umbral, pie=''):
     """El resultado del punto y su probabilidad de borreguil, en grande, con la barra
     del corte (el umbral del análisis), como en la demo (Revisar.dc.html): el % en
     Montserrat de 68 px y, debajo de la barra, `pie` (la línea del tipo), todo con
-    una raya debajo, que lo separa de las preguntas."""
+    una raya debajo, que lo separa de las preguntas.
+
+    El resultado va en verde o en rojo según sea borreguil o no; el % y su bola en la
+    barra, según llegue la probabilidad al corte o no (16-12-2026): un punto que tú
+    diste por borreguil y el modelo deja en un 3 % lleva ese 3 % en rojo."""
     import html as _html
-    si = _es_borreguil(r)
-    color = COLOR_SI if si else COLOR_NO
-    claro = '#7FD483' if si else '#F28B88'
+    color = COLOR_SI if _es_borreguil(r) else COLOR_NO
     dec = _html.escape(i18n.tv_decision(r.get('decision') or '—'))
     cab = ('<div style="display:flex;align-items:center;gap:10px">'
            f'<span style="width:16px;height:16px;border-radius:50%;background:{color};'
@@ -435,7 +439,11 @@ def bloque_probabilidad(r, umbral, pie=''):
         return caja(cab)
     if p != p:
         return caja(cab)
-    u = umbral if isinstance(umbral, (int, float)) and 0 < umbral < 1 else None
+    alta = bp.llega_al_corte(p, umbral)
+    claro, bola = ('#7FD483', COLOR_SI) if alta else ('#F28B88', COLOR_NO)
+    # (el corte de verdad, como en las gráficas: 0,700 si el umbral es más alto)
+    u = (bp.corte_borreguil(umbral)
+         if isinstance(umbral, (int, float)) and 0 < umbral < 1 else None)
     barra = ''
     if u is not None:
         barra = (
@@ -445,7 +453,7 @@ def bloque_probabilidad(r, umbral, pie=''):
             f'<span style="position:absolute;left:{u * 100:.1f}%;top:-3px;width:2px;'
             'height:18px;background:#ECEFF1"></span>'
             f'<span style="position:absolute;left:calc({p * 100:.1f}% - 9px);top:-3px;'
-            f'width:18px;height:18px;border-radius:50%;background:{color};'
+            f'width:18px;height:18px;border-radius:50%;background:{bola};'
             'border:3px solid #221F20;box-sizing:border-box"></span></div>'
             '<div style="display:flex;justify-content:space-between;font-size:11px;'
             'color:#98A2AB">'
@@ -613,6 +621,8 @@ def _abrir_registros():
 def abrir_dialogo_registros():
     """La ventana de «Enviar los registros»: qué es, qué estabas haciendo (opcional), en
     qué parte de la app, los registros (para leerlos, cambiarlos o borrarlos) y Enviar."""
+    global _VENTANA_ABIERTA
+    _VENTANA_ABIERTA = True                 # solo cabe una ventana por pasada
     t = _textos_registros()
     es = i18n.get_lang() != 'en'
 
@@ -1318,6 +1328,162 @@ def _uso_cuenta_compartida():
         return geb.uso_compartida()
     except Exception:                                   # noqa: BLE001
         return None
+
+
+# ── Las horas de la cuenta compartida, gastadas (16-12-2026, la autora: «cuando eso le
+# pase al usuario, que le salga una ventana que se lo avise») ─────────────────────────
+# La ventana sale al entrar en «1 · Analizar» (una vez por sesión) y cada vez que se pide
+# algo que necesita esa cuenta: analizar, el ejemplo, leer las variables o hacer el mapa.
+# Streamlit solo deja abrir una ventana por pasada: _VENTANA_ABIERTA lo apunta.
+_VENTANA_ABIERTA = False
+
+
+def _usa_compartida(proyecto=''):
+    """True si Earth Engine se usaría con la cuenta compartida de MonitorEO: sin proyecto
+    de quien usa la app ni clave de cuenta de servicio (la de una instalación en línea)."""
+    return not ((proyecto or '').strip() or get_secret('GEE_PROJECT', None)
+                or get_secret('EE_SERVICE_ACCOUNT_KEY', None))
+
+
+def _compartida_gastada(comprobar=False):
+    """None si la cuenta compartida puede calcular (o no se sabe); si ha gastado las horas
+    del mes, {'quien': 'equipo' (las de este ordenador) o 'todos' (las de todos), 'gastadas',
+    'limite', 'vuelve' (AAAA-MM-DD)}. `comprobar`: preguntarlo ahora al servicio, sin
+    esperar a los 5 minutos de _uso_cuenta_compartida."""
+    if comprobar:
+        _uso_cuenta_compartida.clear()
+    uso = _uso_cuenta_compartida() or {}
+
+    def _agotado(clave):
+        try:
+            return float(uso[clave]) <= 0
+        except (KeyError, TypeError, ValueError):
+            return False
+    quien = ('equipo' if _agotado('left_hours') else
+             'todos' if _agotado('project_left_hours') else None)
+    if quien is None:
+        return None
+    return {'quien': quien, 'gastadas': uso.get('used_hours'),
+            'limite': uso.get('limit_hours'), 'vuelve': str(uso.get('resets') or '')}
+
+
+def _dia_en_palabras(fecha):
+    """'2027-01-01' → «1 de enero de 2027» («1 January 2027»); si no es una fecha, el
+    día 1 del mes que viene, que es cuando se renuevan las horas."""
+    try:
+        anio, mes, dia = (int(x) for x in str(fecha)[:10].split('-'))
+        return i18n.pick(f"{dia} de {_MESES['es'][mes - 1]} de {anio}",
+                         f"{dia} {_MESES['en'][mes - 1]} {anio}")
+    except (ValueError, IndexError):
+        return i18n.pick('día 1 del mes que viene', 'first day of next month')
+
+
+def texto_horas_gastadas(g):
+    """Qué ha pasado con las horas de la cuenta compartida y cuándo vuelven (`g`, de
+    _compartida_gastada)."""
+    vuelve = _dia_en_palabras(g['vuelve'])
+    if g['quien'] == 'todos' or g['gastadas'] is None or g['limite'] is None:
+        return i18n.pick(
+            'La cuenta compartida de MonitorEO ha gastado las horas de cálculo de este mes. '
+            f'Vuelve a funcionar el **{vuelve}**.',
+            'The MonitorEO shared account has spent its computing hours for this month. It '
+            f'works again on **{vuelve}**.')
+    return i18n.pick(
+        f"Este ordenador ha gastado **{_num(g['gastadas'])} horas** de cálculo de las "
+        f"{_num(g['limite'])} que tiene al mes en la cuenta compartida de MonitorEO. Vuelve "
+        f'a funcionar el **{vuelve}**.',
+        f"This computer has spent **{_num(g['gastadas'])} computing hours** of the "
+        f"{_num(g['limite'])} it has per month on the MonitorEO shared account. It works "
+        f'again on **{vuelve}**.')
+
+
+@st.cache_resource(show_spinner=False)
+def _planetary_se_puede():
+    """True si en este ordenador se puede calcular con Planetary Computer. Sus imágenes se
+    leen con rasterio, que el «Control inteligente de aplicaciones» de Windows bloquea en
+    algunos: allí el análisis acaba con el satélite y el relieve en 0 puntos."""
+    try:
+        import rasterio                                 # noqa: F401
+        return True
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _cambiar_de_cuenta(cuenta, ejemplo=False):
+    """Para on_click de la ventana: elige la cuenta en «Datos de satélite» y lleva allí.
+    Con el ejemplo del Inicio y sin cuenta, lo vuelve a pedir: no hay nada más que poner."""
+    st.session_state['cuenta'] = cuenta
+    if ejemplo and cuenta == 'mpc':
+        st.session_state['_pedir_ejemplo'] = True
+        st.session_state['_cerrar_ventana'] = True
+        return
+    st.session_state['pantalla'] = 'analizar'
+    st.session_state['_subir_a'] = '.st-key-seccion_satelite'
+
+
+def ventana_horas_gastadas(para='analizar', ejemplo=False, comprobar=False):
+    """Si la cuenta compartida ha gastado las horas del mes, abre la ventana que lo avisa y
+    dice cómo seguir. Devuelve True si están gastadas (aunque ya hubiera otra ventana
+    abierta) y False si no. `para`: 'analizar' o 'mapa'. Seguir sin cuenta solo se ofrece
+    donde sirve: el mapa solo se hace con Earth Engine, y en algunos ordenadores Windows
+    bloquea lo que necesita Planetary Computer."""
+    global _VENTANA_ABIERTA
+    g = _compartida_gastada(comprobar)
+    if g is None:
+        return False
+    if _VENTANA_ABIERTA:
+        return True
+    _VENTANA_ABIERTA = True
+    st.session_state['_horas_avisadas'] = True
+    sin_cuenta = para != 'mapa' and _planetary_se_puede()
+
+    @st.dialog(i18n.pick('Se han gastado las horas de cálculo de este mes',
+                         'The computing hours for this month have run out'), width='medium')
+    def _ventana():
+        st.markdown(texto_horas_gastadas(g))
+        mia = i18n.pick(
+            '- **Usar mi cuenta:** con tu cuenta de Google y tu proyecto de Google Cloud '
+            'registrado en Earth Engine. Los resultados son los mismos. '
+            f'[Cómo conseguirlo]({TUTORIAL_EE_URL})',
+            '- **Use my account:** with your Google account and your Google Cloud project '
+            'registered with Earth Engine. The results are the same. '
+            f'[How to get one]({TUTORIAL_EE_URL})')
+        sin = i18n.pick(
+            '- **Seguir sin cuenta:** con Microsoft Planetary Computer. Es más lento y no '
+            'incluye el radar. Si no encuentra la zona por su código WDPA, búscala por su '
+            'nombre o sube su polígono.',
+            '- **Continue without an account:** with Microsoft Planetary Computer. It is '
+            'slower and does not include radar. If it does not find the area by its WDPA '
+            'code, search for it by name or upload its polygon.')
+        st.markdown(i18n.pick('Para seguir ahora:', 'To continue now:') + '\n\n' + mia
+                    + ('\n' + sin if sin_cuenta else ''))
+        if para == 'mapa':
+            st.caption(i18n.pick(
+                'El mapa y las variables de las muestras solo se calculan con Earth Engine.',
+                'The map and the variables of the samples are only computed with Earth '
+                'Engine.'))
+        elif not sin_cuenta:
+            st.caption(i18n.pick(
+                'En este ordenador no se puede seguir sin cuenta (Microsoft Planetary '
+                'Computer): Windows bloquea uno de los componentes que necesita.',
+                'On this computer it is not possible to continue without an account '
+                '(Microsoft Planetary Computer): Windows blocks one of the components it '
+                'needs.'))
+        botones = st.columns(3 if sin_cuenta else 2)
+        pulsado = botones[0].button(
+            i18n.pick('Usar mi cuenta', 'Use my account'), key='horas_mi_cuenta',
+            type='primary', width='stretch', on_click=_cambiar_de_cuenta, args=('mia',))
+        if sin_cuenta:
+            pulsado |= botones[1].button(
+                i18n.pick('Seguir sin cuenta', 'Continue without'), key='horas_sin_cuenta',
+                width='stretch', on_click=_cambiar_de_cuenta, args=('mpc', ejemplo))
+        pulsado |= botones[-1].button(i18n.pick('Cerrar', 'Close'), key='horas_cerrar',
+                                      width='stretch')
+        if pulsado:
+            st.rerun()                                  # cierra la ventana
+
+    _ventana()
+    return True
 
 
 def _n3(v):
@@ -2299,17 +2465,127 @@ def _eleccion_osm(clave):
     return eleccion if isinstance(eleccion, dict) else {}
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+def _proyecto_elegido():
+    """(proyecto, falta): el proyecto de Earth Engine de «Mi cuenta» en «Datos de satélite»
+    ('' si está elegida la cuenta compartida) y si se ha elegido «Mi cuenta» sin escribirlo.
+    Se lee de la sesión porque la zona se busca antes de dibujar esa tarjeta."""
+    guardado = (leer_ajuste('gee_project', '') or '').strip()
+    cuenta_ = st.session_state.get('cuenta') or ('mia' if guardado else 'compartida')
+    if cuenta_ == 'compartida':
+        return '', False
+    if cuenta_ == 'mpc':
+        return guardado, False
+    escrito = (st.session_state.get('gee_proyecto', guardado) or '').strip()
+    return escrito, not escrito
+
+
+def _ee_para_wdpa(proyecto):
+    """Inicia Earth Engine para buscar un código WDPA: con el proyecto de quien usa la app
+    si lo ha puesto y, si no hay o falla, con la cuenta compartida de MonitorEO. Devuelve
+    (ok, motivo): motivo es '' o por qué no se ha podido, {'clase', 'detalle'}.
+    (16-12-2026: antes iba siempre con la compartida; con sus horas gastadas, la app decía
+    «No se ha encontrado esa zona» aunque el código estuviera bien y se eligiera «Mi cuenta».)"""
+    try:
+        import gee_backend as geb
+        motivo = ''
+        if proyecto:
+            ok, msg = geb.initialize(proyecto)
+            if ok:
+                return True, ''
+            motivo = {'clase': 'mia', 'detalle': str(msg)}
+        ok, msg = geb.initialize()
+        if ok:
+            return True, ''
+        return False, motivo or {'clase': 'gastada' if 'gastado' in str(msg) else 'conexion',
+                                 'detalle': str(msg)}
+    except Exception as e:                              # noqa: BLE001
+        return False, {'clase': 'conexion', 'detalle': f'{type(e).__name__}: {e}'}
+
+
+def _aviso_wdpa(motivo, proyecto='', falta=False):
+    """El aviso de que no se ha podido buscar el código WDPA, con su causa y qué hacer."""
+    motivo = motivo or {}
+    otra = i18n.pick(' También puedes buscar la zona por su nombre o subir su polígono.',
+                     ' You can also search the area by name or upload its polygon.')
+    if falta:
+        causa = i18n.pick(
+            'Has elegido «Mi cuenta», pero falta escribir tu proyecto de Google Cloud (en '
+            '«Datos de satélite», en este panel). Sin él, la aplicación usa la cuenta '
+            'compartida',
+            'You chose "My account", but your Google Cloud project is missing (under '
+            '"Satellite data", in this panel). Without it, the app uses the shared account')
+        causa += (i18n.pick(', que no tiene horas de cálculo este mes.',
+                            ', which has no computing hours left this month.')
+                  if motivo.get('clase') == 'gastada' else
+                  i18n.pick(', que ahora no responde.', ', which is not responding now.'))
+    elif motivo.get('clase') == 'mia':
+        causa = i18n.pick(
+            f'No se ha podido entrar en Earth Engine con tu proyecto «{proyecto}». Comprueba '
+            'el nombre y pulsa «Entrar con Google» y «Probar conexión» en «Datos de satélite».',
+            f'Could not connect to Earth Engine with your project "{proyecto}". Check the name '
+            'and press "Sign in with Google" and "Test connection" under "Satellite data".')
+        causa += f' ({motivo.get("detalle", "")[:200]})'
+    elif motivo.get('clase') == 'gastada':
+        causa = i18n.pick(
+            'Este ordenador ha gastado las horas de cálculo de este mes de la cuenta '
+            'compartida de Earth Engine (se renuevan el día 1). Elige «Mi cuenta» en «Datos '
+            'de satélite», escribe tu proyecto de Google Cloud y pulsa «Entrar con Google».',
+            'This computer has used up this month\'s computing hours of the shared Earth '
+            'Engine account (they renew on the 1st). Choose "My account" under "Satellite '
+            'data", type your Google Cloud project and press "Sign in with Google".')
+    else:
+        causa = i18n.pick('No se ha podido conectar con Earth Engine. Prueba dentro de un rato.',
+                          'Could not connect to Earth Engine. Try again in a while.')
+    return (i18n.pick('No se ha podido buscar el código WDPA (puede que esté bien). ',
+                      'The WDPA code could not be looked up (it may be correct). ')
+            + causa + otra)
+
+
+class _ZonaNoHallada(Exception):
+    """La zona no se ha encontrado; `motivo`, por qué no se ha podido buscar ('' si se ha
+    buscado bien). Como es una excepción, st.cache_data no la guarda."""
+
+    def __init__(self, motivo=''):
+        super().__init__('zona no hallada')
+        self.motivo = motivo
+
+
 def _zona_previa(wdpa, nombre, partes):
+    """La zona elegida (_buscar_zona) o (None, None, '') si no se encuentra. Lo encontrado se
+    guarda una hora; lo no encontrado, 2 minutos (una hora si es que no quedan horas en la
+    cuenta compartida) y solo para esa cuenta: al cambiar de cuenta se vuelve a buscar. El motivo queda en st.session_state['_zona_motivo']."""
+    import time as _time
+    proyecto = _proyecto_elegido()[0] if wdpa and not partes else ''
+    st.session_state['_zona_motivo'] = ''
+    clave = hash((wdpa, nombre, partes, proyecto))
+    fallo = st.session_state.get('_zona_fallo')
+    if fallo and fallo[0] == clave:
+        gastada = bool(fallo[2]) and fallo[2].get('clase') == 'gastada'
+        if _time.time() - fallo[1] < (3600 if gastada else 120):
+            st.session_state['_zona_motivo'] = fallo[2]
+            return None, None, ''
+    try:
+        zona = _buscar_zona(wdpa, nombre, partes, proyecto)
+    except _ZonaNoHallada as e:
+        st.session_state['_zona_fallo'] = (clave, _time.time(), e.motivo)
+        st.session_state['_zona_motivo'] = e.motivo
+        return None, None, ''
+    st.session_state.pop('_zona_fallo', None)
+    return zona
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _buscar_zona(wdpa, nombre, partes, proyecto=''):
     """La zona elegida, buscada antes de analizar para verla en el mapa: el código WDPA
-    (en Earth Engine con la cuenta compartida de MonitorEO), el nombre del área protegida
+    (en Earth Engine, con la cuenta elegida: _ee_para_wdpa), el nombre del área protegida
     (OpenStreetMap) o el polígono subido (`partes`: sus ficheros, (nombre, bytes)).
-    Devuelve (GeoJSON simplificado, (oeste, sur, este, norte), nombre) o (None, None, '')
-    si no se encuentra."""
+    Devuelve (GeoJSON simplificado, (oeste, sur, este, norte), nombre); si no se encuentra,
+    lanza _ZonaNoHallada."""
     import study_area as sa
     from shapely.geometry import mapping
     geom, info = None, None
     carpeta = None
+    motivo = ''
     try:
         if partes:
             carpeta = Path(tempfile.mkdtemp(prefix='zona_'))
@@ -2322,12 +2598,7 @@ def _zona_previa(wdpa, nombre, partes):
                               for r in rutas if r.suffix.lower() == e), rutas[0])
             geom, info = sa.resolve(str(principal))
         elif wdpa:
-            usar_ee = False
-            try:
-                import gee_backend as geb
-                usar_ee = geb.initialize()[0]
-            except Exception:                           # noqa: BLE001
-                usar_ee = False
+            usar_ee, motivo = _ee_para_wdpa(proyecto)
             geom, info = sa.resolve(None, wdpa.strip(), None, wdpa_token=None, use_gee=usar_ee)
         elif nombre:
             geom, info = sa.resolve(None, None, nombre.strip())
@@ -2343,7 +2614,7 @@ def _zona_previa(wdpa, nombre, partes):
         geom = unary_union([g for g in geom.geoms
                             if g.geom_type in ('Polygon', 'MultiPolygon')])
     if geom is None or geom.is_empty:
-        return None, None, ''
+        raise _ZonaNoHallada(motivo)
     return (mapping(geom.simplify(0.0003, preserve_topology=True)), tuple(geom.bounds),
             (info or {}).get('name', ''))
 
@@ -3557,6 +3828,9 @@ def foto_del_modelo(ruta):
 
 def dialogo_modelos():
     """La ventana con la tabla de los modelos de la lista y cuál usar."""
+    global _VENTANA_ABIERTA
+    _VENTANA_ABIERTA = True                 # solo cabe una ventana por pasada
+
     @st.dialog(i18n.pick('Los modelos y cuál usar', 'The models and which one to use'),
                width='large')
     def _ventana():
@@ -4553,7 +4827,13 @@ with col_panel, st.container(key='panel_analizar'):
                 'Earth Engine with the MonitorEO shared account (UGR account), with no '
                 'sign-in.')
             st.caption(_txt_uso)
-            if _uso and _uso.get('restricted'):
+            if _uso and _uso.get('left_hours') is not None and _uso['left_hours'] <= 0:
+                st.warning(i18n.pick(
+                    'Este ordenador ha gastado las horas de cálculo de este mes de la cuenta '
+                    'compartida (se renuevan el día 1). Elige «Mi cuenta».',
+                    'This computer has used up this month\'s computing hours of the shared '
+                    'account (they renew on the 1st). Choose "My account".'))
+            elif _uso and _uso.get('restricted'):
                 st.warning(i18n.pick(
                     'Earth Engine ha limitado ahora la cuenta compartida (ha gastado su '
                     'cuota de este mes): los cálculos irán lentos y alguno puede fallar. '
@@ -5172,13 +5452,21 @@ with col_principal:
                   use_container_width=True,
                   returned_objects=['all_drawings'] if _dibujar else [],
                   key=f'mapa_previo_{_firma_mapa}')
-    if _zona_buscada and _zona_gj is None:
+    if _zona_buscada and _zona_gj is None and st.session_state.get('_zona_motivo'):
+        # no se ha podido ni buscar: el código puede estar bien
+        st.warning(_aviso_wdpa(st.session_state['_zona_motivo'], *_proyecto_elegido()))
+    elif _zona_buscada and _zona_gj is None:
         st.warning(i18n.pick(
             'No se ha encontrado esa zona. Revisa el nombre o el código WDPA, o sube su '
             'polígono; si analizas así, se usará el rectángulo que engloba tus puntos.',
             'That area was not found. Check the name or the WDPA code, or upload its '
             'polygon; if you analyse like this, the rectangle around your points will be '
             'used.'))
+    if (PANTALLA == 'analizar' and backend == 'gee' and _usa_compartida(gee_project)
+            and not run_btn and not st.session_state.get('_pedir_ejemplo')
+            and not st.session_state.get('_horas_avisadas')):
+        # (si se ha pedido analizar o el ejemplo, la abre ese paso, más abajo)
+        ventana_horas_gastadas()
     # El año de la foto del PNOA de tu zona, en «Imágenes aéreas» (el hueco se dejó allí;
     # aquí ya se sabe dónde está la zona o los puntos)
     if _hueco_anio_pnoa is not None:
@@ -5546,7 +5834,16 @@ with col_principal:
                     return s
         return saved[0]
 
-    if (run_btn and can_run) or con_ejemplo:
+    _empezar = (run_btn and can_run) or con_ejemplo
+    if _empezar and backend == 'gee' and _usa_compartida(gee_project):
+        # Sin horas no se empieza: se avisa y se elige cómo seguir (antes se analizaba sin
+        # radar, con Planetary Computer, y por código WDPA no se encontraba la zona)
+        _empezar = not ventana_horas_gastadas(ejemplo=con_ejemplo, comprobar=True)
+    if _empezar:
+        if st.session_state.pop('_cerrar_ventana', False):
+            # Si no, la ventana de las horas se queda delante, en gris, hasta que acaba el
+            # análisis: un aviso breve ocupa su sitio y la quita ya.
+            st.toast(i18n.pick('Analizando el ejemplo…', 'Analysing the example…'))
         # Mientras se analiza, la cabecera (pasos, Ayuda, ES|EN) y «Analizar» no
         # responden: un clic cortaría el análisis (ver _CSS_BLOQUEO). Al terminar, la
         # pasada siguiente los vuelve a dibujar como siempre. Se apunta que está en
@@ -5594,16 +5891,12 @@ with col_principal:
             with st.status(i18n.pick('Resolviendo área de estudio…', 'Finding the study area…'), expanded=True) as status:
                 try:
                     import study_area as sa
-                    # El código WDPA, en la capa WCMC/WDPA de Earth Engine con la cuenta
-                    # compartida de MonitorEO, elija quien usa la app lo que elija para
-                    # calcular (después, al leer los datos, se vuelve a su cuenta).
-                    _use_gee = False
+                    # El código WDPA, en la capa WCMC/WDPA de Earth Engine, con la cuenta
+                    # elegida en «Datos de satélite» (16-12-2026; antes, siempre con la
+                    # compartida).
+                    _use_gee, _motivo_ee = False, ''
                     if wdpa_id:
-                        try:
-                            import gee_backend as geb
-                            _use_gee = geb.initialize()[0]
-                        except Exception:                   # noqa: BLE001
-                            _use_gee = False
+                        _use_gee, _motivo_ee = _ee_para_wdpa(_proyecto_elegido()[0])
                     study_geom, study_info = sa.resolve(area_path,
                                                         wdpa_id.strip() if wdpa_id else None,
                                                         pa_name.strip() if pa_name else None,
@@ -5625,7 +5918,9 @@ with col_principal:
                         st.write(f"**Área aprox**: {_num(study_info['area_km2'])} km²")
                         status.update(label=i18n.pick('✓ Área de estudio resuelta', '✓ Study area found'), state='complete')
                     else:
-                        if wdpa_id:
+                        if wdpa_id and _motivo_ee:
+                            st.warning(_aviso_wdpa(_motivo_ee, *_proyecto_elegido()))
+                        elif wdpa_id:
                             st.warning(i18n.pick(
                                 'No se ha encontrado ese código WDPA en la base mundial de '
                                 'espacios protegidos (o no se ha podido conectar con Earth '
@@ -6904,7 +7199,7 @@ with pant_resultados:
                 popup = bp.popup_html(r, i18n.tv, _rotulos,
                                       nombre=_nombre_pop.get(str(r.get('ID'))),
                                       variables=_vars_pop, num=_num, oscuro=True,
-                                      es_borreguil=_si)
+                                      es_borreguil=_si, umbral=threshold)
                 is_sel = (highlight_id is not None and r.get('ID') == highlight_id)
                 if is_sel:
                     folium.CircleMarker([r['lat'], r['lon']], radius=radius + 6,
@@ -8417,9 +8712,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     else:
                         _cfg_tabla[_c] = st.column_config.TextColumn(help=_ayuda)
                 # Los colores de la demo: el punto en verde claro, el resultado del color de
-                # su etiqueta, la probabilidad en verde o en rojo (borreguil o no) y la fila
-                # del punto abierto, con fondo verde oscuro. (Cambiar los colores no
-                # desmarca la tabla: su estado va por la clave y el modo de selección.)
+                # su etiqueta, la probabilidad en verde o en rojo (llega al corte o no, sea
+                # cual sea el resultado: 16-12-2026) y la fila del punto abierto, con fondo
+                # verde oscuro. (Cambiar los colores no desmarca la tabla: su estado va por
+                # la clave y el modo de selección.)
                 _tabla = _con_coma(df_show, decimales={c: 5 for c in _coords})
                 from pandas.io.formats.style import Styler as _Styler
                 _sty = _tabla if isinstance(_tabla, _Styler) else df_show.style
@@ -8432,8 +8728,9 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         for i in range(len(s))], subset=[_col_dec], axis=0)
                 _col_p = _col.get('rf_proba')
                 if _col_p in df_show.columns:
+                    _altas = [bp.llega_al_corte(r.get('rf_proba'), threshold) for r in rows]
                     _sty = _sty.apply(lambda s: [
-                        'color:' + ('#7FD483' if _si_no[i] else '#F28B88') + ';font-weight:700'
+                        'color:' + ('#7FD483' if _altas[i] else '#F28B88') + ';font-weight:700'
                         for i in range(len(s))], subset=[_col_p], axis=0)
                 _sty = _sty.apply(lambda s: ['background-color:#1B2B21' if i == idx else ''
                                              for i in range(len(s))], axis=0)
@@ -8599,7 +8896,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                              'prob': 'Probability of alpine wet meadow',
                              'propuesta': "(the app's proposal)"}),
                         nombre=_nombres_sel[idx], variables=_vars_glb, num=_num,
-                        oscuro=True, es_borreguil=_es_borreguil(sel))
+                        oscuro=True, es_borreguil=_es_borreguil(sel), umbral=threshold)
                     folium.CircleMarker(
                         [sel['lat'], sel['lon']], radius=6, weight=3,
                         color='rgba(0,0,0,0.6)', fill=True, fill_opacity=1,
@@ -11881,7 +12178,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                         _stt.update(label=i18n.pick('Earth Engine no está disponible',
                                                     'Earth Engine is not available'),
                                     state='error')
-                        st.error(_msg)
+                        if not (_usa_compartida(_proy)
+                                and ventana_horas_gastadas('mapa', comprobar=True)):
+                            st.error(_msg)
                     else:
                         guardar_ajuste('gee_project', _proy.strip())
                         _barra = barra_progreso(i18n.pick(
@@ -13763,7 +14062,9 @@ with tab_tipos, st.container(key='mapa_pantalla'):
                                 _stm.update(label=i18n.pick('Earth Engine no está disponible',
                                                             'Earth Engine is not available'),
                                             state='error')
-                                st.error(_msg)
+                                if not (_usa_compartida(_proy)
+                                        and ventana_horas_gastadas('mapa', comprobar=True)):
+                                    st.error(_msg)
                             else:
                                 guardar_ajuste('gee_project', _proy.strip())
                                 if 'mrf_dir' not in st.session_state:

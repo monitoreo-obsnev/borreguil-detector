@@ -266,6 +266,14 @@ def buscar_version_nueva(res, out, mostrar=None):
     None si no se busca."""
     if '--sin-actualizar' in sys.argv or not actualizador.url_manifiesto():
         return None
+    # Abierta desde la carpeta del proyecto (tiene .git), el código de la carpeta es el que
+    # manda: con cambios sin publicar no coincide con codigo.json, y la app se bajaba la
+    # versión publicada, más vieja, en cada arranque (16-12-2026). Los instaladores no
+    # llevan .git y se siguen actualizando.
+    if (Path(res) / '.git').exists():
+        print('  Código de la carpeta del proyecto: no se buscan versiones publicadas.',
+              flush=True)
+        return None
 
     def avisar(texto):
         print(texto, flush=True)

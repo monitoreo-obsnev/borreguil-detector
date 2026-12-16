@@ -81,6 +81,100 @@ class _SkimageNoDisponible:
             f'Causa original: {self._error}')
 
 
+# Si Windows (Smart App Control) bloquea la DLL de scikit-image, las mismas cuentas
+# con numpy y scipy, que no se bloquean (15-12-2026). Dan lo mismo que scikit-image:
+# tests/test_texturas_sin_skimage.py.
+def _np_graycomatrix(image, distances, angles, levels=256, symmetric=False, normed=False):
+    import numpy as _np
+    img = _np.asarray(image)
+    rows, cols = img.shape
+    out = _np.zeros((levels, levels, len(distances), len(angles)), dtype=_np.float64)
+    for a_i, ang in enumerate(angles):
+        for d_i, d in enumerate(distances):
+            dr = int(round(_np.sin(ang) * d))
+            dc = int(round(_np.cos(ang) * d))
+            r0, r1 = max(0, -dr), min(rows, rows - dr)
+            c0, c1 = max(0, -dc), min(cols, cols - dc)
+            i = img[r0:r1, c0:c1].ravel().astype(_np.int64)
+            j = img[r0 + dr:r1 + dr, c0 + dc:c1 + dc].ravel().astype(_np.int64)
+            ok = (i >= 0) & (i < levels) & (j >= 0) & (j < levels)
+            out[:, :, d_i, a_i] = _np.bincount(i[ok] * levels + j[ok],
+                                               minlength=levels * levels).reshape(levels, levels)
+    if symmetric:
+        out = out + out.transpose(1, 0, 2, 3)
+    if normed:
+        s = out.sum(axis=(0, 1), keepdims=True)
+        s[s == 0] = 1
+        out = out / s
+    return out
+
+
+def _np_graycoprops(P, prop='contrast'):
+    import numpy as _np
+    P = _np.asarray(P, dtype=_np.float64)
+    n = P.shape[0]
+    s = P.sum(axis=(0, 1), keepdims=True)
+    s[s == 0] = 1
+    P = P / s
+    I, J = _np.ogrid[0:n, 0:n]
+    if prop in ('ASM', 'energy'):
+        asm = (P ** 2).sum(axis=(0, 1))
+        return _np.sqrt(asm) if prop == 'energy' else asm
+    if prop == 'contrast':
+        w = (I - J) ** 2
+    elif prop == 'homogeneity':
+        w = 1.0 / (1.0 + (I - J) ** 2)
+    elif prop == 'dissimilarity':
+        w = _np.abs(I - J)
+    else:
+        raise ValueError(f'{prop} no está en la versión sin scikit-image')
+    return (P * w.reshape(n, n, 1, 1)).sum(axis=(0, 1))
+
+
+def _np_disk(radius, dtype=None):
+    import numpy as _np
+    L = _np.arange(-radius, radius + 1)
+    X, Y = _np.meshgrid(L, L)
+    return (X ** 2 + Y ** 2 <= radius ** 2).astype(dtype or _np.uint8)
+
+
+def _np_opening(image, footprint=None):
+    import numpy as _np
+    from scipy import ndimage as _ndi
+    a = _np.asarray(image)
+    res = _ndi.grey_opening(a.astype(_np.uint8) if a.dtype == bool else a,
+                            footprint=footprint, mode='reflect')
+    return res.astype(bool) if a.dtype == bool else res
+
+
+def _np_rgb2gray(rgb):
+    import numpy as _np
+    a = _np.asarray(rgb, dtype=_np.float64)
+    if a.max() > 1:
+        a = a / 255.0
+    return a[..., 0] * 0.2125 + a[..., 1] * 0.7154 + a[..., 2] * 0.0721
+
+
+def _np_threshold_otsu(image, nbins=256):
+    """El umbral de Otsu como skimage.filters.threshold_otsu (histograma de 256 clases
+    entre el mínimo y el máximo; el umbral es el centro de la clase que más separa)."""
+    import numpy as _np
+    a = _np.asarray(image, dtype=_np.float64).ravel()
+    lo, hi = float(a.min()), float(a.max())
+    if lo == hi:
+        return lo
+    counts, edges = _np.histogram(a, bins=nbins, range=(lo, hi))
+    centros = (edges[:-1] + edges[1:]) / 2
+    counts = counts.astype('float32')
+    w1 = _np.cumsum(counts)
+    w2 = _np.cumsum(counts[::-1])[::-1]
+    with _np.errstate(divide='ignore', invalid='ignore'):
+        m1 = _np.cumsum(counts * centros) / w1
+        m2 = (_np.cumsum((counts * centros)[::-1]) / w2[::-1])[::-1]
+    var12 = w1[:-1] * w2[1:] * (m1[:-1] - m2[1:]) ** 2
+    return float(centros[int(_np.nanargmax(var12))])
+
+
 # ===== Lazy imports (so --help works without all deps) =====
 def _imports():
     global np, gpd, requests, Image, ImageDraw, rasterio
@@ -110,9 +204,11 @@ def _imports():
             from skimage.morphology import binary_opening as opening, disk  # versiones antiguas
         from skimage.color import rgb2gray
     except Exception as exc:            # ImportError, DLL bloqueada…
-        graycomatrix = graycoprops = opening = disk = rgb2gray = _SkimageNoDisponible(exc)
-        print(f'  AVISO: scikit-image no disponible ({exc}). Sin texturas de imagen: '
-              'usa el modo rápido o «Saltar imágenes».')
+        # las mismas cuentas con numpy y scipy (15-12-2026)
+        graycomatrix, graycoprops = _np_graycomatrix, _np_graycoprops
+        opening, disk, rgb2gray = _np_opening, _np_disk, _np_rgb2gray
+        print(f'  AVISO: scikit-image no disponible ({exc}). Las texturas de imagen se '
+              'calculan con numpy y scipy, con el mismo resultado.')
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_predict
     from sklearn.metrics import roc_auc_score, confusion_matrix
@@ -2493,6 +2589,22 @@ def hay_pnoa_en(lon, lat, timeout=15):
     return None
 
 
+def _lee_tiff_bandas(content):
+    """Las bandas de un TIFF (bandas, h, w) en float64. Con rasterio; si Windows (Smart
+    App Control) bloquea su DLL, con PIL, que da lo mismo en los TIFF de 8 bits del
+    infrarrojo (15-12-2026: sin esto el infrarrojo salía vacío sin avisar)."""
+    try:
+        from rasterio.io import MemoryFile
+        with MemoryFile(content) as mf, mf.open() as ds:
+            return ds.read().astype(np.float64)
+    except Exception:
+        im = Image.open(io.BytesIO(content))
+        arr = np.asarray(im, dtype=np.float64)
+        if arr.ndim == 2:
+            arr = arr[..., None]
+        return np.transpose(arr, (2, 0, 1))
+
+
 def _cir_one(lon, lat, url, layer, epsg, fmt='tiff', half=25.0, px=200):
     """GetMap CIR (NIR-R-G) 50×50 m a 0,25 m → 6 features de pseudo-NDVI.
     fmt 'tiff' → rasterio (bandas crudas); 'jpeg' → PIL (composición renderizada).
@@ -2526,9 +2638,7 @@ def _cir_one(lon, lat, url, layer, epsg, fmt='tiff', half=25.0, px=200):
                              dtype=np.float64)           # (h, w, 3): NIR, R, G renderizados
             a = np.transpose(arr, (2, 0, 1))             # → (3, h, w)
         else:
-            from rasterio.io import MemoryFile
-            with MemoryFile(content) as mf, mf.open() as ds:
-                a = ds.read().astype(np.float64)          # (bandas, h, w): NIR, R, G
+            a = _lee_tiff_bandas(content)                 # (bandas, h, w): NIR, R, G
     except Exception:
         return nan
     if a.shape[0] < 2 or np.nanstd(a[0]) < 1e-6:          # tile en blanco / fuera vuelo
@@ -3286,6 +3396,24 @@ def corte_borreguil(threshold):
     return min(float(threshold), 0.70)
 
 
+def llega_al_corte(proba, threshold=0.5):
+    """True si la probabilidad llega al corte; None si no hay probabilidad. Es lo que da
+    el color al porcentaje en la app: verde si llega, rojo si no, diga lo que diga la
+    revisión o la etiqueta de campo (la autora, 16-12-2026: «a veces con probabilidades
+    muy bajas el número de % sale en verde, esto puede confundir»)."""
+    try:
+        p = float(proba)
+    except (TypeError, ValueError):
+        return None
+    if p != p:
+        return None
+    try:
+        t = float(threshold)
+    except (TypeError, ValueError):
+        t = 0.5
+    return p >= corte_borreguil(t if 0 < t < 1 else 0.5)
+
+
 def decide(r, threshold=0.5):
     # _txt: al leer un fichero, los puntos sin etiqueta llegan con NaN (no con
     # cadena vacía) y `.strip()` sobre un NaN detenía toda la ejecución.
@@ -3431,7 +3559,8 @@ def auto_threshold(probs, lo=0.30, hi=0.80, default=0.50):
         from skimage.filters import threshold_otsu
         t = float(threshold_otsu(arr))
     except Exception:
-        t = float(np.median(arr))
+        # scikit-image bloqueada por Windows: el mismo Otsu con numpy (15-12-2026)
+        t = _np_threshold_otsu(arr)
     return float(min(max(t, lo), hi))
 
 
@@ -4146,7 +4275,7 @@ def _frase(texto):
 
 def _popup_html_crudo(r, traduce=None, textos=None, nombre=None, variables=None,
                       num=None,
-                      oscuro=False, es_borreguil=None):
+                      oscuro=False, es_borreguil=None, umbral=None):
     """Globo de un punto en el mapa (el de la app y el de mapa.html).
 
     - Los números, con 3 decimales.
@@ -4166,8 +4295,9 @@ def _popup_html_crudo(r, traduce=None, textos=None, nombre=None, variables=None,
     `oscuro=True` (el mapa de Resultados, como en la demo del 27-11-2026): globo oscuro
     y en este orden: el punto, su resultado, «Probabilidad de borreguil» con el % en
     grande y el decimal, el tipo («✓ revisado» o «(propuesta de la app)») y las
-    variables que más pesan. `es_borreguil`: verde (True) o rojo (False), como el
-    color del punto en el mapa.
+    variables que más pesan. `es_borreguil`: el resultado, en verde (True) o en rojo
+    (False), como el color del punto en el mapa. `umbral`: el % va en verde si llega al
+    corte y en rojo si no (sin él, del color del resultado).
     """
     import html
     t = {'tipo': 'Tipo', 'revisado': 'revisado', 'altitud': 'Altitud',
@@ -4187,7 +4317,7 @@ def _popup_html_crudo(r, traduce=None, textos=None, nombre=None, variables=None,
 
     if oscuro:
         return _globo_oscuro(r, t, tv, esc, nombre, variables, num or fmt_num,
-                             es_borreguil)
+                             es_borreguil, umbral)
     rf = r.get('rf_proba')
     rf_txt = f'{rf * 100:.0f}%' if isinstance(rf, (int, float)) and rf == rf else '—'
     tipo = _txt(r.get('tipo_borreguil'))
@@ -4215,9 +4345,10 @@ def _popup_html_crudo(r, traduce=None, textos=None, nombre=None, variables=None,
         '</div>')
 
 
-def _globo_oscuro(r, t, tv, esc, nombre, variables, num, es_borreguil):
-    """El globo oscuro de popup_html(oscuro=True), con los colores de la demo: verde
-    claro si el punto es borreguil y rojo claro si no (gris sin probabilidad)."""
+def _globo_oscuro(r, t, tv, esc, nombre, variables, num, es_borreguil, umbral=None):
+    """El globo oscuro de popup_html(oscuro=True), con los colores de la demo: el
+    resultado, en verde claro si el punto es borreguil y en rojo claro si no; el %, en
+    verde si llega al corte (`umbral`) y en rojo si no (gris sin probabilidad)."""
     dec = _txt(r.get('decision')) or 'SIN PREDICCIÓN'
     if es_borreguil is None:
         d = dec.lower()
@@ -4226,10 +4357,10 @@ def _globo_oscuro(r, t, tv, esc, nombre, variables, num, es_borreguil):
     hay_p = isinstance(rf, (int, float)) and rf == rf
     if not hay_p:
         c_dec, c_pct = '#AEB6BE', '#AEB6BE'
-    elif es_borreguil:
-        c_dec, c_pct = '#A5D6A7', '#7FD483'
     else:
-        c_dec, c_pct = '#F5A3A1', '#F28B88'
+        alta = es_borreguil if umbral is None else llega_al_corte(rf, umbral)
+        c_dec = '#A5D6A7' if es_borreguil else '#F5A3A1'
+        c_pct = '#7FD483' if alta else '#F28B88'
     nom = nombre_html(r.get('ID', '?') if nombre is None else nombre)
     partes = [
         f'<strong style="color:#F5F7F8;font-size:13px;padding-right:14px">{nom}</strong>',

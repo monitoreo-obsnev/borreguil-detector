@@ -302,7 +302,7 @@ tener cuenta propia.
   catálogo público de Earth Engine, que es lo único que usa la app.
 - **Cuánto se puede calcular.** Cada ordenador tiene un identificador anónimo (el mismo
   que las herramientas de MonitorEO, en `~/.config/monitoreo/user_id`) y, con él, unas
-  **horas de cálculo de Earth Engine al mes**, para uso no comercial (25 en noviembre
+  **horas de cálculo de Earth Engine al mes**, para uso no comercial (100 en diciembre
   de 2026). Cuántas te quedan lo dice la **Ayuda**, en el recuadro **Esta instalación**
   (apartado «Sugerir un cambio o informar de un error»).
 - **Tu propia cuenta.** Elige **Mi cuenta**, escribe en **Tu proyecto de Google Cloud** tu
@@ -312,6 +312,13 @@ tener cuenta propia.
   guarda el proyecto: la próxima vez la app arranca en **Mi cuenta**. Así calcula con tu
   cuenta de Google y la cuota de ese proyecto. Para volver a la cuenta compartida, elige
   **Cuenta compartida**.
+- **Si este ordenador gasta sus horas del mes**, sale una ventana que lo avisa, con las
+  horas gastadas y el día en que se renuevan (el 1 del mes siguiente). Sale al entrar en
+  **1 · Analizar** y cada vez que se pide algo que necesita esa cuenta: analizar, el
+  ejemplo, leer las variables o hacer el mapa. **Usar mi cuenta** lleva a «Datos de
+  satélite» para escribir tu proyecto; **Seguir sin cuenta** pasa a Microsoft Planetary
+  Computer. Esta segunda opción no sale para el mapa, que solo se hace con Earth Engine,
+  ni en los ordenadores donde Windows bloquea lo que necesita Planetary Computer.
 - **Si Earth Engine limita la cuenta compartida** (ha gastado su cuota del mes), la app
   lo avisa: los cálculos van lentos y alguno puede fallar. Si tienes cuenta propia,
   elige **Mi cuenta**.
@@ -721,6 +728,11 @@ final de **2 · Revisar**, **Todos los puntos** es una tabla como esta.
 derecha están las **3 variables que más pesan en el modelo** (al pasar el ratón por su
 nombre se ve qué es y cuánto pesa) y la pendiente, como referencia del terreno. La cuenca
 no sale en la tabla: sigue en el punto, para la validación por zonas, y en las descargas.
+
+**El color de la probabilidad.** En la tabla, en la ficha de **2 · Revisar** y en los globos
+del mapa, el porcentaje sale en **verde** si llega al umbral y en **rojo** si no, diga lo que
+diga la revisión: un punto verificado como pasto húmedo de alta montaña al que el modelo da un
+3 % lleva ese 3 % en rojo. El color del punto y el de su resultado son los del resultado.
 
 **Nombres largos y decimales.** Si los nombres de tus puntos vienen del nombre de
 la capa (`all_borreguil_lagunas500ptos_epsg25830.41`), en la tabla y en los avisos
