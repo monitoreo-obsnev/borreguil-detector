@@ -647,9 +647,11 @@ variable que más pesa en ese modelo: el borde nítido del pasto húmedo de alta
 Al terminar el análisis, **Resultados** dice arriba cuántos puntos se han analizado
 (**Análisis terminado**) y de cuántos se han podido leer la imagen aérea, el relieve, el
 Óptico Sentinel-2 y el Radar Sentinel-1: **Todo ha ido bien** o, si falta algo, **Revisa
-la lectura**, que se despliega con el detalle paso a paso. Debajo, cuatro
-tarjetas: cuántos puntos son **pastos húmedos de alta montaña** y cuántos no según el
-modelo, el **acierto con tus puntos** (si traen etiquetas de campo) y el **Modelo usado**,
+la lectura**, que se despliega con el detalle paso a paso. Debajo, cinco
+tarjetas: cuántos puntos son **pastos húmedos de alta montaña**, cuántos no y cuántos son
+**inciertos** según el modelo (las tres suman todos los puntos), el **acierto con tus
+puntos** (si traen etiquetas de campo: entonces las cifras son las de tu fichero, y los
+inciertos solo salen si quedan puntos sin etiqueta) y el **Modelo usado**,
 que al pulsarla abre **Modelo usado y acierto con tus puntos de campo**
 ([§11](#cuánto-acierta-con-tus-puntos-de-campo)).
 
@@ -846,7 +848,8 @@ cero ([Guardar el modelo y seguir mejorándolo](#guardar-el-modelo-y-seguir-mejo
 - **Todos los puntos**: la tabla de todos, como la de Resultados → **Tabla**. Marcando
   varias filas (la casilla de la izquierda) se revisan juntos.
 
-Abajo, **Siguiente → 3 · Hacer el mapa**.
+Abajo, **Siguiente → 3 · Hacer el mapa**. Cuando has revisado todos los puntos, ese botón
+sale también junto al formulario de revisión, debajo de **Guardar y siguiente punto**.
 
 **Lo que dice el modelo del punto.** Junto al mapa del punto:
 

@@ -6995,7 +6995,7 @@ with pant_resultados:
                     'Decile 1: the most likely 10 % of the likely alpine wet meadow areas. Fixed '
                     'rule: 75 % of the points in the first 2.5 deciles.'))
 
-        # --- Las cuatro tarjetas del resumen
+        # --- Las tarjetas del resumen
         _ac_todo = bp.aciertos_en_campo((_info_modelo or {}).get('evaluacion'),
                                         threshold) or {}
         _usado_m = 'propio' if (_info_modelo or {}).get('mode') == 'trained' else 'partida'
@@ -7018,7 +7018,27 @@ with pant_resultados:
                                  f'the model gets all {n} right')
             return i18n.pick(f'el modelo acierta {ok}', f'the model gets {ok} right')
 
+        # Los inciertos, con su tarjeta (16-12-2026, la autora: «en el resumen se incluyen
+        # los inciertos?» y «Sí, añádelos»): sin ella, «11 sí y 11 no» de 30 puntos no
+        # sumaban. Los dudosos y los que no tienen predicción, si los hay, en su línea.
+        _decs_r = [bp._txt(r.get('decision')) for r in rows if not _es_borreguil(r)]
+        _n_inc = _decs_r.count('INCIERTO')
+        _n_dud = _decs_r.count('DUDOSO (campo)')
+        _n_sin = sum(1 for d in _decs_r if d in ('', 'SIN PREDICCIÓN'))
+        _sub_inc = ' · '.join(
+            [i18n.pick(f'probabilidad entre {_num(0.2)} y {_num(bp.corte_borreguil(threshold))}',
+                       f'probability between {_num(0.2)} and '
+                       f'{_num(bp.corte_borreguil(threshold))}')]
+            + ([i18n.pick(f"aparte, {_n_dud} dudoso{'' if _n_dud == 1 else 's'}",
+                          f'plus {_n_dud} doubtful')] if _n_dud else [])
+            + ([i18n.pick(f'aparte, {_n_sin} sin predicción',
+                          f'plus {_n_sin} with no prediction')] if _n_sin else []))
+        _t_inc = _tarjeta(i18n.pick('Inciertos', 'Uncertain'), _n_inc, _sub_inc, '#FFB74D')
+
         if _ac and (_ac['n_si'] or _ac['n_no']):
+            # (con puntos de campo, las cifras son las de tu fichero: los inciertos solo
+            # salen si quedan puntos sin etiqueta que el modelo no tiene claros)
+            _t_inc = _t_inc if _n_inc else None
             _t1 = _tarjeta(i18n.pick('Borreguiles de campo', 'Field alpine wet meadows'),
                            _ac['n_si'], _acierta(_ac['ok_si'], _ac['n_si'], False), '#7CC496')
             _t2 = _tarjeta(i18n.pick('Sin borreguil', 'No alpine wet meadow'), _ac['n_no'],
@@ -7074,13 +7094,13 @@ with pant_resultados:
             st.session_state['res_modelo_abierto'] = not st.session_state.get(
                 'res_modelo_abierto', False)
 
-        _c1, _c2, _c3, _c4 = st.columns(4, gap='small')
-        _c1.html(_t1)
-        _c2.html(_t2)
-        _c3.html(_t3)
-        _c4.button(i18n.pick('Modelo usado', 'Model used') + '\n\n' + _tit_m + '\n\n'
-                   + _linea_m, key='res_modelo', on_click=_abrir_modelo, width='stretch',
-                   help=None)
+        _tarj_res = [t for t in (_t1, _t2, _t_inc, _t3) if t]
+        _cols_res = st.columns(len(_tarj_res) + 1, gap='small')
+        for _c_res, _html_res in zip(_cols_res, _tarj_res):
+            _c_res.html(_html_res)
+        _cols_res[-1].button(
+            i18n.pick('Modelo usado', 'Model used') + '\n\n' + _tit_m + '\n\n' + _linea_m,
+            key='res_modelo', on_click=_abrir_modelo, width='stretch', help=None)
 
         # --- El modelo usado y su acierto con tus puntos de campo: cerrado de entrada;
         # se abre con la tarjeta «Modelo usado» (y se cierra con ella o con su título).
@@ -8111,6 +8131,8 @@ details.rev-leer>summary:hover{color:#CFEBD9}
 .st-key-rev_fila_guardar>*,.st-key-rev_fila_deshacer>*,.st-key-rev_fila_quitar>*{min-width:0}
 .st-key-rev_guardar button{min-height:48px;border-radius:12px;padding:13px}
 .st-key-rev_guardar button p{font-size:15px;font-weight:700}
+.rev-fin{font:600 14px Inter,system-ui,sans-serif;color:#A3D9B5}
+.st-key-siguiente_mapa_rev{margin-top:0 !important;gap:8px}
 .st-key-rev_deshacer button,.st-key-remove_pts button{min-height:44px;border-radius:12px;
   padding:11px}
 .st-key-rev_deshacer button{border:1px solid #494245;background:#393335}
@@ -8836,6 +8858,22 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                     st.caption(i18n.pick('No queda ningún punto sin revisar.',
                                          'There are no points left to review.'))
 
+            def _fin_de_la_revision():
+                """Con todos los puntos revisados, «Siguiente → 3 · Hacer el mapa» junto a la
+                tarjeta de la revisión (la autora, 16-12-2026: «cuando acabes de revisar los
+                puntos que te aparezca»). El de abajo del todo, tras la tabla, no se ve al
+                guardar el último."""
+                if _n_rev < len(rows):
+                    return
+                with st.container(key='siguiente_mapa_rev'):
+                    st.html('<div class="rev-fin">✓ ' + i18n.pick(
+                        f'Has revisado todos los puntos ({len(rows)}).',
+                        f'You have reviewed all the points ({len(rows)}).') + '</div>')
+                    st.button(i18n.pick('Siguiente → 3 · Hacer el mapa',
+                                        'Next → 3 · Make the map'),
+                              type='primary', key='rev_siguiente_mapa', on_click=ir_a_arriba,
+                              args=('mapa',), width='stretch')
+
             if _cerrado:
                 with _rev_punto:
                     st.html('<div class="rev-cerrado">' + i18n.pick(
@@ -8843,6 +8881,7 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'lista para revisarlo.',
                         'No point is open. Click a point on the map or in the list to '
                         'review it.') + '</div>')
+                    _fin_de_la_revision()
                 # el panel se sigue calculando (mantiene sus controles), pero no se ve
                 _rev_punto = _rev_punto.container(key='rev_punto_oculto')
             with _rev_punto:
@@ -9506,6 +9545,10 @@ details.rev-leer>summary:hover{color:#CFEBD9}
                         'to retrain the model. The model is only retrained if the yes or no '
                         'changes.')
                         + '</div>')
+
+                if not _cerrado:
+                    with colR:
+                        _fin_de_la_revision()
 
         # ================================================================
         # Vistas «Tabla», «Tipos de borreguil», «En qué se fija el modelo» y

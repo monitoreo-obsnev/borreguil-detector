@@ -308,8 +308,9 @@ Al terminar, la app abre **Resultados**. Arriba:
 - **Análisis terminado**, con el número de puntos, y **Revisa la lectura**: en cuántos
   puntos se pudo leer cada fuente (imagen aérea, relieve, Óptico Sentinel-2 y Radar
   Sentinel-1).
-- Tres tarjetas: cuántos puntos son **pastos húmedos de alta montaña** según el modelo,
-  cuántos **no**, y el **acierto con tus puntos** (si traen etiquetas de campo).
+- Cuatro tarjetas: cuántos puntos son **pastos húmedos de alta montaña** según el modelo,
+  cuántos **no**, cuántos son **inciertos**, y el **acierto con tus puntos** (si traen
+  etiquetas de campo).
 - **Modelo usado**: qué modelo ha dado las probabilidades. Al pulsarla se abre **Modelo
   usado y acierto con tus puntos de campo**.
 - **Quién revisa** y **Perfil** (estudiante, gestor/a o investigador/a), los dos
@@ -409,7 +410,8 @@ más o de más a menos).
 última, y **Quitar del análisis** quita los puntos. Abajo, la tabla **Todos los puntos**
 permite marcar varios (la casilla de la izquierda de cada fila) y revisarlos juntos. Si
 en «¿Usar tus puntos para entrenar el modelo?» has elegido «Sí», al cambiar el sí o el
-no el modelo se vuelve a entrenar al momento.
+no el modelo se vuelve a entrenar al momento. Con todos los puntos revisados, debajo del
+formulario sale **Siguiente → 3 · Hacer el mapa**.
 
 ---
 
